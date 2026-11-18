@@ -1,0 +1,2 @@
+-r requisitos.txt
+gunicorn>=23,<24; sys_platform != "win32"

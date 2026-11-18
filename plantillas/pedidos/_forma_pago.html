@@ -1,0 +1,26 @@
+{# ========================================================================= #}
+{# FORMA DE PAGO 50 % / 50 % (antes de aceptar el presupuesto)               #}
+{# Particular y empresa sin convenio (entrevista con la clienta, 12-11-2026) #}
+{# Uso: {% include "pedidos/_forma_pago.html" with adelanto=... saldo=... %} #}
+{# ========================================================================= #}
+<div class="forma-pago">
+  <p class="forma-pago__titulo">Forma de pago</p>
+  <ol class="forma-pago__pasos">
+    <li class="forma-pago__paso">
+      <span class="forma-pago__numero">1</span>
+      <span class="forma-pago__texto">
+        <strong>Seña 50 %</strong>
+        <span>En la óptica o por transferencia, dentro de 5 días hábiles</span>
+      </span>
+      <span class="forma-pago__monto">{{ adelanto }}</span>
+    </li>
+    <li class="forma-pago__paso">
+      <span class="forma-pago__numero">2</span>
+      <span class="forma-pago__texto">
+        <strong>Saldo 50 %</strong>
+        <span>Al retirar tus lentes en la óptica</span>
+      </span>
+      <span class="forma-pago__monto">{{ saldo }}</span>
+    </li>
+  </ol>
+</div>

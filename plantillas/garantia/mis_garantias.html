@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Garantía · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/cuenta.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/pedido.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/garantia.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-pedido{% endblock %}
+
+{% block encabezado %}
+  {% url 'usuarios:inicio_cliente' as url_inicio %}
+  {% include "parciales/_cabecera_cuenta.html" with titulo="Garantía" volver_url=url_inicio activa="garantia" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# GARANTÍA: MIS RECLAMOS (HU17) · apps/pedidos/views_garantia.py          #}
+{#   garantias: reclamos del cliente con numero, fecha, pedido, motivo,    #}
+{#     estado, estado_texto, laboratorio, accion, respuesta e historial.   #}
+{#   meses: meses de garantía desde el retiro.                             #}
+{# ======================================================================= #}
+<section class="garantia" aria-labelledby="titulo-garantia">
+
+  {# Qué cubre y cómo pedirla #}
+  <div class="garantia__intro">
+    <span class="garantia__icono">{% include "iconos/escudo.svg" %}</span>
+    <div>
+      <h2 id="titulo-garantia" class="garantia__titulo">Tus lentes tienen garantía</h2>
+      <p class="garantia__texto">Si tienen un problema dentro de {{ meses }} meses desde que los retiraste, cuéntanos y la óptica lo revisa.</p>
+    </div>
+  </div>
+
+  <a href="{% url 'pedidos:nueva_garantia' %}" class="boton boton--principal">{% include "iconos/mas.svg" %} Nuevo reclamo</a>
+
+  {# ===================================================================== #}
+  {# Reclamos y su estado                                                   #}
+  {# ===================================================================== #}
+  {% if garantias %}
+    <h3 class="garantia__subtitulo">Mis reclamos</h3>
+    <ul class="lista-garantias">
+      {% for garantia in garantias %}
+        <li class="reclamo reclamo--{{ garantia.estado }}">
+          <div class="reclamo__fila">
+            <span class="reclamo__numero">{{ garantia.numero }} · Pedido {{ garantia.pedido }}</span>
+            <span class="estado-garantia estado-garantia--{{ garantia.estado }}">{{ garantia.estado_texto }}</span>
+          </div>
+          <p class="reclamo__motivo">{{ garantia.motivo }}</p>
+          <p class="reclamo__detalle">{{ garantia.descripcion_pedido }}</p>
+
+          {# Qué pasa ahora, según el estado #}
+          <p class="reclamo__paso">
+            {% if garantia.estado == "recibida" %}La óptica revisará tu reclamo y te contactará.
+            {% elif garantia.estado == "en_revision" %}Lleva tus lentes a la óptica para revisarlos.
+            {% elif garantia.estado == "en_laboratorio" %}Tus lentes están en el laboratorio {{ garantia.laboratorio }}.
+            {% elif garantia.estado == "resuelta" %}<strong>Resuelta:</strong> {{ garantia.accion|lower }}. Puedes retirarlos en la óptica.
+            {% else %}<strong>No corresponde la garantía.</strong>{% endif %}
+          </p>
+          {% if garantia.respuesta %}<p class="reclamo__respuesta">{% include "iconos/mensaje.svg" %} {{ garantia.respuesta }}</p>{% endif %}
+
+          {# Historial: del más nuevo al más antiguo #}
+          <details class="reclamo__historial">
+            <summary>Ver historial</summary>
+            <ol>
+              {% for paso in garantia.historial reversed %}
+                <li><span>{{ paso.texto }}</span><span>{{ paso.fecha }}</span></li>
+              {% endfor %}
+            </ol>
+          </details>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="garantia__vacio">Aún no tienes reclamos. Esperamos que tus lentes te funcionen muy bien.</p>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}

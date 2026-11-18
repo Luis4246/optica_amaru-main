@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}{% if convenio %}Editar convenio{% else %}Nuevo convenio{% endif %} · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/panel_personal.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/administracion.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-panel{% endblock %}
+
+{% block encabezado %}
+  {% include "parciales/_cabecera_panel.html" with panel="gerencia" activa="convenios" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# Crear o editar un convenio (RF04, HU04)                                 #}
+{#                                                                         #}
+{# Lo que necesita esta plantilla:                                         #}
+{#   convenio: el convenio que se edita; viene vacío al crear.             #}
+{#   form: empresa, codigo, vigente_hasta, tipo_descuento (porcentaje o  #}
+{#     monto), valor_descuento y cuotas_maximo (1 a 12).                   #}
+{#     - Clase "formulario__control" en todos los campos (como en          #}
+{#       apps/personal/forms.py).                                          #}
+{#     - vigente_hasta con forms.DateInput(attrs={"type": "date"},         #}
+{#       format="%Y-%m-%d") para que salga el calendario.                  #}
+{#     - codigo en mayúsculas y sin espacios (ya lo hace Convenio.clean).  #}
+{#   areas (HU43): lista de áreas con nombre, tipo_descuento,              #}
+{#     valor_descuento y cuotas_maximo (apps/convenios/areas.py).          #}
+{#   errores_areas: textos de error de las áreas.                          #}
+{#   tipos_descuento: pares (valor, texto) para el select de cada área.    #}
+{# Cada área envía area_nombre, area_tipo, area_valor y area_cuotas (una   #}
+{# vez por fila). js/areas_convenio.js agrega y quita filas copiando el    #}
+{# <template data-area-plantilla>.                                         #}
+{# ======================================================================= #}
+<section class="admin admin--formulario" aria-labelledby="titulo-convenio">
+
+  <div class="admin__cabecera">
+    <a href="{% url 'convenios:listado' %}" class="admin__volver">
+      {% include "iconos/flecha_izquierda.svg" %} Convenios
+    </a>
+    <h1 id="titulo-convenio" class="admin__titulo">{% if convenio %}Editar convenio{% else %}Nuevo convenio{% endif %}</h1>
+    <p class="admin__intro">El código se lo entregas a la empresa o sindicato, y sus trabajadores lo usan al crear su cuenta.</p>
+  </div>
+
+  <form method="post" class="tarjeta-formulario formulario" novalidate>
+    {% csrf_token %}
+
+    {# Aviso arriba del formulario (parciales/_alerta_formulario.html) #}
+    {% include "parciales/_alerta_formulario.html" with formulario=form %}
+
+    <fieldset class="tarjeta-formulario__grupo">
+      <legend class="tarjeta-formulario__subtitulo"><span class="tarjeta-formulario__paso">1</span> Datos del convenio</legend>
+
+      {% include "parciales/_campo_formulario.html" with campo=form.empresa %}
+
+      <div class="formulario__dos-columnas">
+        {% include "parciales/_campo_formulario.html" with campo=form.codigo %}
+        {% include "parciales/_campo_formulario.html" with campo=form.vigente_hasta %}
+      </div>
+
+      <p class="formulario__ayuda">Ej.: código <strong>MINERA-2026</strong>. Pasada la fecha "vigente hasta", el código deja de servir para registrarse.</p>
+    </fieldset>
+
+    {# Descuento (HU14): lo ve el cliente en el resumen de su pedido #}
+    <fieldset class="tarjeta-formulario__grupo">
+      <legend class="tarjeta-formulario__subtitulo"><span class="tarjeta-formulario__paso">2</span> Descuento del convenio</legend>
+
+      <div class="formulario__dos-columnas">
+        {% include "parciales/_campo_formulario.html" with campo=form.tipo_descuento %}
+        {% include "parciales/_campo_formulario.html" with campo=form.valor_descuento %}
+      </div>
+      {% include "parciales/_campo_formulario.html" with campo=form.cuotas_maximo %}
+
+      <p class="formulario__ayuda">Cada sindicato tiene su propio descuento. En un pedido de $60.000 con 6 cuotas:
+        con <strong>50 %</strong> la empresa paga $30.000; con un <strong>monto fijo de $20.000</strong> la empresa paga $20.000.
+        El resto se descuenta al trabajador en hasta 6 cuotas. Un monto fijo nunca cubre más que el total del pedido.</p>
+    </fieldset>
+
+    {# ===================================================================== #}
+    {# 3. Áreas del convenio (HU43): opcionales                              #}
+    {# Cada área tiene su propio descuento y cuotas. El trabajador elige la  #}
+    {# suya al pedir; sin áreas se usa el descuento de arriba.               #}
+    {# ===================================================================== #}
+    <hr class="tarjeta-formulario__separador">
+
+    <fieldset class="tarjeta-formulario__grupo" data-areas>
+      <legend class="tarjeta-formulario__subtitulo"><span class="tarjeta-formulario__paso">3</span> Áreas del sindicato <span class="tarjeta-formulario__opcional">(opcional)</span></legend>
+      <p class="formulario__ayuda">Si el sindicato tiene áreas con distinto descuento (ej.: Mantención 60 %, Operaciones 50 %), agrégalas aquí. El trabajador elige su área al pedir. Sin áreas, todos usan el descuento del paso 2.</p>
+
+      {# Errores de las áreas #}
+      {% if errores_areas %}
+        <div class="alerta-formulario" role="alert">
+          <span class="alerta-formulario__icono">{% include "iconos/alerta.svg" %}</span>
+          <div class="alerta-formulario__texto">
+            <p class="alerta-formulario__titulo">Revisa las áreas</p>
+            <ul class="alerta-formulario__detalle areas__errores">
+              {% for error in errores_areas %}<li>{{ error }}</li>{% endfor %}
+            </ul>
+          </div>
+        </div>
+      {% endif %}
+
+      {# Filas de las áreas guardadas (o lo que se escribió si hubo errores) #}
+      <ol class="areas" data-areas-lista>
+        {% for area in areas %}
+          {% include "convenios/_fila_area.html" with area=area %}
+        {% endfor %}
+      </ol>
+
+      <button type="button" class="boton-agregar-area" data-area-agregar>
+        {% include "iconos/mas.svg" %} Agregar área
+      </button>
+
+      {# Fila vacía que copia js/areas_convenio.js al tocar "Agregar área" #}
+      <template data-area-plantilla>
+        {% include "convenios/_fila_area.html" with area=None %}
+      </template>
+    </fieldset>
+
+    <div class="tarjeta-formulario__botones">
+      <a href="{% url 'convenios:listado' %}" class="boton boton--secundario">Cancelar</a>
+      <button type="submit" class="boton boton--principal">{% if convenio %}Guardar cambios{% else %}Crear convenio{% endif %}</button>
+    </div>
+  </form>
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/menu_lateral.js' %}?v={{ version }}"></script>
+  <script src="{% static 'js/areas_convenio.js' %}?v={{ version }}"></script>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Estado de mi pedido · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/cuenta.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/pedido.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/invitado.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-pedido{% endblock %}
+
+{% block encabezado %}
+  {% url 'pedidos:invitado' as url_invitado %}
+  {% include "parciales/_cabecera_cuenta.html" with titulo="Estado de mi pedido" volver_url=url_invitado %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# CONSULTAR EL ESTADO SIN CUENTA (HU39)                                   #}
+{# form: numero (OA-0008, también acepta "8" u "oa 8") y rut.             #}
+{# Si coinciden, la vista lleva al estado (detalle_pedido.html).           #}
+{# Se pide el RUT para que nadie vea un pedido ajeno con solo el número.   #}
+{# ======================================================================= #}
+<section class="invitado" aria-labelledby="titulo-estado">
+  <span class="invitado__icono-grande" aria-hidden="true">{% include "iconos/paquete.svg" %}</span>
+  <h2 id="titulo-estado" class="invitado__titulo">Revisa tu pedido</h2>
+  <p class="invitado__intro">Escribe el N° de tu pedido y el RUT de quien lo pidió.</p>
+
+  <form method="post" class="tarjeta-invitado formulario" novalidate>
+    {% csrf_token %}
+    {% include "parciales/_alerta_formulario.html" with formulario=form %}
+
+    <div class="formulario__campo{% if form.numero.errors %} formulario__campo--error{% endif %}">
+      <label for="campo-numero" class="formulario__etiqueta">N° del pedido</label>
+      <input id="campo-numero" type="text" name="numero" class="formulario__control"{% if form.numero.errors %} aria-invalid="true"{% endif %}
+             placeholder="OA-0008" maxlength="10" autocapitalize="characters" aria-describedby="ayuda-numero"
+             value="{{ form.numero.value|default_if_none:'' }}">
+      <p id="ayuda-numero" class="formulario__ayuda">Aparece en la pantalla "Pedido enviado" y en el correo de la óptica.</p>
+      {% include "parciales/_error_campo.html" with campo=form.numero %}
+    </div>
+
+    <div class="formulario__campo{% if form.rut.errors %} formulario__campo--error{% endif %}">
+      <label for="campo-rut" class="formulario__etiqueta">RUT</label>
+      <input id="campo-rut" type="text" name="rut" class="formulario__control"{% if form.rut.errors %} aria-invalid="true"{% endif %}
+             placeholder="15.234.678-9" maxlength="12" autocomplete="off"
+             value="{{ form.rut.value|default_if_none:'' }}">
+      {% include "parciales/_error_campo.html" with campo=form.rut %}
+    </div>
+
+    <button type="submit" class="boton boton--principal">Ver estado</button>
+  </form>
+
+  <p class="invitado__cuenta">
+    {% include "iconos/mensaje.svg" %}
+    <span>¿No encuentras tu N° de pedido? <a href="{% url 'contacto:contacto' %}">Contáctanos</a> y te ayudamos.</span>
+  </p>
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}

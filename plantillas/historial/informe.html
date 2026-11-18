@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Informe anual de pedidos · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/documento.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-documento{% endblock %}
+
+{# Barra con volver e imprimir (no sale en el papel) #}
+{% block encabezado %}
+  {% url 'pedidos:historial' as url_volver %}
+  {% include "parciales/_barra_documento.html" with volver_url=url_volver volver_texto="Volver al historial" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# INFORME ANUAL DE PEDIDOS (HU29 · RNF9) · views_historial.informe_anual  #}
+{#   desde y hasta: los últimos 12 meses. meses: cantidad y monto por mes. #}
+{#   totales: cantidad, monto_clp, retirados y por_tipo. por_estado.       #}
+{#   pedidos: todos los del período. generado y responsable: quién lo hizo.#}
+{# "Imprimir o guardar PDF" usa el diálogo del navegador (js/imprimir.js). #}
+{# PENDIENTE (backend · Guido): PDF generado en el servidor.               #}
+{# ======================================================================= #}
+<article class="hoja" aria-labelledby="titulo-informe">
+
+  <header class="hoja__cabecera">
+    <img src="{% static 'imagenes/logo_optica_amaru_horizontal.png' %}" alt="Óptica Amaru" class="hoja__logo" width="140" height="61">
+    <div class="hoja__titulos">
+      <h1 id="titulo-informe" class="hoja__titulo">Informe anual de pedidos</h1>
+      <p class="hoja__numero">{{ desde|date:"d/m/Y" }} al {{ hasta|date:"d/m/Y" }}</p>
+    </div>
+  </header>
+
+  <dl class="hoja__datos">
+    <div><dt>Pedidos</dt><dd>{{ totales.cantidad }}</dd></div>
+    <div><dt>Monto total</dt><dd>{{ totales.monto_clp }}</dd></div>
+    <div><dt>Entregados</dt><dd>{{ totales.retirados }}</dd></div>
+    <div><dt>Generado</dt><dd>{{ generado }} · {{ responsable }}</dd></div>
+  </dl>
+
+  {# ----- Por mes ----- #}
+  <h2 class="hoja__subtitulo">Por mes</h2>
+  <table class="hoja__tabla hoja__tabla--montos hoja__tabla--detalle">
+    <thead><tr><th scope="col">Mes</th><th scope="col">Pedidos</th><th scope="col">Monto</th></tr></thead>
+    <tbody>
+      {% for mes in meses %}
+        <tr><td>{{ mes.nombre }}</td><td>{{ mes.cantidad }}</td><td>{{ mes.monto_clp }}</td></tr>
+      {% endfor %}
+      <tr class="hoja__fila-destacada"><th scope="row">Total</th><td>{{ totales.cantidad }}</td><td>{{ totales.monto_clp }}</td></tr>
+    </tbody>
+  </table>
+
+  {# ----- Por tipo de cliente y por estado ----- #}
+  <h2 class="hoja__subtitulo">Por tipo de cliente</h2>
+  <table class="hoja__tabla hoja__tabla--montos hoja__tabla--detalle">
+    <thead><tr><th scope="col">Tipo</th><th scope="col">Pedidos</th><th scope="col">Monto</th></tr></thead>
+    <tbody>
+      {% for tipo in totales.por_tipo %}
+        <tr><td>{{ tipo.texto }}</td><td>{{ tipo.cantidad }}</td><td>{{ tipo.monto_clp }}</td></tr>
+      {% empty %}
+        <tr><td colspan="3">Sin pedidos en el período.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h2 class="hoja__subtitulo">Por estado</h2>
+  <table class="hoja__tabla hoja__tabla--montos hoja__tabla--detalle">
+    <thead><tr><th scope="col">Estado</th><th scope="col">Pedidos</th></tr></thead>
+    <tbody>
+      {% for estado in por_estado %}
+        <tr><td>{{ estado.texto }}</td><td>{{ estado.cantidad }}</td></tr>
+      {% empty %}
+        <tr><td colspan="2">Sin pedidos en el período.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {# ----- Detalle de cada pedido ----- #}
+  <h2 class="hoja__subtitulo">Detalle de los pedidos</h2>
+  <table class="hoja__tabla hoja__tabla--detalle">
+    <thead><tr><th scope="col">N°</th><th scope="col">Fecha</th><th scope="col">Cliente</th><th scope="col">Tipo</th><th scope="col">Estado</th><th scope="col">Total</th></tr></thead>
+    <tbody>
+      {% for pedido in pedidos %}
+        <tr>
+          <td>{{ pedido.numero }}</td><td>{{ pedido.fecha }}</td>
+          <td>{{ pedido.cliente.nombre }} · {{ pedido.cliente.rut }}</td>
+          <td>{{ pedido.tipo_texto }}</td><td>{{ pedido.estado_texto }}</td><td>{{ pedido.total_clp }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6">Sin pedidos en el período.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <p class="hoja__nota">Registro de pedidos de Óptica Amaru. Se conserva al menos un año según la normativa vigente.</p>
+</article>
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/imprimir.js' %}?v={{ version }}"></script>
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Tus datos personales · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/datos_personales.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-datos{% endblock %}
+
+{# Cabecera propia: sin botón volver, porque este paso es obligatorio #}
+{% block encabezado %}
+<header class="cabecera-datos">
+  <img src="{% static 'imagenes/logo_optica_amaru_horizontal.png' %}" alt="Óptica Amaru"
+       class="cabecera-datos__logo logo-diurno" width="96" height="42">
+  <img src="{% static 'imagenes/logo_optica_amaru_horizontal_nocturno.png' %}" alt=""
+       class="cabecera-datos__logo logo-nocturno" width="96" height="42">
+  <button type="button" class="boton-letra" data-agrandar-letra aria-pressed="false" aria-label="Agrandar letra">Aa+</button>
+</header>
+{% endblock %}
+{% block pie %}{% endblock %}
+
+{% block contenido %}
+{# ========================================================================= #}
+{# TOMA DE CONOCIMIENTO · LEY N° 21.719 (RF27 · HU27, V2.6)                  #}
+{# Las cuentas nuevas lo aceptan en el registro; esta página queda para    #}
+{# las cuentas antiguas y cuando cambie el texto (VERSION_AVISO_DATOS).    #}
+{# Informa el plazo de conservación (RNF9).                                  #}
+{# Se muestra a los clientes sin confirmación de la versión vigente.         #}
+{# El backend valida la casilla y guarda la fecha y la versión del aviso.    #}
+{# ========================================================================= #}
+<section class="datos" aria-labelledby="titulo-datos">
+  <h1 id="titulo-datos" class="datos__titulo">Tus datos personales</h1>
+  <p class="datos__intro">Antes de continuar, te contamos cómo cuidamos tu información.</p>
+
+  {# ----- Resumen de la ley y enlace oficial (parcial compartido con el registro) ----- #}
+  {% include "parciales/_aviso_ley_datos.html" %}
+
+
+  {# ----- Casilla y botón (el botón se activa al marcar la casilla) ----- #}
+  {# El botón se ve desactivado hasta marcar la casilla (datos_personales.css) #}
+  <form method="post" class="datos__formulario">
+  {% csrf_token %}
+
+
+    <input type="hidden"
+          name="version_aviso"
+          value="{{ version_aviso }}">
+
+    {% if formulario.errors %}
+      <div class="formulario__errores" role="alert">
+        <ul>
+          {% for campo in formulario %}
+            {% for error in campo.errors %}
+              <li>{{ error }}</li>
+            {% endfor %}
+          {% endfor %}
+
+          {% for error in formulario.non_field_errors %}
+            <li>{{ error }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+
+    <label class="casilla">
+      <input type="checkbox"
+            name="toma_conocimiento"
+            class="casilla__control"
+            required>
+      <span class="casilla__caja" aria-hidden="true"></span>
+      <span class="casilla__texto">
+        Leí y tomo conocimiento de cómo se usan mis datos.
+      </span>
+    </label>
+
+    <button type="submit"
+            class="boton boton--principal datos__continuar">
+      Continuar
+    </button>
+  </form>
+</section>
+{% endblock %}

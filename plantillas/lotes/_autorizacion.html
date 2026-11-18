@@ -1,0 +1,68 @@
+{% load static %}
+{# ========================================================================= #}
+{# AUTORIZACIÓN DE DESCUENTO POR PLANILLA (HU37) · una hoja                 #}
+{# Formato del sindicato, prellenado con los datos del pedido.              #}
+{# Se usa en lotes/autorizacion.html (una sola) y lotes/imprimir.html       #}
+{# (una por pedido del lote).                                               #}
+{# Uso: {% include "lotes/_autorizacion.html" with pedido=pedido %}         #}
+{#                                                                           #}
+{# PENDIENTE (backend): plantilla propia de cada sindicato en Convenio      #}
+{# (logo, texto legal y requisitos como la huella). Por ahora todos usan    #}
+{# este mismo formato con el nombre del sindicato.                          #}
+{# ========================================================================= #}
+<article class="hoja hoja--autorizacion" aria-label="Autorización de descuento {{ pedido.numero }}">
+
+  <header class="hoja__cabecera hoja__cabecera--sindicato">
+    <div class="hoja__titulos">
+      <p class="hoja__sindicato">{{ pedido.sindicato|default:"Sindicato de Trabajadores" }}</p>
+      <h2 class="hoja__titulo">Autorización de descuento por planilla</h2>
+    </div>
+    <dl class="hoja__folio">
+      <div><dt>Folio</dt><dd>{{ pedido.folio|default:"—" }}</dd></div>
+      <div><dt>Fecha</dt><dd>{{ pedido.fecha }}</dd></div>
+    </dl>
+  </header>
+
+  {# ----- Datos del trabajador ----- #}
+  <h3 class="hoja__subtitulo">Datos del trabajador</h3>
+  <dl class="hoja__datos">
+    <div><dt>Nombre</dt><dd>{{ pedido.cliente.nombre }}</dd></div>
+    <div><dt>RUT</dt><dd>{{ pedido.cliente.rut }}</dd></div>
+    <div class="hoja__datos-ancho"><dt>Domicilio</dt><dd>{{ pedido.cliente.domicilio|default:"________________________________" }}</dd></div>
+    <div><dt>Empresa</dt><dd>{{ pedido.empresa }}</dd></div>
+    {% if pedido.area %}<div><dt>Área</dt><dd>{{ pedido.area }}</dd></div>{% endif %}   {# HU43 #}
+    <div><dt>Carga atendida</dt><dd>{{ pedido.beneficiario }}</dd></div>
+  </dl>
+
+  {# ----- Compra y descuento ----- #}
+  <h3 class="hoja__subtitulo">Compra en Óptica Amaru</h3>
+  <table class="hoja__tabla hoja__tabla--montos">
+    <tbody>
+      <tr><th scope="row">N° de boleta</th><td>{{ pedido.boleta|default:"________" }}</td></tr>
+      <tr><th scope="row">Valor total de la compra</th><td>{{ pedido.total_clp }}</td></tr>
+      <tr><th scope="row">Cubre el convenio ({{ pedido.descuento_texto }})</th><td>{{ pedido.cubre_clp }}</td></tr>
+      <tr class="hoja__fila-destacada"><th scope="row">Monto a descontar</th><td>{{ pedido.paga_clp }}</td></tr>
+      <tr><th scope="row">Número de cuotas</th><td>{{ pedido.cuotas }}</td></tr>
+      <tr><th scope="row">Valor de cada cuota</th><td>{{ pedido.valor_cuota_clp }}</td></tr>
+      <tr><th scope="row">Mes del primer descuento</th><td>{{ pedido.mes_inicio }}</td></tr>
+    </tbody>
+  </table>
+
+  {# ----- Texto de la autorización ----- #}
+  <p class="hoja__texto">
+    Yo, <strong>{{ pedido.cliente.nombre }}</strong>, RUT <strong>{{ pedido.cliente.rut }}</strong>,
+    autorizo a {{ pedido.empresa }} a descontar de mi remuneración la suma de
+    <strong>{{ pedido.paga_clp }}</strong> en <strong>{{ pedido.cuotas }}</strong> cuota{{ pedido.cuotas|pluralize }}
+    mensual{{ pedido.cuotas|pluralize:"es" }} de <strong>{{ pedido.valor_cuota_clp }}</strong>, a partir de
+    <strong>{{ pedido.mes_inicio }}</strong>, para pagar la compra de lentes en Óptica Amaru según el convenio vigente.
+  </p>
+
+  {# ----- Firma y huella ----- #}
+  <div class="hoja__firmas">
+    <div class="hoja__firma">Firma del trabajador</div>
+    <div class="hoja__huella">Huella<small>(si el sindicato la pide)</small></div>
+    <div class="hoja__firma">Timbre y firma · Óptica Amaru</div>
+  </div>
+
+  <p class="hoja__nota">Pedido {{ pedido.numero }}. Si el sindicato pide un requisito que la app no cubre (por ejemplo, la huella), imprime esta hoja, complétala y adjúntala escaneada al lote.</p>
+</article>

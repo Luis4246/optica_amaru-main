@@ -1,0 +1,14 @@
+{% autoescape off %}{% comment %}
+CORREO: CÓDIGO DE 6 DÍGITOS (apps/pedidos/correos.py · enviar_codigo)
+codigo: los 6 dígitos. minutos: cuánto dura. motivo: para qué es
+(pedir sin cuenta, firmar tu presupuesto, confirmar el retiro...).
+{% endcomment %}Hola:
+
+Tu código para {{ motivo }} en Óptica Amaru es: {{ codigo }}
+
+Vence en {{ minutos }} minutos y solo puede usarse una vez.
+
+Si no lo pediste, ignora este mensaje.
+
+Óptica Amaru
+{% endautoescape %}

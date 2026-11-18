@@ -1,0 +1,367 @@
+/* =============================================================================
+   PEDIDO DE EMPRESA SIN CONVENIO · Óptica Amaru
+   Lista de trabajadores (paso 1) y resumen con factura (paso 2).
+   Usa también pedido.css (pasos, montos, barra de abajo).
+   ============================================================================= */
+
+/* Solo dos pasos: Trabajadores · Resumen y factura */
+.pasos-pedido--dos {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+/* ---------- A quién se factura (se abre para llenar o cambiar los datos) ---------- */
+.factura-empresa {
+  border-radius: var(--radio-borde);
+  background: var(--color-naranja-suave);
+}
+
+.factura-empresa__resumen {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.8rem 1rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+/* Sin el triángulo del navegador */
+.factura-empresa__resumen::-webkit-details-marker {
+  display: none;
+}
+
+.factura-empresa__campos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0 1rem 1rem;
+}
+
+.factura-empresa__icono {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: var(--color-coral);
+  color: #FFFFFF;
+}
+
+.factura-empresa__icono .icono {
+  width: 20px;
+  height: 20px;
+}
+
+.factura-empresa__texto {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.3;
+}
+
+.factura-empresa__etiqueta {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--color-naranja-oscuro);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* =============================================================================
+   TARJETA DE CADA TRABAJADOR
+   ============================================================================= */
+.lista-trabajadores {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.trabajador {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid var(--color-borde);
+  border-left: 5px solid var(--color-coral);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+  box-shadow: var(--sombra-suave);
+  animation: trabajador-entra 0.25s ease;
+}
+
+/* Con errores: borde rojo */
+.trabajador--error {
+  border-left-color: var(--color-error);
+}
+
+.trabajador__titulo {
+  float: left;                       /* que el título quede dentro del borde */
+  width: 100%;
+  padding: 0 2rem 0 0;
+  font-family: var(--fuente-titulos);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* Botón × para quitar al trabajador */
+.trabajador__quitar {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-texto-suave);
+  cursor: pointer;
+}
+
+.trabajador__quitar:hover {
+  background: var(--color-error-fondo);
+  color: var(--color-error);
+}
+
+.trabajador__quitar .icono {
+  width: 16px;
+  height: 16px;
+}
+
+/* Con un solo trabajador no se puede quitar */
+.lista-trabajadores > .trabajador:only-child .trabajador__quitar {
+  display: none;
+}
+
+.trabajador__errores {
+  clear: both;
+  margin: 0;
+  padding: 0.6rem 0.8rem 0.6rem 1.8rem;
+  border-radius: var(--radio-campo);
+  background: var(--color-error-fondo);
+  color: var(--color-error);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* Dos campos lado a lado (nombre/RUT y color/talla) */
+.trabajador__columnas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  clear: both;
+}
+
+/* Etiqueta "Armazón" con el enlace al catálogo a la derecha */
+.trabajador__etiqueta-armazon {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.trabajador__catalogo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--color-naranja-oscuro);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.trabajador__catalogo .icono {
+  width: 16px;
+  height: 16px;
+}
+
+/* Armazón elegido: foto chica, modelo y precio */
+.trabajador__armazon {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem;
+  border-radius: var(--radio-campo);
+  background: var(--color-naranja-suave);
+}
+
+.trabajador__armazon[hidden] {
+  display: none;
+}
+
+.trabajador__foto {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 3rem;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--color-pantalla);
+}
+
+.trabajador__foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.trabajador__foto [hidden] {
+  display: none;
+}
+
+.trabajador__sin-foto .icono {
+  width: 26px;
+  height: 26px;
+  color: var(--color-naranja-oscuro);
+}
+
+.trabajador__armazon-texto {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.85rem;
+  line-height: 1.3;
+}
+
+/* Datos de la receta: solo si marcó "Necesita lentes con graduación" */
+.trabajador__receta {
+  display: none;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.9rem;
+  border-left: 3px solid var(--color-coral);
+  border-radius: 0 var(--radio-campo) var(--radio-campo) 0;
+  background: var(--color-naranja-suave);
+}
+
+.trabajador:has([data-graduacion]:checked) .trabajador__receta {
+  display: flex;
+}
+
+.trabajador__receta-guardada {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-exito);
+}
+
+.trabajador__receta-guardada .icono {
+  width: 16px;
+  height: 16px;
+}
+
+/* Al quitar un trabajador: se achica y desvanece */
+.trabajador--saliendo {
+  opacity: 0;
+  transform: scale(0.97);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.agregar-trabajador {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-style: dashed;
+}
+
+.agregar-trabajador .icono {
+  width: 18px;
+  height: 18px;
+}
+
+@keyframes trabajador-entra {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* En celulares chicos, nombre y RUT uno debajo del otro */
+@media (max-width: 360px) {
+  .trabajador__columnas {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* =============================================================================
+   PASO 2: RESUMEN
+   ============================================================================= */
+.resumen-trabajadores {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+  list-style: none;
+}
+
+.resumen-trabajador {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.8rem 1rem;
+}
+
+.resumen-trabajador + .resumen-trabajador {
+  border-top: 1px dashed var(--color-borde);
+}
+
+.resumen-trabajador__texto {
+  flex: 1;
+  min-width: 0;
+}
+
+.resumen-trabajador__nombre {
+  margin: 0;
+  font-weight: 700;
+}
+
+.resumen-trabajador__nombre span {
+  font-weight: 500;
+  color: var(--color-texto-suave);
+}
+
+.resumen-trabajador__detalle,
+.resumen-trabajador__receta {
+  margin: 0.1rem 0 0;
+  font-size: 0.85rem;
+  color: var(--color-texto-suave);
+}
+
+.resumen-trabajador__receta {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.resumen-trabajador__receta .icono {
+  width: 14px;
+  height: 14px;
+  color: var(--color-naranja-oscuro);
+}
+
+.resumen-trabajador__monto {
+  flex-shrink: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.enlace-corregir {
+  align-self: flex-start;
+  color: var(--color-naranja-oscuro);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* Datos de la factura: la etiqueta un poco más ancha */
+.ficha-pedido--factura div {
+  grid-template-columns: 5.5rem 1fr;
+}

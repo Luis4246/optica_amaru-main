@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Mis citas · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/cuenta.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/pedido.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/citas.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-pedido{% endblock %}
+
+{% block encabezado %}
+  {% url 'usuarios:inicio_cliente' as url_inicio %}
+  {% include "parciales/_cabecera_cuenta.html" with titulo="Mis citas" volver_url=url_inicio activa="citas" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# MIS CITAS (HU07) · apps/pedidos/views_citas.py                          #}
+{#   proximas y pasadas: citas con numero, dia_texto, hora, para, motivo,  #}
+{#     estado y estado_texto. Cancelar: POST con "cita" = numero.          #}
+{# ======================================================================= #}
+<section class="citas" aria-labelledby="titulo-citas">
+  <div class="citas__intro">
+    <span class="citas__icono">{% include "iconos/calendario.svg" %}</span>
+    <div>
+      <h2 id="titulo-citas" class="citas__titulo">Examen visual</h2>
+      <p class="citas__texto">Si no tienes una receta vigente (menos de un año), agenda tu examen en la óptica.</p>
+    </div>
+  </div>
+
+  <a href="{% url 'pedidos:nueva_cita' %}" class="boton boton--principal">{% include "iconos/mas.svg" %} Agendar cita</a>
+
+  {# ----- Próximas ----- #}
+  {% if proximas %}
+    <h3 class="citas__subtitulo">Próximas</h3>
+    <ul class="lista-citas">
+      {% for cita in proximas %}
+        <li class="cita">
+          <div class="cita__fecha">
+            <span class="cita__hora">{{ cita.hora }}</span>
+            <span class="cita__dia">{{ cita.dia_texto|capfirst }}</span>
+          </div>
+          <p class="cita__detalle">{{ cita.motivo }} · para {{ cita.para }}</p>
+          <form method="post" class="cita__cancelar">
+            {% csrf_token %}
+            <input type="hidden" name="cita" value="{{ cita.numero }}">
+            <button type="submit" class="boton boton--enlace">Cancelar cita</button>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  {# ----- Pasadas y canceladas ----- #}
+  {% if pasadas %}
+    <h3 class="citas__subtitulo">Anteriores</h3>
+    <ul class="lista-citas">
+      {% for cita in pasadas %}
+        <li class="cita cita--pasada">
+          <div class="cita__fecha">
+            <span class="cita__hora">{{ cita.hora }}</span>
+            <span class="cita__dia">{{ cita.dia_texto|capfirst }}</span>
+          </div>
+          <p class="cita__detalle">{{ cita.motivo }} · para {{ cita.para }}</p>
+          <span class="estado-cita estado-cita--{{ cita.estado }}">{{ cita.estado_texto }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  {% if not proximas and not pasadas %}
+    <p class="citas__vacio">Aún no tienes citas agendadas.</p>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}

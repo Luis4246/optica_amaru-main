@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Recuperar contraseña · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/cuenta.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-cuenta{% endblock %}
+
+{% block encabezado %}
+  {% url 'usuarios:ingresar' as url_ingresar %}
+  {% include "parciales/_cabecera_cuenta.html" with titulo="Recuperar contraseña" volver_url=url_ingresar %}
+{% endblock %}
+{% block pie %}{% endblock %}
+
+{% block contenido %}
+{# ========================================================================= #}
+{# RECUPERAR CONTRASEÑA · PASO 1 DE 2: el cliente escribe su RUT            #}
+{# PENDIENTE (backend): buscar la cuenta por RUT y enviar un código de 6     #}
+{# dígitos al correo verificado. Por seguridad, mostrar el mismo mensaje     #}
+{# exista o no la cuenta.                                                    #}
+{# ========================================================================= #}
+<section class="cuenta">
+  <p class="cuenta__pasos" aria-label="Paso 1 de 2">
+    <span class="cuenta__paso cuenta__paso--activo"></span>
+    <span class="cuenta__paso"></span>
+    Paso 1 de 2
+  </p>
+
+  <div class="cuenta__tarjeta">
+    <span class="cuenta__icono">{% include "iconos/candado.svg" %}</span>
+    <h2 class="cuenta__titulo">¿Olvidaste tu contraseña?</h2>
+    <p class="cuenta__texto">Escribe tu RUT y te enviaremos un código al correo de tu cuenta para crear una nueva.</p>
+
+    <form method="post" class="cuenta__formulario formulario" novalidate>
+      {% csrf_token %}
+      {% if formulario.errors %}
+        <div class="formulario__errores" role="alert">
+          {% for error in formulario.non_field_errors %}
+            <p>{{ error }}</p>
+          {% endfor %}
+
+          {% for campo in formulario %}
+            {% for error in campo.errors %}
+              <p>{{ campo.label }}: {{ error }}</p>
+            {% endfor %}
+          {% endfor %}
+        </div>
+      {% endif %}
+      <div class="formulario__campo">
+        <label for="campo-rut" class="formulario__etiqueta">RUT</label>
+        <input id="campo-rut" type="text" name="rut" class="formulario__control" 
+        value="{{ formulario.rut.value|default_if_none:'' }}" autocomplete="username" 
+        placeholder="15.234.678-9" maxlength="12" required autofocus
+       >
+      </div>
+      <button type="submit" class="boton boton--principal">Enviar código</button>
+    </form>
+  </div>
+
+  <p class="cuenta__pie">
+    ¿Ya no tienes acceso a tu correo? <a href="{% url 'contacto:contacto' %}">Contáctanos</a>
+  </p>
+</section>
+{% endblock %}

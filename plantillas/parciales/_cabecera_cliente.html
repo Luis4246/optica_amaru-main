@@ -1,0 +1,29 @@
+{% load static panel_temporal %}
+{# ========================================================================= #}
+{# CABECERA DEL CLIENTE: botón ☰ (menú lateral), logo, campana y Aa+        #}
+{# Queda fija arriba al bajar (componentes.css). Incluye el menú lateral.    #}
+{# Uso:  {% include "parciales/_cabecera_cliente.html" with activa="inicio" %} #}
+{# Necesita js/menu_lateral.js (lo carga la página o _cabecera_cuenta.html). #}
+{# ========================================================================= #}
+<header class="cabecera-cliente">
+  <button type="button" id="boton-abrir-menu" class="boton-icono boton-icono--naranja"
+          aria-controls="menu-lateral" aria-expanded="false" aria-label="Abrir menú">
+    {% include "iconos/menu.svg" %}
+  </button>
+  {# Dos versiones del logo: la normal y la de letras claras para modo nocturno #}
+  {# (el CSS muestra solo una según el modo elegido)                          #}
+  <img src="{% static 'imagenes/logo_optica_amaru_horizontal.png' %}" alt="Óptica Amaru"
+       class="cabecera-cliente__logo logo-diurno" width="110" height="48">
+  <img src="{% static 'imagenes/logo_optica_amaru_horizontal_nocturno.png' %}" alt=""
+       class="cabecera-cliente__logo logo-nocturno" width="110" height="48">
+  {# Campana: avisos nuevos de la óptica (HU19, views_actividad.py) #}
+  {% notificaciones_nuevas as nuevas %}
+  <a href="{% url 'pedidos:notificaciones' %}" class="boton-icono campana" aria-label="Notificaciones{% if nuevas %}: {{ nuevas }} nueva{{ nuevas|pluralize }}{% endif %}">
+    {% include "iconos/campana.svg" %}
+    {% if nuevas %}<span class="campana__numero">{{ nuevas }}</span>{% endif %}
+  </a>
+  <button type="button" class="boton-letra" data-agrandar-letra aria-pressed="false" aria-label="Agrandar letra">Aa+</button>
+</header>
+
+{# Menú lateral: Inicio, Mis pedidos, Mi receta, Citas, Historial, Notificaciones, Garantía y Mi cuenta #}
+{% include "parciales/_menu_lateral_cliente.html" with activa=activa %}

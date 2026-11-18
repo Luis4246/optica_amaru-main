@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Mi receta · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/cuenta.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/pedido.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-pedido{% endblock %}
+
+{% block encabezado %}
+  {% url 'usuarios:inicio_cliente' as url_inicio %}
+  {% include "parciales/_cabecera_cuenta.html" with titulo="Mi receta" volver_url=url_inicio activa="receta" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# MI RECETA (HU05, HU06)                                                  #}
+{#                                                                         #}
+{# Lo que necesita esta plantilla (PENDIENTE backend · Guido):             #}
+{#   receta: la última del cliente o None. Con archivo (nombre), emitida,  #}
+{#     vence, subida y estado: por_revisar | revisada | vencida.          #}
+{#   cargas: [{nombre, receta}] la última receta de cada carga familiar.  #}
+{# Si ya pasó un año se muestra "Vencida" aunque la óptica aún no la      #}
+{# haya revisado (receta.vencida).                                         #}
+{#                                                                         #}
+{# Campos que envía (POST, con enctype): archivo_receta (JPG, PNG o PDF,   #}
+{# máx. 5 MB) y fecha_emision. La óptica no aprueba ni rechaza la receta:  #}
+{# solo revisa que no tenga más de un año (HU06).                          #}
+{# ======================================================================= #}
+<section class="receta" aria-labelledby="titulo-receta">
+  <h2 id="titulo-receta" class="solo-lector">Mi receta</h2>
+
+  {# ===================================================================== #}
+  {# Receta actual                                                          #}
+  {# ===================================================================== #}
+  {% if receta %}
+    <article class="tarjeta-receta tarjeta-receta--{% if receta.vencida %}vencida{% else %}{{ receta.estado }}{% endif %}">
+      <div class="tarjeta-receta__cabecera">
+        <span class="tarjeta-receta__icono">{% include "iconos/receta.svg" %}</span>
+        <div>
+          <p class="tarjeta-receta__titulo">Receta óptica</p>
+          <p class="tarjeta-receta__fechas">Emitida {{ receta.emitida }} · vence {{ receta.vence }}</p>
+        </div>
+        {% include "recetas/_estado_receta.html" %}
+      </div>
+
+      <p class="tarjeta-receta__archivo">{% include "iconos/documento.svg" %} {% if receta.url %}<a href="{{ receta.url }}" target="_blank" rel="noopener">{{ receta.archivo }}</a>{% else %}{{ receta.archivo }}{% endif %}</p>
+
+      {% if receta.estado == "vencida" or receta.vencida %}
+        <p class="aviso-pedido aviso-pedido--error">
+          {% include "iconos/alerta.svg" %}
+          <span>Tu receta tiene más de un año. Necesitas un examen visual nuevo antes de pedir lentes: <a href="{% url 'contacto:contacto' %}">agenda por WhatsApp</a>.</span>
+        </p>
+      {% elif receta.estado == "revisada" %}
+        <p class="tarjeta-receta__nota">La óptica revisó tu receta{% if receta.revisada_el %} el {{ receta.revisada_el }}{% endif %}. Puedes usarla hasta el {{ receta.vence }}.</p>
+      {% elif receta.estado == "por_revisar" %}
+        <p class="tarjeta-receta__nota">La subiste el {{ receta.subida }}. Puedes usarla en tu pedido: la vendedora revisa la fecha al atenderte.</p>
+      {% endif %}
+    </article>
+  {% else %}
+    <div class="sin-pedidos">
+      <span class="sin-pedidos__icono">{% include "iconos/receta.svg" %}</span>
+      <p class="sin-pedidos__titulo">Aún no subes tu receta</p>
+      <p class="sin-pedidos__texto">Súbela aquí y la usas al solicitar tus lentes.</p>
+    </div>
+  {% endif %}
+
+  {# ===================================================================== #}
+  {# Recetas de las cargas familiares: cada una con su etiqueta de estado,  #}
+  {# así una receta vencida no queda olvidada después de cerrar el aviso    #}
+  {# del inicio.                                                            #}
+  {# ===================================================================== #}
+  {% if cargas %}
+    <h3 class="recetas-cargas__titulo">Recetas de tu familia</h3>
+    <ul class="recetas-cargas">
+      {% for carga in cargas %}
+        {% with receta=carga.receta %}
+          <li class="receta-carga{% if receta.vencida or receta.estado == 'vencida' %} receta-carga--vencida{% endif %}">
+            <div class="receta-carga__texto">
+              <p class="receta-carga__nombre">{{ carga.nombre }}</p>
+              <p class="receta-carga__fechas">Emitida {{ receta.emitida }} · vence {{ receta.vence }}</p>
+              <a class="receta-carga__archivo" href="{{ receta.url }}" target="_blank" rel="noopener">{{ receta.archivo }}</a>
+            </div>
+            {% include "recetas/_estado_receta.html" %}
+          </li>
+        {% endwith %}
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  {# ===================================================================== #}
+  {# Subir una receta (propia o de otro profesional)                        #}
+  {# ===================================================================== #}
+  <form method="post" enctype="multipart/form-data" class="subir-receta" novalidate>
+    {% csrf_token %}
+    <h3 class="subir-receta__titulo">{% if receta %}Subir otra receta{% else %}Subir mi receta{% endif %}</h3>
+    <p class="subir-receta__texto">Foto o PDF de la receta de tu oftalmólogo o tecnólogo médico, con su firma y timbre.</p>
+
+    <input type="file" id="campo-archivo-receta" name="archivo_receta" class="subir-archivo__campo" accept=".jpg,.jpeg,.png,.pdf">
+    <label for="campo-archivo-receta" class="subir-archivo">
+      {% include "iconos/subir.svg" %}
+      <span class="subir-archivo__texto">
+        <strong data-nombre-archivo>Elegir foto o PDF</strong>
+        <span>JPG, PNG o PDF de hasta 5 MB</span>
+      </span>
+    </label>
+
+    <div class="formulario__campo">
+      <label for="campo-fecha-emision" class="formulario__etiqueta">Fecha de emisión</label>
+      <input type="date" id="campo-fecha-emision" name="fecha_emision" class="formulario__control">
+    </div>
+
+    <button type="submit" class="boton boton--naranja">Subir receta</button>
+  </form>
+
+  <p class="pedido__privacidad">
+    {% include "iconos/candado.svg" %}
+    <span>Tu receta es un dato de salud: solo la ve el personal de la óptica que atiende tu pedido.</span>
+  </p>
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/archivo_elegido.js' %}?v={{ version }}"></script>
+{% endblock %}

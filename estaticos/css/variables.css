@@ -1,0 +1,97 @@
+/* =============================================================================
+   VARIABLES DE DISEÑO · Óptica Amaru
+   Colores de la óptica (blanco, negro y salmón) en tonos claros, según la
+   Guía de estilo (03_Diseno/Guia_de_estilo.docx).
+   Para cambiar un color en todo el sitio, se cambia SOLO aquí.
+   ============================================================================= */
+
+:root {
+  /* ---------- Colores principales ---------- */
+  --color-fondo: #F7F2EF;
+  --color-pantalla: #FFFFFF;
+  --color-superficie: #FBF3EF;
+  --color-borde: #EBDDD6;
+  --color-borde-campo: #F2B48F;    /* borde naranja suave de los campos de los formularios */
+  --color-texto: #1A1A1A;
+  --color-texto-suave: #3D3532;    /* textos secundarios y de ayuda: más oscuros para que se lean bien */
+
+  /* ---------- Colores de marca ---------- */
+  --color-marca: #1A1A1A;          /* negro: botones principales */
+  --color-marca-texto: #FFFFFF;
+  --color-acento: #F6B19C;         /* salmón claro */
+  --color-acento-suave: #FDE7DF;
+  --color-naranja-logo: #EE6A24;   /* naranja del logo de la óptica */
+  --color-naranja-oscuro: #A8481A; /* naranja con buen contraste para textos y enlaces */
+  --color-naranja-boton: #C2531A;  /* fondo de botones naranjas (contraste AA con texto blanco) */
+  --color-naranja-boton-hover: #A8481A;
+  --color-naranja-suave: #FDEBE0;  /* fondo naranja muy claro */
+  --color-naranja-suave-hover: #FAD9C6;
+  /* "Solicitar lentes": coral oscuro de base (texto blanco con buen
+     contraste, 4.4:1) y salmón al pasar el mouse. */
+  --color-coral: #D44A28;
+  --color-coral-hover: #E8705A;    /* salmón: contraste 3:1 con texto grande */
+  --color-marca-hover: #333333;
+  --color-texto-ayuda: #A59C98;    /* textos de ejemplo dentro de los campos */
+
+  /* ---------- Colores de estado ---------- */
+  --color-exito: #1C7C4A;
+  --color-exito-fondo: #E3F3EA;
+  --color-aviso: #8A4B12;
+  --color-aviso-fondo: #FDEBD9;
+  --color-error: #9B1C1C;
+  --color-error-fondo: #FBE4E4;
+
+  /* ---------- Tipografía ---------- */
+  --fuente-titulos: "Bricolage Grotesque", "Trebuchet MS", sans-serif;
+  --fuente-texto: "Figtree", "Segoe UI", system-ui, sans-serif;
+  --tamano-texto: 1rem;            /* 16 px: mínimo para buena lectura */
+
+  /* ---------- Espaciados y bordes ---------- */
+  --espacio-pequeno: 0.5rem;
+  --espacio-medio: 1rem;
+  --espacio-grande: 1.5rem;
+  --radio-borde: 14px;
+  --radio-campo: 12px;
+
+  /* ---------- Sombras ---------- */
+  --sombra-suave: 0 10px 30px rgba(26, 26, 26, 0.08);
+
+  /* ---------- Ilustraciones (tarjeta de perfil del cliente) ---------- */
+  --color-ilustracion-fondo: #FDEBE0;
+}
+
+/* =============================================================================
+   MODO NOCTURNO (Protección de la vista, menú lateral)
+   Se activa con la clase "modo-nocturno" en <html> (js/modo_vista.js).
+   Solo se cambian los colores: el resto del diseño queda igual.
+   ============================================================================= */
+html.modo-nocturno {
+  color-scheme: dark;
+
+  --color-fondo: #141110;
+  --color-pantalla: #201B1A;
+  --color-superficie: #181413;
+  --color-borde: #3A322F;
+  --color-borde-campo: #7A4A31;    /* naranja apagado para que no encandile */
+  --color-texto: #F3EEEB;
+  --color-texto-suave: #DDD3CE;    /* más claro en modo nocturno: mismo motivo */
+  --color-texto-ayuda: #8C807B;
+
+  --color-marca: #F3EEEB;          /* botones principales claros sobre fondo oscuro */
+  --color-marca-texto: #1A1A1A;
+  --color-marca-hover: #D9D0CC;
+  --color-acento-suave: #3B261B;
+  --color-naranja-oscuro: #F7A06B; /* naranja claro para que se lea sobre oscuro */
+  --color-naranja-suave: #3B261B;
+  --color-naranja-suave-hover: #4A2F21;
+
+  --color-exito: #7FD1A3;
+  --color-exito-fondo: #17301F;
+  --color-aviso: #F3B67A;
+  --color-aviso-fondo: #3B2A17;
+  --color-error: #F28B8B;
+  --color-error-fondo: #3B1E1E;
+
+  --sombra-suave: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --color-ilustracion-fondo: #3B261B;
+}

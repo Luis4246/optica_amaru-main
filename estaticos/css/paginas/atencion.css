@@ -1,0 +1,1229 @@
+/* =============================================================================
+   PÁGINAS DE ATENCIÓN DEL PERSONAL (Ciclo 2)
+   - Pedidos: lista y detalle (plantillas/pedidos/personal/)
+   - Recetas por revisar (plantillas/recetas/por_revisar.html)
+   - Lotes de autorización (plantillas/lotes/lista.html y detalle.html)
+   Va junto con panel_personal.css (fondo y cabecera) y administracion.css
+   (título con volver, botones pequeños y estado vacío).
+   Las píldoras de estado (.estado-pedido, .estado-receta, .estado-lote)
+   están en css/componentes.css porque también las usa el cliente.
+   ============================================================================= */
+
+/* ---------- Íconos dentro de textos y botones ---------- */
+.atencion .boton .icono,
+.atencion .boton-pequeno .icono {
+  width: 18px;
+  height: 18px;
+}
+
+.boton-pequeno {
+  gap: 0.35rem;
+}
+
+.atencion__subtitulo {
+  margin: 0.5rem 0 -0.25rem;
+  font-size: 1.15rem;
+}
+
+.opcional {
+  font-weight: 500;
+  color: var(--color-texto-suave);
+}
+
+/* =============================================================================
+   LISTA DE PEDIDOS
+   ============================================================================= */
+
+/* ---------- Buscador ---------- */
+.buscador {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.buscador__campo {
+  flex: 1;
+  min-width: 0;
+}
+
+.buscador .buscador__boton {
+  width: auto;
+  padding: 0.7rem 1.1rem;
+}
+
+/* ---------- Pestañas por estado (se desplazan de lado en el celular) ---------- */
+.pestanas {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0 calc(var(--espacio-medio) * -1);
+  padding: 0.1rem var(--espacio-medio) 0.4rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.pestanas::-webkit-scrollbar {
+  display: none;
+}
+
+.pestana {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+  padding: 0.45rem 0.85rem;
+  border: 1.5px solid var(--color-borde);
+  border-radius: 999px;
+  background: var(--color-pantalla);
+  color: var(--color-texto);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.15s ease;
+}
+
+.pestana:hover {
+  border-color: var(--color-naranja-logo);
+}
+
+.pestana__numero {
+  min-width: 1.4rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: var(--color-superficie);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.pestana--activa {
+  border-color: var(--color-marca);
+  background: var(--color-marca);
+  color: var(--color-marca-texto);
+}
+
+.pestana--activa .pestana__numero {
+  background: var(--color-acento);
+  color: #1A1A1A;
+}
+
+/* ---------- Tarjeta de cada pedido ---------- */
+.lista-pedidos,
+.lista-lotes,
+.lista-recetas,
+.lista-lote {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fila-pedido,
+.fila-lote {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.9rem var(--espacio-medio);
+  border: 1px solid var(--color-borde);
+  border-left: 5px solid var(--color-naranja-logo);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+  color: var(--color-texto);
+  text-decoration: none;
+  box-shadow: 0 2px 8px rgba(26, 26, 26, 0.04);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.fila-pedido:hover,
+.fila-lote:hover {
+  box-shadow: var(--sombra-suave);
+  transform: translateY(-2px);
+}
+
+/* El borde izquierdo toma el color del estado */
+.fila-pedido--por_autorizar,
+.fila-lote--por_revisar { border-left-color: var(--color-aviso); }
+.fila-pedido--listo,
+.fila-pedido--retirado,
+.fila-lote--respondido  { border-left-color: var(--color-exito); }
+.fila-pedido--rechazado,
+.fila-pedido--cancelado { border-left-color: var(--color-error); }
+
+.fila-pedido__cabecera,
+.fila-lote__cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.fila-pedido__numero,
+.fila-lote__numero {
+  font-family: var(--fuente-titulos);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.fila-pedido__cliente,
+.fila-lote__empresa {
+  margin: 0;
+  font-weight: 700;
+}
+
+.fila-pedido__cliente span {
+  font-weight: 500;
+  color: var(--color-texto-suave);
+}
+
+.fila-pedido__detalle,
+.fila-lote__detalle {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--color-texto-suave);
+}
+
+.fila-pedido__pie {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.9rem;
+  margin-top: 0.2rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-texto-suave);
+}
+
+.fila-pedido__pie span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.fila-pedido__pie .icono {
+  width: 15px;
+  height: 15px;
+}
+
+/* =============================================================================
+   DETALLE DEL PEDIDO
+   ============================================================================= */
+.titulo-pedido {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.detalle-atencion,
+.detalle-atencion__principal,
+.detalle-atencion__lateral {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-medio);
+}
+
+/* ---------- Tarjetas del detalle ---------- */
+.tarjeta-atencion {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: var(--espacio-medio);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+  box-shadow: 0 2px 8px rgba(26, 26, 26, 0.04);
+}
+
+/* "Próximo paso": la tarjeta más importante, con borde naranja arriba */
+.tarjeta-atencion--paso {
+  border-top: 5px solid var(--color-naranja-logo);
+  box-shadow: var(--sombra-suave);
+}
+
+.tarjeta-atencion__cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.tarjeta-atencion__titulo {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.tarjeta-atencion__subtitulo {
+  margin: 0.25rem 0 0;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-texto-suave);
+}
+
+.tarjeta-atencion__texto {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--color-texto-suave);
+}
+
+.tarjeta-atencion__texto strong {
+  color: var(--color-texto);
+}
+
+.tarjeta-atencion__nota {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--color-texto-suave);
+}
+
+.tarjeta-atencion .etiqueta-proximamente {
+  margin-top: -0.25rem;
+}
+
+.formulario-atencion {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.formulario-atencion textarea {
+  resize: vertical;
+}
+
+/* ---------- "Autorizado por la empresa" ---------- */
+.aviso-autorizado {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.55rem 0.8rem;
+  border-radius: var(--radio-campo);
+  background: var(--color-exito-fondo);
+  color: var(--color-exito);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.aviso-autorizado .icono {
+  width: 18px;
+  height: 18px;
+}
+
+/* ---------- Partes que se abren (cancelar, editar la orden) ---------- */
+.cancelar-pedido,
+.editar-orden,
+.revisadas {
+  border-top: 1px solid var(--color-borde);
+  padding-top: 0.6rem;
+}
+
+.cancelar-pedido summary,
+.editar-orden summary,
+.revisadas summary {
+  cursor: pointer;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--color-naranja-oscuro);
+}
+
+.cancelar-pedido summary {
+  color: var(--color-error);
+}
+
+.cancelar-pedido[open] summary,
+.editar-orden[open] summary,
+.revisadas[open] summary {
+  margin-bottom: 0.75rem;
+}
+
+.cancelar-pedido .boton-pequeno {
+  width: auto;
+  align-self: flex-start;
+}
+
+/* ---------- Datos en dos columnas (orden y pedido) ---------- */
+.ficha-atencion {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem 1rem;
+  margin: 0;
+}
+
+.ficha-atencion dt {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-texto-suave);
+}
+
+.ficha-atencion dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.ficha-atencion__ancho {
+  grid-column: 1 / -1;
+}
+
+/* ---------- Montos ---------- */
+.montos-atencion {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+}
+
+.montos-atencion li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px dashed var(--color-borde);
+}
+
+.montos-atencion li span:last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.montos-atencion__total {
+  font-weight: 700;
+}
+
+.montos-atencion__cubre {
+  color: var(--color-exito);
+  font-weight: 600;
+}
+
+/* ---------- Cliente ---------- */
+.cliente-atencion__nombre {
+  margin: -0.25rem 0 0;
+  font-family: var(--fuente-titulos);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.cliente-atencion {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.cliente-atencion li,
+.receta-atencion {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.receta-atencion {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.cliente-atencion .icono,
+.receta-atencion .icono {
+  width: 17px;
+  height: 17px;
+  color: var(--color-naranja-oscuro);
+}
+
+/* ---------- Historial: línea vertical con puntos ---------- */
+.historial {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.historial__item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0 0 0.9rem 1.4rem;
+}
+
+/* Línea que une los puntos */
+.historial__item::before {
+  content: "";
+  position: absolute;
+  top: 0.4rem;
+  bottom: -0.4rem;
+  left: 0.33rem;
+  width: 2px;
+  background: var(--color-borde);
+}
+
+.historial__item:last-child::before {
+  display: none;
+}
+
+/* Punto de cada cambio */
+.historial__item::after {
+  content: "";
+  position: absolute;
+  top: 0.3rem;
+  left: 0;
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 2px solid var(--color-naranja-logo);
+  border-radius: 50%;
+  background: var(--color-pantalla);
+}
+
+/* El cambio más reciente va relleno */
+.historial__item--ultimo::after {
+  background: var(--color-naranja-logo);
+}
+
+.historial__texto {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.historial__quien {
+  font-size: 0.78rem;
+  color: var(--color-texto-suave);
+}
+
+.historial--compacto .historial__item {
+  padding-bottom: 0.6rem;
+}
+
+/* =============================================================================
+   RECETAS POR REVISAR (HU06)
+   ============================================================================= */
+.fila-receta {
+  display: grid;
+  gap: 0.75rem;
+  padding: var(--espacio-medio);
+  border: 1px solid var(--color-borde);
+  border-top: 4px solid var(--color-aviso);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+  box-shadow: 0 2px 8px rgba(26, 26, 26, 0.04);
+}
+
+.fila-receta--vencida {
+  border-top-color: var(--color-error);
+}
+
+.fila-receta--cerrada {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  border-top-width: 1px;
+  box-shadow: none;
+}
+
+.fila-receta__cliente {
+  margin: 0;
+  font-weight: 700;
+}
+
+.fila-receta__cliente span {
+  font-weight: 500;
+  color: var(--color-texto-suave);
+}
+
+.fila-receta__archivo {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0.15rem 0 0;
+  font-size: 0.84rem;
+  color: var(--color-texto-suave);
+  overflow-wrap: anywhere;
+}
+
+.fila-receta__archivo .icono {
+  width: 15px;
+  height: 15px;
+}
+
+/* La fecha de emisión es lo que se revisa: se ve grande */
+.fila-receta__fecha {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--radio-campo);
+  background: var(--color-superficie);
+}
+
+.fila-receta__etiqueta {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-texto-suave);
+}
+
+.fila-receta__fecha strong {
+  font-family: var(--fuente-titulos);
+  font-size: 1.35rem;
+}
+
+.fila-receta__aviso {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-exito);
+}
+
+.fila-receta__aviso--error {
+  color: var(--color-error);
+}
+
+.fila-receta__aviso .icono {
+  width: 15px;
+  height: 15px;
+}
+
+.aviso-privacidad {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0;
+  font-size: 0.82rem;
+  color: var(--color-texto-suave);
+}
+
+.aviso-privacidad .icono {
+  width: 16px;
+  height: 16px;
+  margin-top: 0.1rem;
+}
+
+/* =============================================================================
+   LOTES (HU28)
+   ============================================================================= */
+
+/* ---------- Cómo funciona: tres pasos ---------- */
+.pasos-lote {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.75rem var(--espacio-medio);
+  border-radius: var(--radio-borde);
+  background: #1A1A1A;
+  color: #FFFFFF;
+  list-style: none;
+  font-size: 0.86rem;
+}
+
+.pasos-lote__paso {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.pasos-lote__numero {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  background: var(--color-acento);
+  color: #1A1A1A;
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+
+/* ---------- Grupo de una empresa (pedidos por agrupar) ---------- */
+.grupo-lote {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: var(--espacio-medio);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+  box-shadow: var(--sombra-suave);
+}
+
+.grupo-lote__cabecera {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.grupo-lote__icono {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 12px;
+  background: var(--color-coral);
+  color: #FFFFFF;
+}
+
+.grupo-lote__icono .icono {
+  width: 22px;
+  height: 22px;
+}
+
+.grupo-lote__empresa {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.grupo-lote__detalle {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--color-texto-suave);
+}
+
+.grupo-lote__pedidos {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---------- Casilla de cada pedido (checkbox con marca propia) ---------- */
+.pedido-lote {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.8rem;
+  border: 1.5px solid var(--color-borde);
+  border-radius: var(--radio-campo);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.pedido-lote:has(.pedido-lote__control:checked) {
+  border-color: var(--color-naranja-logo);
+  background: var(--color-naranja-suave);
+}
+
+.pedido-lote:has(.pedido-lote__control:focus-visible) {
+  outline: 2px solid var(--color-marca);
+  outline-offset: 2px;
+}
+
+/* El checkbox real queda oculto pero sigue funcionando con teclado */
+.pedido-lote__control {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pedido-lote__marca {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 1.4rem;
+  height: 1.4rem;
+  border: 2px solid var(--color-borde);
+  border-radius: 6px;
+  background: var(--color-pantalla);
+  color: transparent;
+}
+
+.pedido-lote__marca .icono {
+  width: 15px;
+  height: 15px;
+}
+
+.pedido-lote__control:checked + .pedido-lote__marca {
+  border-color: var(--color-naranja-boton);
+  background: var(--color-naranja-boton);
+  color: #FFFFFF;
+}
+
+.pedido-lote__texto {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.pedido-lote__nombre {
+  font-weight: 700;
+}
+
+.pedido-lote__detalle {
+  font-size: 0.82rem;
+  color: var(--color-texto-suave);
+}
+
+.pedido-lote__detalle strong {
+  color: var(--color-aviso);
+}
+
+.vacio--compacto {
+  padding: var(--espacio-medio);
+}
+
+/* ---------- Lista de lotes ---------- */
+.fila-lote__falta {
+  margin: 0.15rem 0 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--color-aviso);
+}
+
+.fila-lote__respuestas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.2rem 0 0;
+}
+
+/* Respuesta de la empresa (autorizado o no) */
+.respuesta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.respuesta .icono {
+  width: 15px;
+  height: 15px;
+}
+
+.respuesta--autorizado { background: var(--color-exito-fondo); color: var(--color-exito); }
+.respuesta--rechazado  { background: var(--color-error-fondo); color: var(--color-error); }
+
+/* ---------- Avance del lote: armado -> enviado -> respondido ---------- */
+.avance-lote {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.avance-lote__paso {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  text-align: center;
+}
+
+/* Línea entre los puntos */
+.avance-lote__paso:not(:first-child)::before {
+  content: "";
+  position: absolute;
+  top: 1rem;
+  right: 50%;
+  width: 100%;
+  height: 3px;
+  background: var(--color-borde);
+  z-index: 0;
+}
+
+.avance-lote__paso--hecho:not(:first-child)::before,
+.avance-lote__paso--actual::before {
+  background: var(--color-exito);
+}
+
+.avance-lote__punto {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 2px solid var(--color-borde);
+  border-radius: 50%;
+  background: var(--color-pantalla);
+  color: var(--color-texto-suave);
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.avance-lote__punto .icono {
+  width: 16px;
+  height: 16px;
+}
+
+.avance-lote__paso--hecho .avance-lote__punto {
+  border-color: var(--color-exito);
+  background: var(--color-exito);
+  color: #FFFFFF;
+}
+
+.avance-lote__paso--actual .avance-lote__punto {
+  border-color: var(--color-naranja-logo);
+  color: var(--color-naranja-oscuro);
+  box-shadow: 0 0 0 4px var(--color-naranja-suave);
+}
+
+.avance-lote__texto {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.avance-lote__texto small {
+  font-weight: 500;
+  color: var(--color-texto-suave);
+}
+
+/* ---------- Resumen y acciones del lote ---------- */
+.resumen-lote {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.resumen-lote__dato {
+  display: flex;
+  flex-direction: column;
+  padding: 0.8rem var(--espacio-medio);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+}
+
+.resumen-lote__numero {
+  font-family: var(--fuente-titulos);
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.resumen-lote__texto {
+  font-size: 0.82rem;
+  color: var(--color-texto-suave);
+}
+
+.resumen-lote__acciones {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.aviso-lote {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.7rem 0.9rem;
+  border-radius: var(--radio-campo);
+  background: var(--color-aviso-fondo);
+  color: var(--color-aviso);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.aviso-lote .icono {
+  width: 18px;
+  height: 18px;
+}
+
+/* ---------- Cada pedido dentro del lote ---------- */
+.pedido-del-lote {
+  display: grid;
+  gap: 0.75rem;
+  padding: var(--espacio-medio);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+}
+
+.pedido-del-lote--autorizado { border-left: 5px solid var(--color-exito); }
+.pedido-del-lote--rechazado  { border-left: 5px solid var(--color-error); }
+
+.pedido-del-lote__numero {
+  font-family: var(--fuente-titulos);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--color-naranja-oscuro);
+}
+
+.pedido-del-lote__cliente {
+  margin: 0.1rem 0 0;
+  font-weight: 700;
+}
+
+.pedido-del-lote__detalle {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--color-texto-suave);
+}
+
+.pedido-del-lote__montos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem 1rem;
+  margin: 0.6rem 0 0;
+  font-size: 0.86rem;
+}
+
+.pedido-del-lote__montos dt {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--color-texto-suave);
+}
+
+.pedido-del-lote__montos dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.pedido-del-lote__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.pedido-del-lote__acciones > a,
+.pedido-del-lote__acciones form {
+  flex: 1;
+}
+
+.responder {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* =============================================================================
+   COMPUTADOR DE LA ÓPTICA
+   ============================================================================= */
+@media (min-width: 640px) {
+  .fila-receta {
+    grid-template-columns: 1fr 17rem 11rem;
+    align-items: center;
+  }
+
+  .fila-receta--cerrada {
+    grid-template-columns: 1fr auto;
+  }
+
+
+
+  .pasos-lote {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .grupo-lote .boton {
+    align-self: flex-end;
+    width: auto;
+  }
+
+  .resumen-lote {
+    grid-template-columns: 1fr 1fr 2fr;
+  }
+
+  .resumen-lote__acciones {
+    grid-column: auto;
+    justify-content: center;
+  }
+
+  .pedido-del-lote {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+
+  .pedido-del-lote__montos {
+    grid-template-columns: repeat(4, auto);
+    justify-content: start;
+  }
+
+  .pedido-del-lote__acciones {
+    flex-direction: column;
+    align-items: stretch;
+    min-width: 11rem;
+  }
+
+  .pedido-del-lote__acciones .responder {
+    flex-direction: column;
+  }
+}
+
+@media (min-width: 900px) {
+  /* Pedidos en dos columnas */
+  .lista-pedidos,
+  .lista-lotes {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  /* Detalle: lo principal a la izquierda; cliente, receta e historial a la derecha */
+  .detalle-atencion {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .detalle-atencion__lateral {
+    position: sticky;
+    top: 1rem;
+  }
+
+  .tarjeta-atencion--paso .boton {
+    width: auto;
+    align-self: flex-start;
+  }
+}
+
+/* La píldora del título va sobre el fondo salmón: se le marca el borde */
+.titulo-pedido .estado-pedido,
+.titulo-pedido .estado-lote {
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+
+/* =============================================================================
+   PEDIDO GRUPAL (empresa sin convenio): lista de trabajadores
+   ============================================================================= */
+.trabajadores-atencion {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trabajadores-atencion li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.6rem 0;
+}
+
+.trabajadores-atencion li + li {
+  border-top: 1px dashed var(--color-borde);
+}
+
+.trabajadores-atencion__nombre {
+  margin: 0;
+  font-weight: 700;
+}
+
+.trabajadores-atencion__nombre span {
+  font-weight: 500;
+  color: var(--color-texto-suave);
+}
+
+/* =============================================================================
+   PAGO 50 % / 50 % en el detalle del pedido (personal)
+   ============================================================================= */
+.pagos-atencion {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pagos-atencion__linea {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.6rem 0;
+}
+
+.pagos-atencion__linea + .pagos-atencion__linea {
+  border-top: 1px dashed var(--color-borde);
+}
+
+.pagos-atencion__texto {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.85rem;
+  color: var(--color-texto-suave);
+}
+
+.pagos-atencion__texto strong {
+  font-size: 0.95rem;
+  color: var(--color-texto);
+}
+
+/* Pago ya recibido: en verde */
+.pagos-atencion__linea--pagada .pagos-atencion__texto span {
+  color: var(--color-exito);
+  font-weight: 600;
+}
+
+.pagos-atencion__monto {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.formulario-pago {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.formulario-pago .formulario__campo {
+  flex: 1;
+  min-width: 10rem;
+}
+
+/* Aviso: falta el adelanto antes de fabricar */
+.aviso-pago {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.65rem 0.8rem;
+  border-radius: var(--radio-campo);
+  background: var(--color-error-fondo);
+  color: var(--color-error);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.aviso-pago .icono {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+
+/* Lo que eligió el cliente para la seña (y si venció el plazo) */
+.pago-cliente {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radio-campo);
+  background: var(--color-naranja-suave);
+  font-size: 0.88rem;
+}
+
+.pago-cliente .icono {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  color: var(--color-naranja-oscuro);
+}
+
+.pago-cliente--vencido {
+  background: var(--color-error-fondo);
+  color: var(--color-error);
+}
+
+.pago-cliente--vencido .icono {
+  color: var(--color-error);
+}

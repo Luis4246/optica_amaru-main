@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% load static contacto %}
+
+{% block titulo %}Catálogo · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/catalogo.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-catalogo{% endblock %}
+
+{# ========================================================================= #}
+{# Encabezado: volver, logo y Aa+                                            #}
+{# Volver: la gerencia, a su administración; el trabajador, a su panel;   #}
+{# el cliente, a su inicio; el invitado, a su inicio; y el visitante (sin  #}
+{# sesión), al ingreso.                                                    #}
+{# ========================================================================= #}
+{% block encabezado %}
+{# Con sesión: la cabecera fija de la app y la fila con volver y el título #}
+{% if user.is_authenticated %}
+  {% if user.rol == "gerente" %}{% url 'catalogo:administrar' as url_volver %}
+  {% elif user.rol == "trabajador" %}{% url 'usuarios:inicio_trabajador' as url_volver %}
+  {% else %}{% url 'usuarios:inicio_cliente' as url_volver %}{% endif %}
+  {% include "parciales/_cabecera_cuenta.html" with titulo="Catálogo" volver_url=url_volver activa="" %}
+{% else %}
+<header class="cabecera-catalogo">
+  {% if user.is_authenticated and user.rol == "gerente" %}
+    <a href="{% url 'catalogo:administrar' %}" class="boton-icono" aria-label="Volver a la administración del catálogo">
+  {% elif user.is_authenticated and user.rol == "trabajador" %}
+    <a href="{% url 'usuarios:inicio_trabajador' %}" class="boton-icono" aria-label="Volver al panel del trabajador">
+  {% elif user.is_authenticated %}
+    <a href="{% url 'usuarios:inicio_cliente' %}" class="boton-icono" aria-label="Volver al inicio">
+  {% elif request.session.modo_invitado %}
+    {# Llegó desde "Entrar como invitado" (HU32) #}
+    <a href="{% url 'pedidos:invitado' %}" class="boton-icono" aria-label="Volver">
+  {% else %}
+    <a href="{% url 'usuarios:ingresar' %}" class="boton-icono" aria-label="Volver al ingreso">
+  {% endif %}
+    {% include "iconos/flecha_izquierda.svg" %}
+  </a>
+  <img src="{% static 'imagenes/logo_optica_amaru_horizontal.png' %}" alt="Óptica Amaru"
+       class="cabecera-catalogo__logo logo-diurno" width="100" height="44">
+  <img src="{% static 'imagenes/logo_optica_amaru_horizontal_nocturno.png' %}" alt=""
+       class="cabecera-catalogo__logo logo-nocturno" width="100" height="44">
+  <button type="button" class="boton-letra" data-agrandar-letra aria-pressed="false" aria-label="Agrandar letra">Aa+</button>
+</header>
+{% endif %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# Catálogo (HU34)                                                         #}
+{#                                                                         #}
+{# armazones: solo los activos. Cada uno trae:                             #}
+{#   modelo, foto, get_tipo_uso_display, certificacion, precio_clp,        #}
+{#   tiene_stock y variantes.all (cada variante: color, talla y stock).    #}
+{# tipos: pares (valor, texto). colores y tallas: listas de texto.         #}
+{# tipo, color y talla: lo que eligió el cliente, para dejarlo marcado.    #}
+{#                                                                         #}
+{# El tipo se elige con pestañas (enlaces): conservan el color y la talla. #}
+{# El color y la talla van en un formulario method="get" que conserva el   #}
+{# tipo con un campo oculto.                                               #}
+{# ======================================================================= #}
+<section class="catalogo" aria-labelledby="titulo-catalogo">
+
+  {# ===================================================================== #}
+  {# Presentación                                                           #}
+  {# ===================================================================== #}
+  <div class="catalogo__presentacion">
+    <h1 id="titulo-catalogo" class="catalogo__titulo">Catálogo de armazones</h1>
+    <p class="catalogo__texto">Lentes de seguridad certificados y lentes ópticos. Todos los colores y tallas de un modelo tienen el mismo precio.</p>
+  </div>
+
+  {# ===================================================================== #}
+  {# Filtros: tipo (pestañas), color y talla                                #}
+  {# ===================================================================== #}
+  <form method="get" class="filtros-catalogo" aria-label="Filtrar el catálogo">
+    {% if tipo %}<input type="hidden" name="tipo" value="{{ tipo }}">{% endif %}
+
+    {# Tipo de uso: pestañas (son enlaces: filtran al tocarlas y conservan color y talla) #}
+    <nav class="pestanas" aria-label="Tipo de armazón">
+      <a href="?{% if color %}color={{ color|urlencode }}&{% endif %}{% if talla %}talla={{ talla|urlencode }}{% endif %}"
+         class="pestanas__opcion" {% if not tipo %}aria-current="true"{% endif %}>Todos</a>
+      {% for valor, texto in tipos %}
+        <a href="?tipo={{ valor }}{% if color %}&color={{ color|urlencode }}{% endif %}{% if talla %}&talla={{ talla|urlencode }}{% endif %}"
+           class="pestanas__opcion" {% if tipo == valor %}aria-current="true"{% endif %}>{{ texto }}</a>
+      {% endfor %}
+    </nav>
+
+    <div class="formulario__campo">
+      <label for="filtro-color" class="formulario__etiqueta">Color</label>
+      <select id="filtro-color" name="color" class="formulario__control">
+        <option value="">Todos</option>
+        {% for opcion in colores %}
+          <option value="{{ opcion }}" {% if color == opcion %}selected{% endif %}>{{ opcion }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="formulario__campo">
+      <label for="filtro-talla" class="formulario__etiqueta">Talla</label>
+      <select id="filtro-talla" name="talla" class="formulario__control">
+        <option value="">Todas</option>
+        {% for opcion in tallas %}
+          <option value="{{ opcion }}" {% if talla == opcion %}selected{% endif %}>{{ opcion }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="filtros-catalogo__botones">
+      <button type="submit" class="boton boton--naranja">Filtrar</button>
+      {% if tipo or color or talla %}
+        <a href="{% url 'catalogo:listado' %}" class="boton boton--secundario">Quitar filtros</a>
+      {% endif %}
+    </div>
+  </form>
+
+  {# ===================================================================== #}
+  {# Productos                                                              #}
+  {# ===================================================================== #}
+  {% if armazones %}
+    <p class="catalogo__conteo">{{ armazones|length }} modelo{{ armazones|length|pluralize }}</p>
+
+    <ul class="productos">
+      {% for armazon in armazones %}
+        <li class="producto{% if not armazon.tiene_stock %} producto--agotado{% endif %}">
+
+          {# Foto, o los lentes dibujados si aún no tiene #}
+          <div class="producto__foto">
+            {% if armazon.foto %}
+              <img src="{{ armazon.foto.url }}" alt="Armazón {{ armazon.modelo }}" loading="lazy">
+            {% else %}
+              <span class="producto__sin-foto" aria-hidden="true">{% include "iconos/gafas.svg" %}</span>
+            {% endif %}
+            <span class="producto__tipo producto__tipo--{{ armazon.tipo_uso }}">{{ armazon.get_tipo_uso_display }}</span>
+            {% if not armazon.tiene_stock %}
+              <span class="producto__agotado">Agotado</span>
+            {% endif %}
+          </div>
+
+          <div class="producto__cuerpo">
+            <h2 class="producto__modelo">{{ armazon.modelo }}</h2>
+
+            {% if armazon.certificacion %}
+              <p class="producto__certificacion">
+                {% include "iconos/escudo.svg" %} {{ armazon.certificacion }}
+              </p>
+            {% endif %}
+
+            {# Colores y tallas sin repetir (una variante es color + talla) #}
+            {% regroup armazon.variantes.all|dictsort:"color" by color as grupos_color %}
+            <div class="producto__opciones">
+              <span class="producto__etiqueta">Colores</span>
+              <ul class="chips" aria-label="Colores disponibles">
+                {% for grupo in grupos_color %}
+                  <li class="chip">{{ grupo.grouper }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+
+            {% regroup armazon.variantes.all|dictsort:"talla" by talla as grupos_talla %}
+            <div class="producto__opciones">
+              <span class="producto__etiqueta">Tallas</span>
+              <ul class="chips" aria-label="Tallas disponibles">
+                {% for grupo in grupos_talla %}
+                  <li class="chip chip--talla">{{ grupo.grouper }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+
+            <p class="producto__precio">{{ armazon.precio_clp }}</p>
+
+            {# Pedir este modelo (HU09): clientes con sesión y si hay stock.  #}
+            {# Sin sesión pide como invitado (HU32): tus datos y receta.     #}
+            {% if user.is_authenticated and user.rol == "cliente" and armazon.tiene_stock %}
+              <a href="{% url 'pedidos:solicitar' %}?armazon={{ armazon.pk }}" class="boton boton--naranja producto__pedir">Pedir este modelo</a>
+            {% elif not user.is_authenticated and armazon.tiene_stock %}
+              <a href="{% url 'pedidos:invitado_pedido' %}?armazon={{ armazon.pk }}" class="boton boton--naranja producto__pedir">Pedir este modelo</a>
+            {% elif not armazon.tiene_stock %}
+              {# Agotado: se sigue mostrando y se puede preguntar cuándo vuelve #}
+              {# (WhatsApp de la óptica con el mensaje ya escrito)              #}
+              {% with "Hola, quiero saber cuándo vuelve a llegar el armazón "|add:armazon.modelo|add:"." as mensaje %}
+                {% whatsapp_consulta mensaje as enlace_consulta %}
+                <a href="{{ enlace_consulta }}" target="_blank" rel="noopener" class="boton boton--principal producto__pedir producto__consultar">
+                  {% include "iconos/mensaje.svg" %} Consultar llegada
+                </a>
+              {% endwith %}
+            {% endif %}
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+
+    <p class="catalogo__nota">
+      {% include "iconos/mensaje.svg" %}
+      <span>¿Dudas sobre un modelo? <a href="{% url 'contacto:contacto' %}">Escríbenos</a> y te ayudamos a elegir.</span>
+    </p>
+  {% else %}
+    <div class="catalogo__vacio">
+      <span class="catalogo__vacio-icono">{% include "iconos/gafas.svg" %}</span>
+      {% if tipo or color or talla %}
+        <p class="catalogo__vacio-titulo">No hay modelos con esos filtros</p>
+        <p class="catalogo__vacio-texto">Prueba con otro color o talla, o <a href="{% url 'catalogo:listado' %}">mira todo el catálogo</a>.</p>
+      {% else %}
+        <p class="catalogo__vacio-titulo">Pronto verás aquí nuestros armazones</p>
+        <p class="catalogo__vacio-texto">Mientras tanto, <a href="{% url 'contacto:contacto' %}">contáctanos</a> y te contamos los modelos disponibles.</p>
+      {% endif %}
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}

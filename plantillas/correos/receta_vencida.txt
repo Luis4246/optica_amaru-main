@@ -1,0 +1,21 @@
+{% autoescape off %}{% comment %}
+=============================================================================
+CORREO: RECETA VENCIDA (apps/pedidos/correos.py · enviar_receta_vencida)
+Se envía cuando la óptica marca una receta como vencida (HU06, HU19).
+nombre: el titular. carga: nombre de la carga familiar (vacío si la receta
+es del titular). emitida: fecha de la receta. url_contacto: página
+Contáctanos. contacto: DatosContacto (WhatsApp).
+PENDIENTE (backend · Guido): enlace para agendar la cita cuando exista HU07.
+=============================================================================
+{% endcomment %}Hola, {{ nombre }}:
+
+Revisamos {% if carga %}la receta de {{ carga }}{% else %}tu receta{% endif %} (emitida el {{ emitida }}) y tiene más de un año, por lo que ya venció.
+
+Antes de pedir lentes se necesita un examen visual nuevo. Agenda tu hora por WhatsApp:
+{{ contacto.whatsapp_enlace }}
+
+Más formas de contacto:
+{{ url_contacto }}
+
+Óptica Amaru
+{% endautoescape %}

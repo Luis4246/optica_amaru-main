@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load static %}
+{# ========================================================================= #}
+{# BASE DE LAS PÁGINAS DE ERROR (403, 404 y 500)                             #}
+{# Cada página solo cambia los bloques codigo, titulo_error, texto_error e   #}
+{# icono_error. El botón "Volver" lleva a la página de inicio según el rol. #}
+{# ========================================================================= #}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/error.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-error{% endblock %}
+
+{# Cabecera simple: solo el logo y Aa+ #}
+{% block encabezado %}
+<header class="cabecera-error">
+  <img src="{% static 'imagenes/logo_optica_amaru_horizontal.png' %}" alt="Óptica Amaru"
+       class="cabecera-error__logo logo-diurno" width="110" height="48">
+  <img src="{% static 'imagenes/logo_optica_amaru_horizontal_nocturno.png' %}" alt=""
+       class="cabecera-error__logo logo-nocturno" width="110" height="48">
+  <button type="button" class="boton-letra" data-agrandar-letra aria-pressed="false" aria-label="Agrandar letra">Aa+</button>
+</header>
+{% endblock %}
+
+{% block contenido %}
+<section class="error" aria-labelledby="titulo-error">
+
+  {# Número grande con el ícono dentro de un círculo coral #}
+  <div class="error__figura" aria-hidden="true">
+    <span class="error__codigo">{% block codigo %}{% endblock %}</span>
+    <span class="error__icono">{% block icono_error %}{% endblock %}</span>
+  </div>
+
+  <h1 id="titulo-error" class="error__titulo">{% block titulo_error %}{% endblock %}</h1>
+  <p class="error__texto">{% block texto_error %}{% endblock %}</p>
+
+  {# Volver a la página de inicio que corresponde a cada rol #}
+  <div class="error__botones">
+    {% if user.is_authenticated and user.rol == "gerente" %}
+      <a href="{% url 'usuarios:inicio_gerencia' %}" class="boton boton--principal">Volver al panel de gerencia</a>
+    {% elif user.is_authenticated and user.rol == "trabajador" %}
+      <a href="{% url 'usuarios:inicio_trabajador' %}" class="boton boton--principal">Volver a mi panel</a>
+    {% elif user.is_authenticated %}
+      <a href="{% url 'usuarios:inicio_cliente' %}" class="boton boton--principal">Volver al inicio</a>
+    {% else %}
+      <a href="{% url 'usuarios:ingresar' %}" class="boton boton--principal">Ir al ingreso</a>
+    {% endif %}
+    <a href="{% url 'contacto:contacto' %}" class="boton boton--secundario">Contáctanos</a>
+  </div>
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}

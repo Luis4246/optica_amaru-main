@@ -1,0 +1,14 @@
+{% load static %}
+{# =========================================================================== #}
+{# Pantalla de bienvenida con el logo de la óptica.                            #}
+{# Solo CSS (estaticos/css/bienvenida.css): aparece, se anima y se desvanece. #}
+{# La vista "ingresar" la muestra una sola vez por sesión.                    #}
+{# =========================================================================== #}
+<div class="bienvenida" aria-hidden="true">
+  <div class="bienvenida__contenido">
+    <img src="{% static 'imagenes/logo_optica_amaru.png' %}" alt="" class="bienvenida__logo logo-marca" width="220" height="220">
+    <p class="bienvenida__lema">Tus lentes sin salir de casa</p>
+    {# Barra de carga con el naranja del logo #}
+    <div class="bienvenida__barra"><span class="bienvenida__barra-relleno"></span></div>
+  </div>
+</div>

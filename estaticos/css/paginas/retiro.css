@@ -1,0 +1,102 @@
+/* =============================================================================
+   REGISTRAR EL RETIRO · Óptica Amaru (pedidos/personal/retiro.html)
+   Reusa la firma de pedido.css (.firma, .firma__panel) y agrega:
+   quién retira, la tercera pestaña (QR de la cédula) y el video de la cámara.
+   ============================================================================= */
+
+/* ---------- Quién retira: los datos de la otra persona solo si se elige ---------- */
+.retiro__tercero {
+  display: none;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1rem;
+  border-radius: var(--radio-campo);
+  background: var(--color-naranja-suave);
+}
+
+.retiro:has(#quien-tercero:checked) .retiro__tercero {
+  display: flex;
+}
+
+/* Las dos opciones de "¿Quién retira?" con su ícono */
+.retiro .selector__opcion {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.88rem;
+}
+
+.retiro .selector__opcion svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* ---------- Tres pestañas: firma, código y QR ---------- */
+.selector--tres {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.retiro:has(#metodo-qr:checked) .firma__panel--qr {
+  display: flex;
+}
+
+/* ---------- Cámara para leer el QR ---------- */
+.retiro__video {
+  width: 100%;
+  max-height: 260px;
+  border-radius: var(--radio-campo);
+  background: #000000;
+  object-fit: cover;
+}
+
+/* ---------- Saldo pendiente ---------- */
+.aviso-saldo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.7rem 0.9rem;
+  border-radius: var(--radio-campo);
+  background: var(--color-aviso-fondo);
+  color: var(--color-aviso);
+  font-size: 0.9rem;
+}
+
+.aviso-saldo svg {
+  flex-shrink: 0;
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.retiro__errores {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+/* ---------- Retiro registrado (pedidos/personal/detalle.html) ---------- */
+.retiro-hecho {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0.8rem 0.9rem;
+  border-radius: var(--radio-campo);
+  background: var(--color-exito-fondo);
+  font-size: 0.9rem;
+}
+
+.retiro-hecho div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.retiro-hecho dt {
+  color: var(--color-texto-suave);
+}
+
+.retiro-hecho dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}

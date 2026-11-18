@@ -1,0 +1,450 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Pedido {{ pedido.numero }} · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/panel_personal.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/administracion.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/atencion.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/retiro.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-panel{% endblock %}
+
+{% block encabezado %}
+  {% include "parciales/_cabecera_panel.html" with panel=panel activa="pedidos" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# DETALLE DEL PEDIDO EN EL PANEL DEL PERSONAL (HU10, HU11, HU12)          #}
+{#                                                                         #}
+{# Lo que necesita esta plantilla (PENDIENTE backend · Jorge):             #}
+{#   pedido: numero, fecha, estado, estado_texto, cliente (nombre, rut,    #}
+{#     correo, telefono, domicilio), beneficiario, lineas, total_clp,      #}
+{#     con_convenio, empresa, descuento_texto, cubre_clp, paga_clp, cuotas,#}
+{#     valor_cuota_clp, mes_inicio, metodo_firma, plazo, boleta, notas,    #}
+{#     lote y orden (numero, laboratorio, responsable, observaciones,      #}
+{#     creada, historial).                                                 #}
+{#   receta: la del cliente o None.  lote: el lote del pedido o None.      #}
+{#   historial: cambios del pedido, del más nuevo al más antiguo.          #}
+{#   laboratorios y personal: opciones de las listas.                      #}
+{# Todas las acciones van por POST a pedidos:personal_accion con "accion": #}
+{#   enviar_laboratorio, listo, cancelar, orden o datos.                   #}
+{# ======================================================================= #}
+<section class="admin atencion" aria-labelledby="titulo-pedido">
+
+  {# ===================================================================== #}
+  {# Título: número, estado y tipo de cliente                              #}
+  {# ===================================================================== #}
+  <div class="admin__cabecera">
+    <a href="{% url 'pedidos:personal_lista' %}" class="admin__volver">
+      {% include "iconos/flecha_izquierda.svg" %} Pedidos
+    </a>
+    <div class="titulo-pedido">
+      <h1 id="titulo-pedido" class="admin__titulo">Pedido {{ pedido.numero }}</h1>
+      <span class="estado-pedido estado-pedido--{{ pedido.estado }}">{{ pedido.estado_texto }}</span>
+    </div>
+    <p class="admin__intro">
+      Recibido el {{ pedido.fecha }} ·
+      {% if pedido.con_convenio %}Convenio {{ pedido.empresa }}{% if pedido.area %} · Área {{ pedido.area }}{% endif %}{% elif pedido.grupal %}Empresa {{ pedido.empresa }} (factura){% elif pedido.invitado %}Cliente particular sin cuenta (invitado){% else %}Cliente particular{% endif %}
+      · Plazo {{ pedido.plazo }}
+    </p>
+  </div>
+
+  <div class="detalle-atencion">
+    {# =================================================================== #}
+    {# COLUMNA PRINCIPAL                                                    #}
+    {# =================================================================== #}
+    <div class="detalle-atencion__principal">
+
+      {# ----------------------------------------------------------------- #}
+      {# Firma dibujada del cliente al aceptar el presupuesto (HU24)        #}
+      {# La imagen solo la ve el personal (pedidos:personal_firma).         #}
+      {# ----------------------------------------------------------------- #}
+      {% if pedido.firma_archivo %}
+        <section class="tarjeta-atencion" aria-labelledby="titulo-firma-cliente">
+          <h2 id="titulo-firma-cliente" class="tarjeta-atencion__titulo">Firma del cliente</h2>
+          <p class="tarjeta-atencion__texto">
+            Imagen aportada por el cliente al aceptar el presupuesto.
+            Revisa el dibujo antes de continuar con la gestión.
+          </p>
+          <img src="{% url 'pedidos:personal_firma' pedido.numero %}" alt="Firma dibujada para el pedido {{ pedido.numero }}"
+               width="600" height="260" style="display: block; max-width: 100%; height: auto; background: white;">
+          <a href="{% url 'pedidos:personal_firma' pedido.numero %}" target="_blank" rel="noopener" class="boton boton--secundario">
+            Abrir imagen de la firma
+          </a>
+        </section>
+      {% endif %}
+
+      {# ----------------------------------------------------------------- #}
+      {# Próximo paso según el estado (HU11)                                #}
+      {# ----------------------------------------------------------------- #}
+      <article class="tarjeta-atencion tarjeta-atencion--paso" aria-labelledby="titulo-paso">
+        <h2 id="titulo-paso" class="tarjeta-atencion__titulo">Próximo paso</h2>
+
+        {% if pedido.estado == "recibido" %}
+          {% if pedido.respuesta_empresa == "autorizado" %}
+            <p class="aviso-autorizado">{% include "iconos/check.svg" %} {{ pedido.empresa }} autorizó el descuento.</p>
+          {% endif %}
+          {% if pedido.pago.estado == "falta_adelanto" %}
+            {# Sin convenio: se fabrica después del adelanto (50 %) #}
+            <p class="aviso-pago">{% include "iconos/alerta.svg" %} Falta la seña de {{ pedido.pago.adelanto_clp }}. Regístrala en "Pago" antes de enviarlo a fabricar.</p>
+          {% endif %}
+          <p class="tarjeta-atencion__texto">Revisa la receta y envía el pedido a fabricar. Al hacerlo se crea su orden de trabajo.</p>
+          <form method="post" action="{% url 'pedidos:personal_accion' pedido.numero %}" class="formulario-atencion">
+            {% csrf_token %}
+            <input type="hidden" name="accion" value="enviar_laboratorio">
+            <div class="formulario__campo">
+              <label for="campo-laboratorio" class="formulario__etiqueta">Laboratorio</label>
+              <select id="campo-laboratorio" name="laboratorio" class="formulario__control" required>
+                <option value="">Elige el laboratorio</option>
+                {% for laboratorio in laboratorios %}
+                  <option value="{{ laboratorio }}">{{ laboratorio }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="formulario__campo">
+              <label for="campo-observaciones" class="formulario__etiqueta">Observaciones para el laboratorio <span class="opcional">(opcional)</span></label>
+              <textarea id="campo-observaciones" name="observaciones" rows="2" class="formulario__control" placeholder="Ej.: distancia pupilar 62 mm"></textarea>
+            </div>
+            <button type="submit" class="boton boton--principal">{% include "iconos/paquete.svg" %} Crear orden y enviar a laboratorio</button>
+          </form>
+
+        {% elif pedido.estado == "por_autorizar" %}
+          <p class="tarjeta-atencion__texto">
+            Espera que <strong>{{ pedido.empresa }}</strong> autorice el descuento por planilla.
+            {% if lote %}
+              Está en el lote <strong>{{ lote.numero }}</strong> ({{ lote.estado_texto|lower }}).
+            {% else %}
+              Todavía no está en un lote.
+            {% endif %}
+          </p>
+          {% if lote %}
+            <a href="{% url 'lotes:detalle' lote.numero %}" class="boton boton--secundario">{% include "iconos/sobre.svg" %} Ver lote {{ lote.numero }}</a>
+          {% else %}
+            <a href="{% url 'lotes:lista' %}" class="boton boton--principal">{% include "iconos/sobre.svg" %} Agregar a un lote</a>
+          {% endif %}
+
+        {% elif pedido.estado == "en_laboratorio" %}
+          <p class="tarjeta-atencion__texto">Se está fabricando en <strong>{{ pedido.orden.laboratorio|default:"el laboratorio" }}</strong>. Cuando vuelvan los lentes, márcalo como listo: el cliente lo verá en su app.</p>
+          <form method="post" action="{% url 'pedidos:personal_accion' pedido.numero %}">
+            {% csrf_token %}
+            <input type="hidden" name="accion" value="listo">
+            <button type="submit" class="boton boton--principal">{% include "iconos/check.svg" %} Marcar como listo para retiro</button>
+          </form>
+
+        {% elif pedido.estado == "listo" %}
+          {# Retiro con conformidad del titular o de otra persona (views_retiro.py) #}
+          <p class="tarjeta-atencion__texto">Los lentes esperan en la óptica. Al entregarlos, registra quién los retira y su conformidad (firma, código o QR de la cédula).</p>
+          {% if pedido.pago and not pedido.pago.saldo_pagado %}
+            <p class="aviso-pago">{% include "iconos/alerta.svg" %} Falta el saldo de {{ pedido.pago.saldo_clp }}: se cobra al registrar el retiro.</p>
+          {% endif %}
+          <a href="{% url 'pedidos:personal_retiro' pedido.numero %}" class="boton boton--principal">{% include "iconos/usuario_check.svg" %} Registrar retiro</a>
+
+        {% elif pedido.estado == "rechazado" %}
+          <p class="tarjeta-atencion__texto"><strong>{{ pedido.empresa }}</strong> no autorizó el descuento. El cliente ya ve el aviso en su app y debe elegir: pagar el 100 % o cancelar.</p>
+
+        {% elif pedido.estado == "retirado" %}
+          <p class="tarjeta-atencion__texto">Pedido entregado. No hay nada pendiente.</p>
+          {% if pedido.retiro %}
+            <dl class="retiro-hecho">
+              <div><dt>Retiró</dt><dd>{{ pedido.retiro.nombre }}{% if pedido.retiro.quien == "tercero" %} ({{ pedido.retiro.relacion|lower }}){% endif %}</dd></div>
+              <div><dt>RUT</dt><dd>{{ pedido.retiro.rut }}</dd></div>
+              <div><dt>Conformidad</dt><dd>{{ pedido.retiro.metodo|capfirst }}</dd></div>
+              <div><dt>Fecha</dt><dd>{{ pedido.retiro.fecha }} · {{ pedido.retiro.responsable }}</dd></div>
+            </dl>
+          {% endif %}
+
+        {% else %}
+          <p class="tarjeta-atencion__texto">Pedido cancelado. No hay nada pendiente.</p>
+        {% endif %}
+
+        {# Cancelar: solo antes de fabricar #}
+        {% if pedido.estado == "recibido" or pedido.estado == "por_autorizar" %}
+          <details class="cancelar-pedido">
+            <summary>Cancelar este pedido</summary>
+            <form method="post" action="{% url 'pedidos:personal_accion' pedido.numero %}" class="formulario-atencion">
+              {% csrf_token %}
+              <input type="hidden" name="accion" value="cancelar">
+              <div class="formulario__campo">
+                <label for="campo-motivo" class="formulario__etiqueta">Motivo</label>
+                <input type="text" id="campo-motivo" name="motivo" class="formulario__control" placeholder="Ej.: el cliente lo pidió por teléfono">
+              </div>
+              <button type="submit" class="boton-pequeno boton-pequeno--peligro">Sí, cancelar pedido</button>
+            </form>
+          </details>
+        {% endif %}
+      </article>
+
+      {# ----------------------------------------------------------------- #}
+      {# Orden de trabajo compartida (HU12)                                 #}
+      {# ----------------------------------------------------------------- #}
+      {% if pedido.orden %}
+        <article class="tarjeta-atencion" aria-labelledby="titulo-orden">
+          <div class="tarjeta-atencion__cabecera">
+            <h2 id="titulo-orden" class="tarjeta-atencion__titulo">Orden de trabajo {{ pedido.orden.numero }}</h2>
+            <a href="{% url 'pedidos:personal_orden' pedido.numero %}" class="admin__enlace">{% include "iconos/documento.svg" %} Imprimir</a>
+          </div>
+
+          <dl class="ficha-atencion">
+            <div><dt>Laboratorio</dt><dd>{{ pedido.orden.laboratorio }}</dd></div>
+            <div><dt>Responsable</dt><dd>{{ pedido.orden.responsable }}</dd></div>
+            <div><dt>Creada</dt><dd>{{ pedido.orden.creada }}</dd></div>
+            {% if pedido.orden.observaciones %}
+              <div class="ficha-atencion__ancho"><dt>Observaciones</dt><dd>{{ pedido.orden.observaciones }}</dd></div>
+            {% endif %}
+          </dl>
+
+          {# Cualquier trabajador puede reasignarla o cambiar el laboratorio #}
+          <details class="editar-orden">
+            <summary>Reasignar o editar la orden</summary>
+            <form method="post" action="{% url 'pedidos:personal_accion' pedido.numero %}" class="formulario-atencion">
+              {% csrf_token %}
+              <input type="hidden" name="accion" value="orden">
+              <div class="formulario__dos-columnas">
+                <div class="formulario__campo">
+                  <label for="campo-responsable" class="formulario__etiqueta">Responsable</label>
+                  <select id="campo-responsable" name="responsable" class="formulario__control">
+                    {% for nombre in personal %}
+                      <option value="{{ nombre }}" {% if nombre == pedido.orden.responsable %}selected{% endif %}>{{ nombre }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="formulario__campo">
+                  <label for="campo-laboratorio-orden" class="formulario__etiqueta">Laboratorio</label>
+                  <select id="campo-laboratorio-orden" name="laboratorio" class="formulario__control">
+                    {% for laboratorio in laboratorios %}
+                      <option value="{{ laboratorio }}" {% if laboratorio == pedido.orden.laboratorio %}selected{% endif %}>{{ laboratorio }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+              <div class="formulario__campo">
+                <label for="campo-observaciones-orden" class="formulario__etiqueta">Observaciones</label>
+                <textarea id="campo-observaciones-orden" name="observaciones" rows="2" class="formulario__control">{{ pedido.orden.observaciones }}</textarea>
+              </div>
+              <button type="submit" class="boton boton--secundario">Guardar cambios de la orden</button>
+            </form>
+          </details>
+
+          {# Quién gestionó cada etapa de la orden #}
+          <h3 class="tarjeta-atencion__subtitulo">Gestión de la orden</h3>
+          <ol class="historial historial--compacto">
+            {% for paso in pedido.orden.historial reversed %}
+              <li class="historial__item">
+                <span class="historial__texto">{{ paso.texto }}</span>
+                <span class="historial__quien">{{ paso.fecha }} · {{ paso.responsable }}</span>
+              </li>
+            {% endfor %}
+          </ol>
+        </article>
+      {% endif %}
+
+      {# ----------------------------------------------------------------- #}
+      {# Pago 50 % / 50 % (particular y empresa sin convenio)               #}
+      {# El personal registra el adelanto y el saldo y cómo se pagó.        #}
+      {# ----------------------------------------------------------------- #}
+      {% if pedido.pago %}
+        <article class="tarjeta-atencion" aria-labelledby="titulo-pago">
+          <div class="tarjeta-atencion__cabecera">
+            <h2 id="titulo-pago" class="tarjeta-atencion__titulo">Pago</h2>
+            <span class="estado-pago estado-pago--{{ pedido.pago.estado }}">{{ pedido.pago.estado_texto }}</span>
+          </div>
+          {# Lo que eligió el cliente para la seña #}
+          {% if pedido.pago.estado == "falta_adelanto" %}
+            <p class="pago-cliente{% if pedido.pago.vencido %} pago-cliente--vencido{% endif %}">
+              {% include "iconos/reloj.svg" %}
+              <span>
+                {% if pedido.pago.metodo == "presencial" %}El cliente pagará la seña en la óptica.
+                {% elif pedido.pago.comprobante %}El cliente envió el comprobante de transferencia.
+                {% else %}El cliente aún no elige cómo pagar la seña.{% endif %}
+                {% if pedido.pago.vencido %}<strong>Venció el plazo ({{ pedido.pago.limite }}): el pedido no se inicia.</strong>
+                {% else %}Plazo: {{ pedido.pago.limite }}.{% endif %}
+              </span>
+            </p>
+            {% if pedido.pago.comprobante %}
+              <a href="{% url 'pedidos:comprobante' pedido.numero %}" target="_blank" rel="noopener" class="admin__enlace">
+                {% include "iconos/documento.svg" %} Ver comprobante
+              </a>
+            {% endif %}
+          {% endif %}
+          <ul class="pagos-atencion">
+            <li class="pagos-atencion__linea{% if pedido.pago.adelanto_pagado %} pagos-atencion__linea--pagada{% endif %}">
+              <span class="pagos-atencion__texto">
+                <strong>Seña 50 %</strong>
+                <span>{% if pedido.pago.adelanto_pagado %}Recibido · {{ pedido.pago.adelanto_pagado }}{% else %}Pendiente: antes de fabricar{% endif %}</span>
+              </span>
+              <span class="pagos-atencion__monto">{{ pedido.pago.adelanto_clp }}</span>
+            </li>
+            <li class="pagos-atencion__linea{% if pedido.pago.saldo_pagado %} pagos-atencion__linea--pagada{% endif %}">
+              <span class="pagos-atencion__texto">
+                <strong>Saldo 50 %</strong>
+                <span>{% if pedido.pago.saldo_pagado %}Recibido · {{ pedido.pago.saldo_pagado }}{% else %}Pendiente: al retirar{% endif %}</span>
+              </span>
+              <span class="pagos-atencion__monto">{{ pedido.pago.saldo_clp }}</span>
+            </li>
+          </ul>
+
+          {# Registrar el pago que sigue (primero el adelanto, después el saldo) #}
+          {% if pedido.pago.estado != "pagado" %}
+            <form method="post" action="{% url 'pedidos:personal_accion' pedido.numero %}" class="formulario-pago">
+              {% csrf_token %}
+              <input type="hidden" name="accion" value="{% if pedido.pago.estado == 'falta_adelanto' %}pago_adelanto{% else %}pago_saldo{% endif %}">
+              <div class="formulario__campo">
+                <label for="campo-medio-pago" class="formulario__etiqueta">Cómo pagó</label>
+                <select id="campo-medio-pago" name="medio" class="formulario__control" required>
+                  {% for medio in medios_pago %}<option value="{{ medio }}">{{ medio }}</option>{% endfor %}
+                </select>
+              </div>
+              <button type="submit" class="boton boton--secundario">
+                {% include "iconos/check.svg" %}
+                {% if pedido.pago.estado == "falta_adelanto" %}Registrar seña ({{ pedido.pago.adelanto_clp }}){% else %}Registrar saldo ({{ pedido.pago.saldo_clp }}){% endif %}
+              </button>
+            </form>
+          {% endif %}
+        </article>
+      {% endif %}
+
+      {# ----------------------------------------------------------------- #}
+      {# Lo que pidió el cliente y los montos                               #}
+      {# ----------------------------------------------------------------- #}
+      <article class="tarjeta-atencion" aria-labelledby="titulo-productos">
+        <div class="tarjeta-atencion__cabecera">
+          <h2 id="titulo-productos" class="tarjeta-atencion__titulo">{% if pedido.grupal %}Pedido grupal · {{ pedido.trabajadores|length }} lentes{% else %}Pedido{% endif %}</h2>
+          {% if pedido.con_convenio %}
+            <a href="{% url 'lotes:autorizacion' pedido.numero %}" class="admin__enlace">{% include "iconos/documento.svg" %} Autorización de descuento</a>
+          {% endif %}
+        </div>
+        <dl class="ficha-atencion">
+          <div><dt>Para</dt><dd>{{ pedido.beneficiario }}</dd></div>
+          <div><dt>Firma</dt><dd>{{ pedido.metodo_firma }}</dd></div>
+        </dl>
+        <ul class="montos-atencion">
+          {% for texto, monto in pedido.lineas %}
+            <li><span>{{ texto }}</span><span>{{ monto }}</span></li>
+          {% endfor %}
+          <li class="montos-atencion__total"><span>Total</span><span>{{ pedido.total_clp }}</span></li>
+          {% if pedido.con_convenio %}
+            <li class="montos-atencion__cubre"><span>Cubre {{ pedido.empresa }} ({{ pedido.descuento_texto }})</span><span>− {{ pedido.cubre_clp }}</span></li>
+            <li class="montos-atencion__total"><span>Paga el cliente</span><span>{{ pedido.paga_clp }}</span></li>
+            {% if pedido.cuotas %}
+              <li><span>Descuento por planilla</span><span>{{ pedido.cuotas }} × {{ pedido.valor_cuota_clp }} · desde {{ pedido.mes_inicio }}</span></li>
+            {% endif %}
+          {% endif %}
+        </ul>
+
+        {# Empresa sin convenio: datos para emitir la factura #}
+        {% if pedido.grupal and pedido.factura %}
+          <h3 class="tarjeta-atencion__subtitulo">Factura</h3>
+          <dl class="ficha-atencion">
+            <div><dt>Empresa</dt><dd>{{ pedido.factura.razon_social }}</dd></div>
+            <div><dt>RUT</dt><dd>{{ pedido.factura.rut }}</dd></div>
+            <div><dt>Giro</dt><dd>{{ pedido.factura.giro }}</dd></div>
+            <div><dt>Dirección</dt><dd>{{ pedido.factura.direccion }}</dd></div>
+            <div><dt>Neto</dt><dd>{{ pedido.factura.neto_clp }} + IVA {{ pedido.factura.iva_clp }}</dd></div>
+          </dl>
+        {% endif %}
+      </article>
+
+      {# ----------------------------------------------------------------- #}
+      {# Datos que completa la óptica: boleta y nota interna (HU10)         #}
+      {# ----------------------------------------------------------------- #}
+      <article class="tarjeta-atencion" aria-labelledby="titulo-datos">
+        <h2 id="titulo-datos" class="tarjeta-atencion__titulo">Datos de la óptica</h2>
+        <form method="post" action="{% url 'pedidos:personal_accion' pedido.numero %}" class="formulario-atencion">
+          {% csrf_token %}
+          <input type="hidden" name="accion" value="datos">
+          <div class="formulario__campo">
+            {# A la empresa sin convenio se le factura; al resto, boleta #}
+            <label for="campo-boleta" class="formulario__etiqueta">{% if pedido.grupal %}N° de factura{% else %}N° de boleta{% endif %}</label>
+            <input type="text" id="campo-boleta" name="boleta" value="{{ pedido.boleta }}" class="formulario__control" placeholder="{% if pedido.grupal %}Ej.: F-1203{% else %}Ej.: B-20431{% endif %}">
+            {% if not pedido.grupal %}<p class="formulario__ayuda">Va en la autorización de descuento del sindicato.</p>{% endif %}
+          </div>
+          <div class="formulario__campo">
+            <label for="campo-notas" class="formulario__etiqueta">Nota interna <span class="opcional">(no la ve el cliente)</span></label>
+            <textarea id="campo-notas" name="notas" rows="2" class="formulario__control">{{ pedido.notas }}</textarea>
+          </div>
+          <button type="submit" class="boton boton--secundario">Guardar datos</button>
+        </form>
+      </article>
+    </div>
+
+    {# =================================================================== #}
+    {# COLUMNA LATERAL: cliente, receta e historial                         #}
+    {# =================================================================== #}
+    <aside class="detalle-atencion__lateral">
+      <article class="tarjeta-atencion" aria-labelledby="titulo-cliente">
+        <h2 id="titulo-cliente" class="tarjeta-atencion__titulo">Cliente</h2>
+        <p class="cliente-atencion__nombre">{{ pedido.cliente.nombre }}</p>
+        <ul class="cliente-atencion">
+          <li>{% include "iconos/usuario.svg" %} RUT {{ pedido.cliente.rut }}</li>
+          {% if pedido.cliente.correo %}<li>{% include "iconos/sobre.svg" %} {{ pedido.cliente.correo }}</li>{% endif %}
+          {% if pedido.cliente.telefono %}<li>{% include "iconos/telefono.svg" %} {{ pedido.cliente.telefono }}</li>{% endif %}
+          {% if pedido.cliente.domicilio %}<li>{% include "iconos/ubicacion.svg" %} {{ pedido.cliente.domicilio }}</li>{% endif %}
+        </ul>
+      </article>
+
+      {% if pedido.grupal %}
+        {# Pedido grupal: cada trabajador con su lente y, si tiene, su receta #}
+        <article class="tarjeta-atencion" aria-labelledby="titulo-trabajadores">
+          <h2 id="titulo-trabajadores" class="tarjeta-atencion__titulo">Trabajadores</h2>
+          <ul class="trabajadores-atencion">
+            {% for trabajador in pedido.trabajadores %}
+              <li>
+                <p class="trabajadores-atencion__nombre">{{ trabajador.nombre }} <span>· {{ trabajador.rut }}</span></p>
+                <p class="tarjeta-atencion__texto">{{ trabajador.detalle }}</p>
+                {% if trabajador.receta_id %}
+                  <p class="receta-atencion">{% include "iconos/documento.svg" %} <a href="{% url 'recetas:ver' trabajador.receta_id %}" target="_blank" rel="noopener">{{ trabajador.receta }}</a></p>
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        </article>
+      {% else %}
+      <article class="tarjeta-atencion" aria-labelledby="titulo-receta">
+        <div class="tarjeta-atencion__cabecera">
+          <h2 id="titulo-receta" class="tarjeta-atencion__titulo">Receta</h2>
+          {% if receta %}
+            <span class="estado-receta estado-receta--{{ receta.estado }}">
+              {% if receta.estado == "revisada" %}Revisada{% elif receta.estado == "vencida" %}Vencida{% else %}Por revisar{% endif %}
+            </span>
+          {% endif %}
+        </div>
+        {% if receta %}
+          <p class="receta-atencion">{% include "iconos/documento.svg" %} {% if receta.url %}<a href="{{ receta.url }}" target="_blank" rel="noopener">{{ receta.archivo }}</a>{% else %}{{ receta.archivo }}{% endif %}</p>
+          <p class="tarjeta-atencion__texto">Emitida {{ receta.emitida }} · vence {{ receta.vence }}</p>
+          {% if receta.estado == "por_revisar" %}
+            <a href="{% url 'recetas:por_revisar' %}" class="admin__enlace">Revisar su fecha {% include "iconos/flecha_derecha.svg" %}</a>
+          {% elif receta.revisada_por %}
+            <p class="tarjeta-atencion__nota">La revisó {{ receta.revisada_por }} el {{ receta.revisada_el }}.</p>
+          {% endif %}
+        {% else %}
+          <p class="tarjeta-atencion__texto">El cliente no tiene receta cargada en la app.</p>
+        {% endif %}
+      </article>
+      {% endif %}
+
+      {# Historial del pedido: qué, cuándo y quién (HU10, HU11) #}
+      <article class="tarjeta-atencion" aria-labelledby="titulo-historial">
+        <h2 id="titulo-historial" class="tarjeta-atencion__titulo">Historial</h2>
+        <ol class="historial">
+          {% for paso in historial %}
+            <li class="historial__item{% if forloop.first %} historial__item--ultimo{% endif %}">
+              <span class="historial__texto">{{ paso.texto }}</span>
+              <span class="historial__quien">{{ paso.fecha }} · {{ paso.responsable }}</span>
+            </li>
+          {% endfor %}
+        </ol>
+      </article>
+    </aside>
+  </div>
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/menu_lateral.js' %}?v={{ version }}"></script>
+{% endblock %}

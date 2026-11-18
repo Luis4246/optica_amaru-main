@@ -1,0 +1,304 @@
+/* =============================================================================
+   PÁGINA: CONTÁCTANOS (plantillas/contacto/contacto.html) · HU33
+   Canales (WhatsApp, Instagram y Facebook), teléfonos, horario y mapa.
+   ============================================================================= */
+
+/* ---------- Fondo ---------- */
+.pagina-contacto {
+  min-height: 100vh;
+  background: linear-gradient(180deg, var(--color-pantalla) 0%, var(--color-acento-suave) 100%);
+  padding-bottom: var(--espacio-grande);
+}
+
+/* ---------- Encabezado: volver, logo y Aa+ ---------- */
+.cabecera-contacto {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 0.75rem var(--espacio-medio) 0;
+}
+
+.cabecera-contacto__logo {
+  justify-self: center;
+  width: 100px;
+  height: auto;
+}
+
+/* ---------- Contenido ---------- */
+.contacto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-medio);
+}
+
+/* Presentación en franja salmón (igual que el catálogo) */
+.contacto__presentacion {
+  position: relative;
+  overflow: hidden;
+  padding: var(--espacio-medio) var(--espacio-medio) 1.25rem;
+  border: 1px solid var(--color-naranja-suave-hover);
+  border-radius: var(--radio-borde);
+  background: linear-gradient(135deg, var(--color-naranja-suave) 0%, var(--color-acento-suave) 100%);
+}
+
+.contacto__presentacion::after {
+  content: "";
+  position: absolute;
+  top: -40px;
+  right: -40px;
+  width: 140px;
+  height: 140px;
+  border: 18px solid var(--color-naranja-logo);
+  border-radius: 50%;
+  opacity: 0.12;
+  pointer-events: none;
+}
+
+.contacto__titulo {
+  margin: 0 0 0.35rem;
+  font-size: 1.6rem;
+}
+
+.contacto__texto {
+  max-width: 46ch;
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-texto-suave);
+}
+
+/* ---------- Canales: un botón grande y de color por cada uno ---------- */
+.canales {
+  display: grid;
+  gap: 0.75rem;
+}
+
+/* Cada canal con el color de su red, texto blanco y un círculo decorativo */
+.canal {
+  --fondo-canal: var(--color-coral);   /* lo cambia cada canal */
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 1rem;
+  border-radius: var(--radio-borde);
+  background: var(--fondo-canal);
+  color: #FFFFFF;
+  text-decoration: none;
+  box-shadow: 0 6px 16px rgba(26, 26, 26, 0.15);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.canal::after {
+  content: "";
+  position: absolute;
+  top: -45px;
+  right: -30px;
+  width: 120px;
+  height: 120px;
+  border: 18px solid rgba(255, 255, 255, 0.15);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.canal:hover {
+  color: #FFFFFF;
+  box-shadow: 0 10px 22px rgba(26, 26, 26, 0.22);
+  transform: translateY(-2px);
+}
+
+/* Colores de cada red (con contraste suficiente para el texto blanco) */
+.canal--whatsapp  { --fondo-canal: linear-gradient(135deg, #1C8C4E 0%, #25A35A 100%); }
+.canal--instagram { --fondo-canal: linear-gradient(135deg, #833AB4 0%, #C13584 55%, #E1306C 100%); }
+.canal--facebook  { --fondo-canal: linear-gradient(135deg, #1F5FBF 0%, #2D72D9 100%); }
+
+/* Ícono en un recuadro blanco transparente */
+.canal__icono {
+  display: grid;
+  place-items: center;
+  width: 2.9rem;
+  height: 2.9rem;
+  flex-shrink: 0;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.2);
+  color: #FFFFFF;
+}
+
+.canal__texto {
+  position: relative;                  /* queda sobre el círculo */
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.canal__nombre {
+  font-family: var(--fuente-titulos);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.canal__dato {
+  overflow: hidden;
+  font-size: 0.88rem;
+  color: rgba(255, 255, 255, 0.9);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Flecha en un círculo blanco */
+.canal__flecha {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: #FFFFFF;
+  color: var(--color-texto);
+}
+
+.canal__flecha .icono {
+  width: 16px;
+  height: 16px;
+}
+
+/* ---------- Tarjetas: teléfonos y horario / dirección y mapa ---------- */
+.contacto__grilla {
+  display: grid;
+  gap: var(--espacio-medio);
+}
+
+.tarjeta-contacto {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: var(--espacio-medio);
+  border: 1px solid var(--color-borde);
+  border-top: 5px solid var(--color-naranja-logo);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+  box-shadow: var(--sombra-suave);
+}
+
+.tarjeta-contacto__titulo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.25rem 0 0;
+  font-size: 1.05rem;
+}
+
+.tarjeta-contacto__icono {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 10px;
+  background: var(--color-naranja-suave);
+  color: var(--color-naranja-oscuro);
+}
+
+.tarjeta-contacto__icono .icono {
+  width: 18px;
+  height: 18px;
+}
+
+/* Teléfonos: se pueden tocar para llamar */
+.lista-telefonos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.telefono {
+  display: inline-block;
+  padding: 0.45rem 0.85rem;
+  border: 1.5px solid var(--color-naranja-logo);
+  border-radius: 999px;
+  background: var(--color-naranja-suave);
+  color: var(--color-naranja-oscuro);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.telefono:hover {
+  background: var(--color-naranja-suave-hover);
+}
+
+/* Horario: días a la izquierda y horas a la derecha */
+.horario {
+  margin: 0;
+}
+
+.horario__fila {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px dashed var(--color-borde);
+}
+
+.horario__fila:last-child {
+  border-bottom: 0;
+}
+
+.horario dt {
+  font-weight: 600;
+}
+
+.horario dd {
+  margin: 0;
+  font-weight: 700;
+  color: var(--color-naranja-oscuro);
+}
+
+.horario .horario__cerrado {
+  color: var(--color-texto-suave);
+}
+
+/* Dirección y mapa */
+.direccion {
+  margin: 0;
+  font-weight: 600;
+}
+
+.mapa {
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-campo);
+  background: var(--color-superficie);
+}
+
+.mapa iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* Sin media query: igual que las demás pantallas del cliente, se ve
+   como celular (columna de 440 px) también en el computador.       */
+
+/* ---------- Enlace al Linktree (debajo de los canales) ---------- */
+.contacto__todos {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  gap: 0.35rem;
+  margin-top: -0.25rem;
+  color: var(--color-naranja-oscuro);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.contacto__todos .icono {
+  width: 16px;
+  height: 16px;
+}

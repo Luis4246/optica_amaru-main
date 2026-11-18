@@ -1,0 +1,24 @@
+{# ========================================================================= #}
+{# AVISO DE ERRORES ARRIBA DE UN FORMULARIO                                  #}
+{# Uso:  {% include "parciales/_alerta_formulario.html" with formulario=formulario %} #}
+{# - Errores generales (ej.: "No pudimos iniciar sesión..."): se muestran   #}
+{#   aquí mismo.                                                             #}
+{# - Errores de un campo: aquí solo se avisa; el detalle va debajo de cada  #}
+{#   campo (parciales/_error_campo.html).                                    #}
+{# ========================================================================= #}
+{% if formulario.errors %}
+  <div class="alerta-formulario" role="alert">
+    <span class="alerta-formulario__icono">{% include "iconos/alerta.svg" %}</span>
+    <div class="alerta-formulario__texto">
+      {% if formulario.non_field_errors %}
+        {% for error in formulario.non_field_errors %}
+          <p class="alerta-formulario__titulo">{{ error }}</p>
+        {% endfor %}
+        <p class="alerta-formulario__detalle">Revisa los datos e inténtalo de nuevo.</p>
+      {% else %}
+        <p class="alerta-formulario__titulo">Revisa los datos marcados en rojo</p>
+        <p class="alerta-formulario__detalle">Debajo de cada campo te explicamos qué corregir.</p>
+      {% endif %}
+    </div>
+  </div>
+{% endif %}

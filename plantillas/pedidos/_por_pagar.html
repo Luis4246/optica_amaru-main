@@ -1,0 +1,129 @@
+{# ========================================================================= #}
+{# POR PAGAR (cliente): seña del 50 % y saldo al retirar                     #}
+{# Uso: {% include "pedidos/_por_pagar.html" with pedido=pedido %}           #}
+{# Necesita: pedido.pago (temporal.con_pago) y cuentas_transferencia       #}
+{# (las cuentas activas de la óptica, apps/pagos).                         #}
+{#                                                                           #}
+{# Mientras falte la seña, el cliente elige cómo pagarla (views.elegir_pago):#}
+{#   - En la óptica: queda una nota en el pedido para el personal.           #}
+{#   - Transferencia: se abren los datos bancarios y puede subir el          #}
+{#     comprobante.                                                          #}
+{#   - Lo haré después: queda pendiente y se le recuerda en Inicio.          #}
+{# Las opciones se abren y cierran con <details> (sin JavaScript).          #}
+{# url_pago y url_inicio (opcionales): las del invitado (views_invitado.py);#}
+{# si no vienen, las del cliente con cuenta.                               #}
+{# ========================================================================= #}
+{% url 'pedidos:pago' pedido.numero as url_pago_cliente %}
+{% url 'usuarios:inicio_cliente' as url_inicio_cliente %}
+{% with pago=pedido.pago %}
+<section class="por-pagar por-pagar--{{ pago.estado }}" aria-labelledby="titulo-por-pagar">
+  <div class="por-pagar__cabecera">
+    <h2 id="titulo-por-pagar" class="por-pagar__titulo">Pago</h2>
+    {% if pago.estado == "pagado" %}
+      <span class="estado-pago estado-pago--pagado">{{ pago.estado_texto }}</span>
+    {% endif %}
+  </div>
+
+  {# Seña y saldo #}
+  <ul class="por-pagar__lineas">
+    <li class="por-pagar__linea{% if pago.adelanto_pagado %} por-pagar__linea--pagada{% endif %}">
+      <span class="por-pagar__marca" aria-hidden="true">{% if pago.adelanto_pagado %}{% include "iconos/check.svg" %}{% else %}1{% endif %}</span>
+      <span class="por-pagar__texto">
+        <strong>Seña 50 %</strong>
+        <span>
+          {% if pago.adelanto_pagado %}Pagada
+          {% elif pago.metodo == "presencial" %}La pagas en la óptica antes del {{ pago.limite }}
+          {% elif pago.comprobante %}Comprobante enviado: la óptica lo está revisando
+          {% else %}Para empezar a fabricar tus lentes{% endif %}
+        </span>
+      </span>
+      <span class="por-pagar__monto">{{ pago.adelanto_clp }}</span>
+    </li>
+    <li class="por-pagar__linea{% if pago.saldo_pagado %} por-pagar__linea--pagada{% endif %}">
+      <span class="por-pagar__marca" aria-hidden="true">{% if pago.saldo_pagado %}{% include "iconos/check.svg" %}{% else %}2{% endif %}</span>
+      <span class="por-pagar__texto">
+        <strong>Saldo 50 %</strong>
+        <span>{% if pago.saldo_pagado %}Pagado{% else %}Lo pagas al retirar tus lentes{% endif %}</span>
+      </span>
+      <span class="por-pagar__monto">{{ pago.saldo_clp }}</span>
+    </li>
+  </ul>
+
+  {# ===================================================================== #}
+  {# Falta la seña: elegir cómo pagarla                                     #}
+  {# ===================================================================== #}
+  {% if pago.estado == "falta_adelanto" and pedido.estado == "recibido" %}
+    <p class="por-pagar__aviso">
+      {% include "iconos/info.svg" %}
+      <span>Tienes hasta el <strong>{{ pago.limite }}</strong> (5 días hábiles) para pagar la seña. Si no, el pedido no se inicia.</span>
+    </p>
+
+    {% if not pago.comprobante %}
+      <div class="opciones-pago">
+        {# 1. Pagar en la óptica #}
+        {% if pago.metodo != "presencial" %}
+          <form method="post" action="{{ url_pago|default:url_pago_cliente }}">
+            {% csrf_token %}
+            <input type="hidden" name="accion" value="presencial">
+            <button type="submit" class="opcion-pago">
+              {% include "iconos/ubicacion.svg" %}
+              <span class="opcion-pago__texto">
+                <strong>Pagaré en la óptica</strong>
+                <span>Le avisamos a la óptica que pasarás a pagar</span>
+              </span>
+            </button>
+          </form>
+        {% endif %}
+
+        {# 2. Transferencia: datos bancarios y comprobante #}
+        <details class="opcion-pago opcion-pago--desplegable">
+          <summary class="opcion-pago__resumen">
+            {% include "iconos/documento.svg" %}
+            <span class="opcion-pago__texto">
+              <strong>Pagar por transferencia</strong>
+              <span>Ver los datos y subir el comprobante</span>
+            </span>
+          </summary>
+
+          <div class="transferencia">
+            <p class="transferencia__monto">Transfiere <strong>{{ pago.adelanto_clp }}</strong> a {% if cuentas_transferencia|length > 1 %}una de estas cuentas{% else %}esta cuenta{% endif %}:</p>
+
+            {# Una tarjeta por cada cuenta activa de la óptica #}
+            {% for cuenta in cuentas_transferencia %}
+              <div class="tarjeta-banco">
+                <p class="tarjeta-banco__banco">{{ cuenta.banco }}</p>
+                <p class="tarjeta-banco__numero">{{ cuenta.get_tipo_cuenta_display }} N° {{ cuenta.numero_cuenta }}</p>
+                <p class="tarjeta-banco__dato">{{ cuenta.titular }} · RUT {{ cuenta.rut }}</p>
+                <p class="tarjeta-banco__dato">{{ cuenta.correo }}</p>
+              </div>
+            {% empty %}
+              <p class="transferencia__nota">Por ahora la óptica no tiene cuentas para transferir. Paga la seña en la óptica.</p>
+            {% endfor %}
+
+            <p class="transferencia__nota">En el comentario escribe el N° de tu pedido ({{ pedido.numero }}).</p>
+
+            <form method="post" action="{{ url_pago|default:url_pago_cliente }}" enctype="multipart/form-data" class="transferencia__formulario">
+              {% csrf_token %}
+              <input type="hidden" name="accion" value="comprobante">
+              <input type="file" id="campo-comprobante" name="comprobante" class="subir-archivo__campo" accept=".jpg,.jpeg,.png,.pdf" required>
+              <label for="campo-comprobante" class="subir-archivo">
+                {% include "iconos/subir.svg" %}
+                <span class="subir-archivo__texto">
+                  <strong data-nombre-archivo>Subir comprobante</strong>
+                  <span>Foto o PDF de hasta 5 MB</span>
+                </span>
+              </label>
+              <button type="submit" class="boton boton--principal">Enviar comprobante</button>
+            </form>
+          </div>
+        </details>
+
+        {# 3. Lo haré después: queda pendiente y se le recuerda en Inicio #}
+        {% if pago.metodo != "presencial" %}
+          <a href="{{ url_inicio|default:url_inicio_cliente }}" class="opciones-pago__despues">Lo haré después</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  {% endif %}
+</section>
+{% endwith %}

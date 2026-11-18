@@ -1,0 +1,160 @@
+/* =============================================================================
+   PÁGINA: TUS DATOS PERSONALES (plantillas/usuarios/datos_personales.html)
+   Toma de conocimiento de la Ley N° 21.719 al primer ingreso (RF27).
+   Texto corto en puntos con íconos para que se lea fácil. Mobile-first.
+   ============================================================================= */
+
+/* ---------- Fondo ---------- */
+.pagina-datos {
+  min-height: 100vh;
+  background: linear-gradient(180deg, var(--color-pantalla) 0%, var(--color-superficie) 100%);
+}
+
+.pagina-datos .contenido-principal {
+  max-width: 440px;
+  padding-top: 0;
+}
+
+/* ---------- Cabecera: logo y Aa+ ---------- */
+.cabecera-datos {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 0.75rem var(--espacio-medio);
+}
+
+.cabecera-datos__logo {
+  width: 96px;
+  height: auto;
+}
+
+/* ---------- Título e introducción ---------- */
+.datos__titulo {
+  margin: 0.25rem 0 0.25rem;
+  font-size: 1.6rem;
+}
+
+.datos__intro {
+  margin: 0 0 var(--espacio-medio);
+  color: var(--color-texto-suave);
+}
+
+/* ---------- Tarjeta con el resumen de la ley ---------- */
+.datos__tarjeta {
+  padding: var(--espacio-grande) var(--espacio-medio);
+  border-radius: 20px;
+  background: var(--color-pantalla);
+  box-shadow: var(--sombra-suave);
+}
+
+.datos__ley {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0 0 0.35rem;
+  font-size: 1.1rem;
+  line-height: 1.25;
+}
+
+.datos__ley .icono {
+  color: var(--color-coral);
+}
+
+.datos__vigencia {
+  margin: 0 0 var(--espacio-medio);
+  padding-left: 2rem;                 /* alineado con el texto del título */
+  font-size: 0.9rem;
+  color: var(--color-texto-suave);
+}
+
+/* Lista de puntos con ícono */
+.datos__lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.datos__punto {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.datos__icono {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: var(--color-naranja-suave);
+  color: var(--color-naranja-oscuro);
+}
+
+.datos__icono .icono {
+  width: 20px;
+  height: 20px;
+}
+
+/* ---------- Enlace a la ley oficial ---------- */
+.datos__enlace {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: var(--espacio-medio);
+  padding: 0.85rem var(--espacio-medio);
+  border: 1.5px solid var(--color-naranja-logo);
+  border-radius: var(--radio-borde);
+  background: var(--color-naranja-suave);
+  color: var(--color-texto);
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+
+.datos__enlace:hover {
+  background: var(--color-naranja-suave-hover);
+}
+
+.datos__enlace .icono {
+  color: var(--color-naranja-oscuro);
+}
+
+.datos__enlace-texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.datos__enlace-titulo {
+  font-weight: 700;
+  color: var(--color-naranja-oscuro);
+}
+
+.datos__enlace-detalle {
+  font-size: 0.85rem;
+  color: var(--color-texto-suave);
+}
+
+/* ---------- Casilla y botón ---------- */
+.datos__formulario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-medio);
+  margin: var(--espacio-grande) 0 var(--espacio-medio);
+}
+
+/* "Continuar" se ve desactivado hasta marcar la casilla (solo CSS, sin JS).
+   Igual la casilla es obligatoria (required) y el backend lo vuelve a revisar. */
+.datos__formulario:has(.casilla__control:not(:checked)) .datos__continuar {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
+}

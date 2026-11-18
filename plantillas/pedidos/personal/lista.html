@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Pedidos · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/panel_personal.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/administracion.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/atencion.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-panel{% endblock %}
+
+{% block encabezado %}
+  {% include "parciales/_cabecera_panel.html" with panel=panel activa="pedidos" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# PEDIDOS DEL PANEL DEL PERSONAL (HU10, HU11)                             #}
+{#                                                                         #}
+{# Lo que necesita esta plantilla (PENDIENTE backend · Jorge):             #}
+{#   pedidos: ya filtrados. Cada uno con numero, fecha, estado,            #}
+{#     estado_texto, descripcion, cliente (nombre, rut), empresa,          #}
+{#     con_convenio, lote y orden (o None).                                #}
+{#   filtros: (valor, texto, cantidad) para las pestañas.                  #}
+{#   filtro y busqueda: lo elegido (GET ?estado=...&q=...).                #}
+{# ======================================================================= #}
+<section class="admin atencion" aria-labelledby="titulo-pedidos">
+
+  {# ===================================================================== #}
+  {# Título                                                                #}
+  {# ===================================================================== #}
+  <div class="admin__cabecera">
+    <a href="{% if panel == 'gerencia' %}{% url 'usuarios:inicio_gerencia' %}{% else %}{% url 'usuarios:inicio_trabajador' %}{% endif %}" class="admin__volver">
+      {% include "iconos/flecha_izquierda.svg" %} Panel
+    </a>
+    <h1 id="titulo-pedidos" class="admin__titulo">Pedidos</h1>
+    <p class="admin__intro">Los pedidos que llegan desde la app. Entra a cada uno para cambiar su estado o gestionar su orden de trabajo.</p>
+  </div>
+
+  {# ===================================================================== #}
+  {# Buscar por N° de pedido, nombre, RUT o empresa · method="get"         #}
+  {# ===================================================================== #}
+  <form method="get" class="buscador" role="search">
+    <input type="hidden" name="estado" value="{{ filtro }}">
+    <label for="campo-buscar" class="solo-lector">Buscar pedido</label>
+    <input type="search" id="campo-buscar" name="q" value="{{ busqueda }}" class="formulario__control buscador__campo"
+           placeholder="N° de pedido, nombre, RUT o empresa">
+    <button type="submit" class="boton boton--principal buscador__boton">Buscar</button>
+  </form>
+
+  {# ===================================================================== #}
+  {# Pestañas por estado, con la cantidad de pedidos                       #}
+  {# ===================================================================== #}
+  <nav class="pestanas" aria-label="Filtrar por estado">
+    {% for valor, texto, cantidad in filtros %}
+      <a href="?estado={{ valor }}{% if busqueda %}&q={{ busqueda|urlencode }}{% endif %}"
+         class="pestana{% if filtro == valor %} pestana--activa{% endif %}"
+         {% if filtro == valor %}aria-current="page"{% endif %}>
+        {{ texto }} <span class="pestana__numero">{{ cantidad }}</span>
+      </a>
+    {% endfor %}
+  </nav>
+
+  {# ===================================================================== #}
+  {# Lista de pedidos                                                       #}
+  {# ===================================================================== #}
+  {% if pedidos %}
+    <ul class="lista-pedidos">
+      {% for pedido in pedidos %}
+        <li>
+          <a href="{% url 'pedidos:personal_detalle' pedido.numero %}" class="fila-pedido fila-pedido--{{ pedido.estado }}">
+            <div class="fila-pedido__cabecera">
+              <span class="fila-pedido__numero">{{ pedido.numero }}</span>
+              <span class="estado-pedido estado-pedido--{{ pedido.estado }}">{{ pedido.estado_texto }}</span>
+            </div>
+            <p class="fila-pedido__cliente">{{ pedido.cliente.nombre }} <span>· {{ pedido.cliente.rut }}{% if pedido.invitado %} · sin cuenta{% endif %}</span></p>
+            <p class="fila-pedido__detalle">{{ pedido.descripcion }}</p>
+            <div class="fila-pedido__pie">
+              <span>{% include "iconos/calendario.svg" %} {{ pedido.fecha }}</span>
+              {# Pago 50/50 pendiente (particular y empresa sin convenio) #}
+              {% if pedido.pago and pedido.pago.estado != "pagado" %}
+                <span class="estado-pago estado-pago--{{ pedido.pago.estado }}">{{ pedido.pago.estado_texto }}</span>
+              {% endif %}
+              {% if pedido.con_convenio %}
+                <span>{% include "iconos/sobre.svg" %} {{ pedido.empresa }}{% if pedido.lote %} · {{ pedido.lote }}{% endif %}</span>
+              {% elif pedido.grupal %}
+                {# Empresa sin convenio: pedido grupal con factura #}
+                <span>{% include "iconos/comunidad.svg" %} {{ pedido.empresa }} · {{ pedido.trabajadores|length }} lentes</span>
+              {% else %}
+                <span>{% include "iconos/usuario.svg" %} Particular</span>
+              {% endif %}
+              {% if pedido.orden %}
+                <span>{% include "iconos/documento.svg" %} {{ pedido.orden.numero }}</span>
+              {% endif %}
+            </div>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="vacio">
+      <span class="vacio__icono">{% include "iconos/paquete.svg" %}</span>
+      {% if busqueda %}
+        <p class="vacio__titulo">No encontramos pedidos con "{{ busqueda }}"</p>
+        <p class="vacio__detalle">Revisa el número o el RUT, o busca en otra pestaña.</p>
+      {% else %}
+        <p class="vacio__titulo">No hay pedidos aquí</p>
+        <p class="vacio__detalle">Cuando un cliente haga un pedido aparecerá en "Por atender".</p>
+      {% endif %}
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/menu_lateral.js' %}?v={{ version }}"></script>
+{% endblock %}

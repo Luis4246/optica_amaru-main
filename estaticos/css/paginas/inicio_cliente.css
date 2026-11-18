@@ -1,0 +1,557 @@
+/* =============================================================================
+   PÁGINA: INICIO DEL CLIENTE (plantillas/usuarios/inicio_cliente.html)
+   Saludo, tarjeta de perfil, Solicitar lentes, pedido en curso y
+   tarjetas de accesos principales.
+   El menú lateral está en css/componentes.css.
+   ============================================================================= */
+
+/* ---------- Fondo ---------- */
+.pagina-cliente {
+  min-height: 100vh;
+  background: linear-gradient(180deg, var(--color-pantalla) 0%, var(--color-superficie) 100%);
+  padding-bottom: var(--espacio-grande);
+}
+
+/* ---------- Contenido ---------- */
+.inicio-cliente {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* Saludo */
+.inicio-cliente__hola {
+  margin: 0;
+  color: var(--color-texto-suave);
+}
+
+.inicio-cliente__nombre {
+  margin: 0;
+  font-size: 1.75rem;
+  line-height: 1.1;
+}
+
+/* ---------- Tarjeta de perfil (ilustración según tipo de cliente) ---------- */
+.tarjeta-perfil {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-medio);
+  padding: var(--espacio-medio);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+  box-shadow: var(--sombra-suave);
+}
+
+.tarjeta-perfil__texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+}
+
+/* Etiqueta pequeña con el tipo de cliente */
+.tarjeta-perfil__etiqueta {
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: var(--color-naranja-suave);
+  color: var(--color-naranja-oscuro);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.tarjeta-perfil__titulo {
+  margin: 0;
+  font-family: var(--fuente-titulos);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.tarjeta-perfil__detalle {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--color-texto-suave);
+}
+
+
+/* ---------- Variante con foto de fondo (según el tipo de cliente) ---------- */
+/* La foto va a la derecha y un degradado oscuro a la izquierda permite
+   leer el texto blanco. Cada tipo de cliente solo cambia la foto.       */
+.tarjeta-perfil--foto {
+  --foto-perfil: none;               /* la define cada tipo de cliente */
+  min-height: 170px;
+  align-items: flex-end;
+  background:
+    linear-gradient(90deg, #22170F 0%, rgba(34, 23, 15, 0.92) 40%, rgba(34, 23, 15, 0) 70%),
+    var(--foto-perfil) right center / auto 100% no-repeat,
+    #22170F;                           /* color de las sombras de las fotos */
+  color: #FFFFFF;
+}
+
+.tarjeta-perfil--convenio {
+  --foto-perfil: url("../../imagenes/fotos/cliente_convenio.jpg");
+}
+
+.tarjeta-perfil--particular {
+  --foto-perfil: url("../../imagenes/fotos/cliente_particular.jpg");
+}
+
+/* Empresa: la foto tiene personas a ambos lados, así que el texto va
+   abajo, sobre un degradado que sube desde el borde inferior.        */
+.tarjeta-perfil--empresa {
+  --foto-perfil: url("../../imagenes/fotos/cliente_empresa.jpg");
+  min-height: 210px;
+  background:
+    linear-gradient(0deg, #22170F 0%, rgba(34, 23, 15, 0.85) 38%, rgba(34, 23, 15, 0) 65%),
+    var(--foto-perfil) center 20% / cover no-repeat,
+    #22170F;
+}
+
+.tarjeta-perfil--foto .tarjeta-perfil__texto {
+  max-width: 58%;
+}
+
+.tarjeta-perfil--empresa .tarjeta-perfil__texto {
+  max-width: none;
+}
+
+.tarjeta-perfil--foto .tarjeta-perfil__etiqueta {
+  background: var(--color-naranja-boton);
+  color: #FFFFFF;
+}
+
+.tarjeta-perfil--foto .tarjeta-perfil__detalle {
+  color: rgba(255, 255, 255, 0.92);
+}
+
+/* ---------- Tarjeta del pedido en curso ---------- */
+.pedido-actual {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: var(--espacio-medio);
+  border-left: 4px solid var(--color-naranja-logo);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+  box-shadow: var(--sombra-suave);
+  color: var(--color-texto);
+  text-decoration: none;
+}
+
+.pedido-actual__fila {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.pedido-actual__numero {
+  font-size: 0.85rem;
+  color: var(--color-texto-suave);
+}
+
+.pedido-actual__titulo {
+  margin: 0;
+  font-weight: 700;
+}
+
+.pedido-actual__detalle,
+.pedido-actual__fecha {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--color-texto-suave);
+}
+
+/* "y 2 pedidos más en curso" */
+.pedido-actual__mas {
+  margin: 0.2rem 0 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--color-naranja-oscuro);
+}
+
+/* Sin pedidos: ícono a la izquierda y texto a la derecha */
+.pedido-actual--vacio {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.pedido-actual__icono {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--color-naranja-suave);
+  color: var(--color-naranja-oscuro);
+}
+
+
+/* ---------- Sugeridos para ti: carrusel de Bootstrap (HU36) ---------- */
+/* Bootstrap da el movimiento; aquí van los colores y formas de la óptica. */
+
+/* Bootstrap deja los títulos en peso 500: se vuelven a dejar en negrita
+   para que esta página se vea igual que las demás.                      */
+.pagina-cliente h1,
+.pagina-cliente h2,
+.pagina-cliente h3 {
+  font-weight: 700;
+}
+
+.sugeridos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.sugeridos__cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.sugeridos__titulo {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.sugeridos__texto {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--color-texto-suave);
+}
+
+.sugeridos__ver {
+  flex-shrink: 0;
+  color: var(--color-naranja-oscuro);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+/* ---------- Carrusel: banner coral llamativo ---------- */
+/* Fondo degradado coral-naranja con círculos decorativos (como la tarjeta
+   del rol del personal), texto blanco y la foto en un recuadro blanco.   */
+.carrusel {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radio-borde);
+  background: linear-gradient(135deg, var(--color-coral) 0%, var(--color-naranja-logo) 100%);
+  box-shadow: 0 10px 24px rgba(212, 74, 40, 0.3);
+}
+
+/* Círculos decorativos detrás de la foto */
+.carrusel::before,
+.carrusel::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.carrusel::before {
+  top: -70px;
+  right: -50px;
+  width: 200px;
+  height: 200px;
+  border: 26px solid rgba(255, 255, 255, 0.14);
+}
+
+.carrusel::after {
+  bottom: -60px;
+  left: 35%;
+  width: 120px;
+  height: 120px;
+  background: rgba(26, 26, 26, 0.12);
+}
+
+/* Paso de un armazón a otro: se desliza más rápido que el de Bootstrap
+   (0,6 s), así el texto y el precio no se ven "arrastrados".          */
+.carrusel .carousel-item {
+  transition: transform 0.4s ease-out;
+}
+
+/* Cada armazón: datos a la izquierda y foto a la derecha */
+.sugerencia {
+  position: relative;
+  z-index: 1;                          /* sobre los círculos */
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 13.5rem;
+  padding: 1.1rem 1rem 3.25rem;        /* espacio abajo para puntos y flechas */
+  color: #FFFFFF;
+  text-decoration: none;
+}
+
+.sugerencia:hover {
+  color: #FFFFFF;
+}
+
+.sugerencia__datos {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+/* Etiqueta blanca con texto coral */
+.sugerencia__tipo {
+  padding: 0.12rem 0.65rem;
+  border-radius: 999px;
+  background: #FFFFFF;
+  color: var(--color-coral);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.sugerencia__modelo {
+  font-family: var(--fuente-titulos);
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.sugerencia__certificacion {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.sugerencia__certificacion .icono {
+  width: 15px;
+  height: 15px;
+}
+
+.sugerencia__precio {
+  font-family: var(--fuente-titulos);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+/* Botón negro "Ver modelo →" */
+.sugerencia__boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.35rem;
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  background: #1A1A1A;
+  color: #FFFFFF;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.sugerencia__boton .icono {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.15s ease;
+}
+
+.sugerencia:hover .sugerencia__boton .icono {
+  transform: translateX(3px);
+}
+
+/* Foto en un recuadro blanco un poco girado; se endereza al pasar el mouse */
+.sugerencia__foto {
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border: 4px solid #FFFFFF;
+  border-radius: 18px;
+  background: #FFFFFF;
+  box-shadow: 0 10px 22px rgba(26, 26, 26, 0.25);
+  transform: rotate(4deg);
+  transition: transform 0.3s ease;
+}
+
+.sugerencia:hover .sugerencia__foto {
+  transform: rotate(0deg) scale(1.03);
+}
+
+.sugerencia__foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;                 /* se ve el armazón completo */
+}
+
+.sugerencia__sin-foto {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  background: var(--color-naranja-suave);
+  color: var(--color-coral);
+}
+
+.sugerencia__sin-foto .icono {
+  width: 56px;
+  height: 56px;
+}
+
+/* Puntos: abajo a la izquierda, blancos */
+.carrusel .carousel-indicators {
+  justify-content: flex-start;
+  margin: 0 0 1.15rem 1rem;
+}
+
+.carrusel .carousel-indicators [data-bs-target] {
+  width: 8px;
+  height: 8px;
+  margin: 0 4px 0 0;
+  border: 0;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.5);
+  opacity: 1;
+  transition: width 0.3s ease;
+}
+
+.carrusel .carousel-indicators .active {
+  width: 24px;
+  border-radius: 999px;
+  background-color: #FFFFFF;
+}
+
+/* Flechas: dos círculos abajo a la derecha (no tapan la foto) */
+.carrusel .carousel-control-prev,
+.carrusel .carousel-control-next {
+  top: auto;
+  bottom: 0.75rem;
+  z-index: 2;
+  width: auto;
+  opacity: 1;
+}
+
+.carrusel .carousel-control-prev {
+  left: auto;
+  right: 3.4rem;
+}
+
+.carrusel .carousel-control-next {
+  right: 1rem;
+}
+
+.carrusel__flecha {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1.5px solid rgba(255, 255, 255, 0.7);
+  border-radius: 50%;
+  color: #FFFFFF;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.carrusel .carousel-control-prev:hover .carrusel__flecha,
+.carrusel .carousel-control-next:hover .carrusel__flecha {
+  background: #FFFFFF;
+  color: var(--color-coral);
+}
+
+.carrusel__flecha .icono {
+  width: 16px;
+  height: 16px;
+}
+
+/* En modo nocturno se quita la sombra coral (sobre fondo oscuro se ve sucia) */
+html.modo-nocturno .carrusel {
+  box-shadow: none;
+}
+
+/* =============================================================================
+   AVISO DE RECETA VENCIDA (HU06)
+   En rojo de alerta (como alerta-formulario) porque sin receta vigente no se
+   pueden pedir lentes. Se puede cerrar con la × (aviso_receta.js lo oculta
+   7 días); en "Mi receta" queda la etiqueta "Vencida".
+   ============================================================================= */
+.aviso-receta {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.75rem 0.75rem 0.75rem 1rem;
+  border: 1px solid var(--color-error);
+  border-left-width: 5px;
+  border-radius: var(--radio-campo);
+  background: var(--color-error-fondo);
+  color: var(--color-texto);
+}
+
+/* Cuando la persona lo cierra */
+.aviso-receta[hidden] {
+  display: none;
+}
+
+.aviso-receta__icono {
+  color: var(--color-error);
+}
+
+.aviso-receta__icono .icono {
+  width: 20px;
+  height: 20px;
+}
+
+.aviso-receta__texto {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.aviso-receta__titulo {
+  margin: 0;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--color-error);
+}
+
+.aviso-receta__detalle {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+/* Enlace a WhatsApp con el naranja de los enlaces de la app (no el azul) */
+.aviso-receta__enlace {
+  color: var(--color-naranja-oscuro);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.aviso-receta__enlace:hover {
+  color: var(--color-naranja-logo);
+}
+
+/* Botón × para cerrar el aviso */
+.aviso-receta__cerrar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-texto-suave);
+  cursor: pointer;
+}
+
+.aviso-receta__cerrar:hover {
+  background: rgba(155, 28, 28, 0.1);
+  color: var(--color-error);
+}
+
+.aviso-receta__cerrar .icono {
+  width: 16px;
+  height: 16px;
+}
+
+

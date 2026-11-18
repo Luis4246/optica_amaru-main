@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Mi cuenta · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/cuenta.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/pedido.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/mi_cuenta.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-pedido{% endblock %}
+
+{% block encabezado %}
+  {% url 'usuarios:inicio_cliente' as url_inicio %}
+  {% include "parciales/_cabecera_cuenta.html" with titulo="Mi cuenta" volver_url=url_inicio activa="cuenta" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# MI CUENTA (menú del cliente) · apps/usuarios/views_cuenta.py           #}
+{#   user: nombre, RUT (username), correo, tipo de cliente y convenio.     #}
+{#   form: telefono y domicilio (lo único que cambia el cliente aquí).     #}
+{#   empresa: DatosEmpresa del encargado (empresa sin convenio) o None.    #}
+{# El nombre, el RUT y el correo no se cambian aquí (el correo se verifica #}
+{# con código): para corregirlos, contacta a la óptica.                    #}
+{# ======================================================================= #}
+<section class="mi-cuenta" aria-labelledby="titulo-cuenta">
+
+  {# ===================================================================== #}
+  {# Tarjeta con las iniciales y el tipo de cliente                         #}
+  {# ===================================================================== #}
+  <div class="perfil-cuenta">
+    <span class="perfil-cuenta__avatar" aria-hidden="true">{{ user.first_name|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}</span>
+    <div>
+      <h2 id="titulo-cuenta" class="perfil-cuenta__nombre">{{ user.get_full_name|default:user.username }}</h2>
+      <p class="perfil-cuenta__tipo">{{ user.get_tipo_cliente_display }}{% if user.convenio %} · {{ user.convenio.empresa }}{% endif %}</p>
+    </div>
+  </div>
+
+  {# ===================================================================== #}
+  {# Datos que no se cambian aquí                                           #}
+  {# ===================================================================== #}
+  <dl class="ficha-cuenta">
+    <div><dt>RUT</dt><dd>{{ user.username }}</dd></div>
+    <div><dt>Correo</dt><dd>{{ user.email }}{% if user.correo_verificado_en %} <span class="ficha-cuenta__ok">Verificado</span>{% endif %}</dd></div>
+    {% if empresa %}
+      <div><dt>Empresa</dt><dd>{{ empresa.razon_social }} · RUT {{ empresa.rut }}</dd></div>
+      <div><dt>Tu cargo</dt><dd>{{ empresa.cargo }}</dd></div>
+    {% endif %}
+  </dl>
+  <p class="formulario__ayuda">¿Hay un error en tu nombre, RUT o correo? <a href="{% url 'contacto:contacto' %}">Contáctanos</a> y lo corregimos.{% if empresa %} Los datos de la empresa los cambias al hacer un pedido.{% endif %}</p>
+
+  {# ===================================================================== #}
+  {# Datos de contacto: teléfono y domicilio                                #}
+  {# ===================================================================== #}
+  <form method="post" class="tarjeta-cuenta formulario" novalidate>
+    {% csrf_token %}
+    <h3 class="tarjeta-cuenta__titulo">Datos de contacto</h3>
+    {% include "parciales/_alerta_formulario.html" with formulario=form %}
+    {% include "parciales/_campo_formulario.html" with campo=form.telefono %}
+    {% include "parciales/_campo_formulario.html" with campo=form.domicilio %}
+    <button type="submit" class="boton boton--principal">Guardar cambios</button>
+  </form>
+
+  {# ===================================================================== #}
+  {# Seguridad y datos personales                                           #}
+  {# ===================================================================== #}
+  <div class="tarjeta-cuenta">
+    <h3 class="tarjeta-cuenta__titulo">Seguridad y privacidad</h3>
+    <a href="{% url 'usuarios:recuperar_contrasena' %}" class="opcion-cuenta">
+      {% include "iconos/candado.svg" %}
+      <span><strong>Cambiar mi contraseña</strong><span>Te enviamos un código a tu correo</span></span>
+    </a>
+    <a href="https://www.bcn.cl/leychile/navegar?idLey=21719" target="_blank" rel="noopener noreferrer" class="opcion-cuenta">
+      {% include "iconos/escudo.svg" %}
+      <span><strong>Tus datos personales (Ley N° 21.719)</strong>
+        <span>{% if user.datos_personales_leidos_en %}Tomaste conocimiento el {{ user.datos_personales_leidos_en|date:"d/m/Y" }}{% else %}Lee la ley en bcn.cl{% endif %}</span>
+      </span>
+    </a>
+  </div>
+
+  <form method="post" action="{% url 'usuarios:salir' %}">
+    {% csrf_token %}
+    <button type="submit" class="boton boton--secundario mi-cuenta__salir">{% include "iconos/salir.svg" %} Cerrar sesión</button>
+  </form>
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}

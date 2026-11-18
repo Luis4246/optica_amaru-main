@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Pedido {{ pedido.numero }} · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/documento.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-documento{% endblock %}
+
+{# Barra con volver e imprimir (no sale en el papel) #}
+{% block encabezado %}
+  {% url 'pedidos:detalle' pedido.numero as url_volver %}
+  {% include "parciales/_barra_documento.html" with volver_url=url_volver volver_texto="Volver al pedido" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# RESUMEN DEL PEDIDO PARA DESCARGAR O IMPRIMIR (cliente)                  #}
+{# "Imprimir o guardar PDF" abre el diálogo del navegador.                 #}
+{# NO es boleta ni factura: esas las emite la óptica (SII) al pagar.       #}
+{# Necesita: pedido (temporal.py). PENDIENTE (backend · Jorge): Pedido.    #}
+{# ======================================================================= #}
+<article class="hoja" aria-labelledby="titulo-resumen">
+
+  {# ----- Encabezado ----- #}
+  <header class="hoja__cabecera">
+    <img src="{% static 'imagenes/logo_optica_amaru_horizontal.png' %}" alt="Óptica Amaru" class="hoja__logo" width="140" height="61">
+    <div class="hoja__titulos">
+      <h1 id="titulo-resumen" class="hoja__titulo">Resumen del pedido</h1>
+      <p class="hoja__numero">N° {{ pedido.numero }} · {{ pedido.fecha }}</p>
+    </div>
+  </header>
+
+  {# ----- Datos del cliente y del pedido ----- #}
+  <dl class="hoja__datos">
+    <div><dt>Cliente</dt><dd>{{ pedido.cliente.nombre }} · {{ pedido.cliente.rut }}</dd></div>
+    <div><dt>Para</dt><dd>{{ pedido.beneficiario }}</dd></div>
+    <div><dt>Estado</dt><dd>{{ pedido.estado_texto }}</dd></div>
+    <div><dt>Plazo de entrega</dt><dd>{{ pedido.plazo }}</dd></div>
+    <div><dt>Presupuesto aceptado con</dt><dd>{{ pedido.metodo_firma }}</dd></div>
+    {% if pedido.grupal and pedido.factura %}
+      <div><dt>Se factura a</dt><dd>{{ pedido.factura.razon_social }} · RUT {{ pedido.factura.rut }}</dd></div>
+    {% elif pedido.con_convenio %}
+      <div><dt>Convenio</dt><dd>{{ pedido.empresa }}</dd></div>
+    {% endif %}
+  </dl>
+
+  {# ----- Detalle y montos ----- #}
+  <h2 class="hoja__subtitulo">Detalle</h2>
+  <table class="hoja__tabla hoja__tabla--montos hoja__tabla--detalle">
+    <thead><tr><th scope="col">Descripción</th><th scope="col">Monto</th></tr></thead>
+    <tbody>
+      {% for texto, monto in pedido.lineas %}
+        <tr><td>{{ texto }}</td><td>{{ monto }}</td></tr>
+      {% endfor %}
+      {% if pedido.grupal and pedido.factura %}
+        <tr><td>Neto</td><td>{{ pedido.factura.neto_clp }}</td></tr>
+        <tr><td>IVA (19 %)</td><td>{{ pedido.factura.iva_clp }}</td></tr>
+      {% endif %}
+      <tr class="hoja__fila-destacada"><th scope="row">Total</th><td>{{ pedido.total_clp }}</td></tr>
+      {% if pedido.con_convenio %}
+        <tr><td>Cubre {{ pedido.empresa }} ({{ pedido.descuento_texto }})</td><td>− {{ pedido.cubre_clp }}</td></tr>
+        <tr class="hoja__fila-destacada"><th scope="row">Paga el cliente</th><td>{{ pedido.paga_clp }}</td></tr>
+        {% if pedido.cuotas %}
+          <tr><td>Descuento por planilla desde {{ pedido.mes_inicio }}</td><td>{{ pedido.cuotas }} × {{ pedido.valor_cuota_clp }}</td></tr>
+        {% endif %}
+      {% endif %}
+    </tbody>
+  </table>
+
+  {# ----- Pago 50 % / 50 % (sin convenio) ----- #}
+  {% if pedido.pago %}
+    <h2 class="hoja__subtitulo">Pago</h2>
+    <table class="hoja__tabla hoja__tabla--montos hoja__tabla--detalle">
+      <tbody>
+        <tr>
+          <td>Seña 50 % · {% if pedido.pago.adelanto_pagado %}pagada{% elif pedido.pago.comprobante %}comprobante enviado{% elif pedido.pago.metodo == "presencial" %}se paga en la óptica antes del {{ pedido.pago.limite }}{% else %}pendiente (hasta el {{ pedido.pago.limite }}){% endif %}</td>
+          <td>{{ pedido.pago.adelanto_clp }}</td>
+        </tr>
+        <tr>
+          <td>Saldo 50 % · {% if pedido.pago.saldo_pagado %}pagado{% else %}al retirar{% endif %}</td>
+          <td>{{ pedido.pago.saldo_clp }}</td>
+        </tr>
+      </tbody>
+    </table>
+  {% endif %}
+
+  <p class="hoja__nota">
+    Este documento es un resumen de tu pedido y no reemplaza la boleta o factura,
+    que la óptica entrega al pagar. Óptica Amaru · Calama.
+  </p>
+</article>
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/imprimir.js' %}?v={{ version }}"></script>
+{% endblock %}

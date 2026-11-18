@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Garantías · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/panel_personal.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/administracion.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/atencion.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/garantia.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-panel{% endblock %}
+
+{% block encabezado %}
+  {% include "parciales/_cabecera_panel.html" with panel=panel activa="garantias" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# GARANTÍAS EN EL PANEL DEL PERSONAL (HU17, HU38)                         #}
+{#   garantias: reclamos ya filtrados. filtros: (valor, texto, cantidad).  #}
+{#   filtro: el elegido. panel: "gerencia" o "trabajador".                 #}
+{# ======================================================================= #}
+<section class="admin" aria-labelledby="titulo-garantias">
+  <div class="admin__cabecera">
+    <a href="{% if panel == 'gerencia' %}{% url 'usuarios:inicio_gerencia' %}{% else %}{% url 'usuarios:inicio_trabajador' %}{% endif %}" class="admin__volver">
+      {% include "iconos/flecha_izquierda.svg" %} Panel
+    </a>
+    <h1 id="titulo-garantias" class="admin__titulo">Garantías</h1>
+    <p class="admin__intro">Los reclamos de los clientes. Regístralos aquí en vez de la ficha en papel: envío al laboratorio, recepción y lo que se hizo.</p>
+  </div>
+
+  {# Pestañas por estado, con la cantidad #}
+  <nav class="pestanas" aria-label="Filtrar por estado">
+    {% for valor, texto, cantidad in filtros %}
+      <a href="?estado={{ valor }}" class="pestana{% if filtro == valor %} pestana--activa{% endif %}" {% if filtro == valor %}aria-current="page"{% endif %}>
+        {{ texto }} <span class="pestana__numero">{{ cantidad }}</span>
+      </a>
+    {% endfor %}
+  </nav>
+
+  {% if garantias %}
+    <ul class="lista-pedidos">
+      {% for garantia in garantias %}
+        <li>
+          <a href="{% url 'pedidos:personal_garantia' garantia.numero %}" class="fila-pedido">
+            <div class="fila-pedido__cabecera">
+              <span class="fila-pedido__numero">{{ garantia.numero }}</span>
+              <span class="estado-garantia estado-garantia--{{ garantia.estado }}">{{ garantia.estado_texto }}</span>
+            </div>
+            <p class="fila-pedido__cliente">{{ garantia.cliente.nombre }} <span>· {{ garantia.cliente.rut }}</span></p>
+            <p class="fila-pedido__detalle">{{ garantia.motivo }} · Pedido {{ garantia.pedido }}</p>
+            <div class="fila-pedido__pie">
+              <span>{% include "iconos/calendario.svg" %} {{ garantia.fecha }}</span>
+              {% if garantia.laboratorio %}<span>{% include "iconos/paquete.svg" %} {{ garantia.laboratorio }}</span>{% endif %}
+              {% if garantia.foto %}<span>{% include "iconos/camara.svg" %} Con foto</span>{% endif %}
+            </div>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="vacio">
+      <span class="vacio__icono">{% include "iconos/escudo.svg" %}</span>
+      <p class="vacio__titulo">No hay reclamos aquí</p>
+      <p class="vacio__detalle">Cuando un cliente haga un reclamo desde su app, aparecerá en "Abiertas".</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/menu_lateral.js' %}?v={{ version }}"></script>
+{% endblock %}

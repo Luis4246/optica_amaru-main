@@ -1,0 +1,124 @@
+{# ========================================================================= #}
+{# UNA FILA (tarjeta) DE TRABAJADOR del pedido de empresa                    #}
+{# Uso: {% include "pedidos/_fila_trabajador.html" with fila=fila i=0 %}     #}
+{# La plantilla vacía (<template>) usa i="__N__": js/pedido_empresa.js lo   #}
+{# cambia por el número de la fila nueva. Los colores y tallas los llena el #}
+{# JS según el armazón elegido (data-elegido = lo que estaba marcado).      #}
+{# ========================================================================= #}
+<fieldset class="trabajador{% if fila.errores %} trabajador--error{% endif %}" data-trabajador>
+  <legend class="trabajador__titulo">
+    <span>Trabajador <span data-numero-trabajador></span></span>
+  </legend>
+  <button type="button" class="trabajador__quitar" data-quitar-trabajador aria-label="Quitar este trabajador">
+    {% include "iconos/cerrar.svg" %}
+  </button>
+
+  {# Errores de esta fila (los revisa views_empresa.validar_filas) #}
+  {% if fila.errores %}
+    <ul class="trabajador__errores">
+      {% for error in fila.errores %}<li>{{ error }}</li>{% endfor %}
+    </ul>
+  {% endif %}
+
+  {# Datos del trabajador #}
+  <div class="trabajador__columnas">
+    <div class="formulario__campo">
+      <label for="t{{ i }}-nombre" class="formulario__etiqueta">Nombre completo</label>
+      <input type="text" id="t{{ i }}-nombre" name="t{{ i }}-nombre" class="formulario__control"
+             placeholder="Ej.: Juan Pérez Soto" maxlength="150" autocomplete="off"
+             value="{{ fila.nombre|default:'' }}">
+    </div>
+    <div class="formulario__campo">
+      <label for="t{{ i }}-rut" class="formulario__etiqueta">RUT</label>
+      <input type="text" id="t{{ i }}-rut" name="t{{ i }}-rut" class="formulario__control"
+             placeholder="12.345.678-5" maxlength="12" autocomplete="off"
+             value="{{ fila.rut|default:'' }}">
+    </div>
+  </div>
+
+  {# Lente: armazón, color y talla. "Ver catálogo" se abre en otra pestaña #}
+  {# para no perder lo que ya se escribió en el formulario.               #}
+  <div class="formulario__campo">
+    <div class="trabajador__etiqueta-armazon">
+      <label for="t{{ i }}-armazon" class="formulario__etiqueta">Armazón</label>
+      <a href="{% url 'catalogo:listado' %}" target="_blank" rel="noopener" class="trabajador__catalogo">
+        {% include "iconos/gafas.svg" %} Ver catálogo
+      </a>
+    </div>
+    <select id="t{{ i }}-armazon" name="t{{ i }}-armazon" class="formulario__control" data-armazon>
+      <option value="">Elige un modelo</option>
+      {% for armazon in armazones %}
+        <option value="{{ armazon.pk }}"{% if fila.armazon|stringformat:"s" == armazon.pk|stringformat:"s" %} selected{% endif %}>
+          {{ armazon.modelo }} · {{ armazon.tipo }} · {{ armazon.precio_clp }}
+        </option>
+      {% endfor %}
+    </select>
+  </div>
+
+  {# Foto y precio del armazón elegido (lo llena js/pedido_empresa.js) #}
+  <div class="trabajador__armazon" data-vista-armazon hidden>
+    <span class="trabajador__foto">
+      <img src="" alt="" data-vista-img hidden>
+      {# Sin foto: el ícono de lentes #}
+      <span class="trabajador__sin-foto" data-vista-sin-foto aria-hidden="true">{% include "iconos/gafas.svg" %}</span>
+    </span>
+    <span class="trabajador__armazon-texto">
+      <strong data-vista-modelo></strong>
+      <span data-vista-precio></span>
+    </span>
+  </div>
+
+  <div class="trabajador__columnas">
+    <div class="formulario__campo">
+      <label for="t{{ i }}-color" class="formulario__etiqueta">Color</label>
+      <select id="t{{ i }}-color" name="t{{ i }}-color" class="formulario__control" data-color data-elegido="{{ fila.color|default:'' }}">
+        <option value="">Primero el armazón</option>
+      </select>
+    </div>
+    <div class="formulario__campo">
+      <label for="t{{ i }}-talla" class="formulario__etiqueta">Talla</label>
+      <select id="t{{ i }}-talla" name="t{{ i }}-talla" class="formulario__control" data-talla data-elegido="{{ fila.talla|default:'' }}">
+        <option value="">Primero el armazón</option>
+      </select>
+    </div>
+  </div>
+
+  {# Graduación (opcional): los lentes de seguridad normalmente van sin ella #}
+  <label class="casilla trabajador__graduacion">
+    <input type="checkbox" name="t{{ i }}-graduacion" value="1" class="casilla__control" data-graduacion{% if fila.graduacion %} checked{% endif %}>
+    <span class="casilla__caja" aria-hidden="true"></span>
+    <span class="casilla__texto">Necesita lentes con graduación</span>
+  </label>
+
+  <div class="trabajador__receta">
+    <div class="formulario__campo">
+      <label for="t{{ i }}-cristal" class="formulario__etiqueta">Tipo de cristal</label>
+      <select id="t{{ i }}-cristal" name="t{{ i }}-cristal" class="formulario__control">
+        <option value="">Elige un cristal</option>
+        {% for cristal in cristales %}
+          <option value="{{ cristal.valor }}"{% if fila.cristal == cristal.valor %} selected{% endif %}>{{ cristal.nombre }} · {{ cristal.precio_clp }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    {% if fila.receta_id %}
+      {# Ya subió su receta (volvió desde el resumen): se usa esa si no elige otra #}
+      <input type="hidden" name="t{{ i }}-receta_id" value="{{ fila.receta_id }}">
+      <p class="trabajador__receta-guardada">{% include "iconos/check.svg" %} Receta cargada: {{ fila.receta }}</p>
+    {% endif %}
+
+    <input type="file" id="t{{ i }}-archivo_receta" name="t{{ i }}-archivo_receta" class="subir-archivo__campo" accept=".jpg,.jpeg,.png,.pdf">
+    <label for="t{{ i }}-archivo_receta" class="subir-archivo">
+      {% include "iconos/subir.svg" %}
+      <span class="subir-archivo__texto">
+        <strong>{% if fila.receta_id %}Cambiar la receta{% else %}Subir su receta{% endif %}</strong>
+        <span>JPG, PNG o PDF de hasta 5 MB</span>
+      </span>
+    </label>
+    <div class="formulario__campo">
+      <label for="t{{ i }}-fecha_emision" class="formulario__etiqueta">Fecha de emisión de la receta</label>
+      <input type="date" id="t{{ i }}-fecha_emision" name="t{{ i }}-fecha_emision" class="formulario__control"
+             value="{{ fila.fecha_emision|default:'' }}">
+    </div>
+  </div>
+</fieldset>

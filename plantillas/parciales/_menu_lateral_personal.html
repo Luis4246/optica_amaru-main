@@ -1,0 +1,176 @@
+{% load static %}
+{# ========================================================================= #}
+{# MENÚ LATERAL DEL PERSONAL (gerencia y trabajador)                          #}
+{# Se abre con el botón ☰ del encabezado (js/menu_lateral.js).               #}
+{# Uso:  {% include "parciales/_menu_lateral_personal.html" with panel="gerencia" activa="inicio" %} #}
+{# Valores de "panel":  gerencia, trabajador                                 #}
+{# Valores de "activa": inicio, cuentas, catalogo, convenios, contacto,     #}
+{#   garantias, historial, citas                                           #}
+{#                      pedidos, recetas, lotes                              #}
+{# ========================================================================= #}
+
+{# Fondo oscuro: al tocarlo se cierra el menú #}
+<div id="fondo-menu" class="menu-lateral__fondo"></div>
+
+<aside id="menu-lateral" class="menu-lateral" aria-label="Menú">
+
+  {# ----- Cabecera: logo, nombre, rol y botón cerrar ----- #}
+  <div class="menu-lateral__cabecera">
+    <img src="{% static 'imagenes/logo_optica_amaru.png' %}" alt="" class="menu-lateral__logo logo-marca" width="40" height="40">
+    <div class="menu-lateral__usuario">
+      {% if panel == "gerencia" %}
+        <span class="menu-lateral__nombre">{{ user.first_name|default:"Gerente" }}</span>
+        <span class="menu-lateral__rol">Gerencia · Óptica Amaru</span>
+      {% else %}
+        <span class="menu-lateral__nombre">{{ user.first_name|default:"Trabajador" }}</span>
+        <span class="menu-lateral__rol">Personal · Óptica Amaru</span>
+      {% endif %}
+    </div>
+    <button type="button" id="boton-cerrar-menu" class="boton-icono" aria-label="Cerrar menú">
+      {% include "iconos/cerrar.svg" %}
+    </button>
+  </div>
+
+  {# ----- Opciones según el panel ----- #}
+  <nav aria-label="Opciones del personal">
+    <ul class="menu-lateral__lista">
+      {% if panel == "gerencia" %}
+        <li>
+          <a href="{% url 'usuarios:inicio_gerencia' %}" class="menu-lateral__enlace"
+             {% if activa == "inicio" %}aria-current="page"{% endif %}>
+            {% include "iconos/inicio.svg" %} Inicio
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'pedidos:personal_lista' %}" class="menu-lateral__enlace"
+             {% if activa == "pedidos" %}aria-current="page"{% endif %}>             {# HU10-HU12 #}
+            {% include "iconos/paquete.svg" %} Pedidos
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'lotes:lista' %}" class="menu-lateral__enlace"
+             {% if activa == "lotes" %}aria-current="page"{% endif %}>               {# HU28 #}
+            {% include "iconos/sobre.svg" %} Lotes por revisar
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'pedidos:personal_garantias' %}" class="menu-lateral__enlace"
+             {% if activa == "garantias" %}aria-current="page"{% endif %}>           {# HU17, HU38 #}
+            {% include "iconos/escudo.svg" %} Garantías
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'pedidos:agenda' %}" class="menu-lateral__enlace"
+             {% if activa == "citas" %}aria-current="page"{% endif %}>               {# HU07 #}
+            {% include "iconos/calendario.svg" %} Agenda de citas
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'pedidos:historial' %}" class="menu-lateral__enlace"
+             {% if activa == "historial" %}aria-current="page"{% endif %}>           {# HU29 #}
+            {% include "iconos/reloj.svg" %} Historial e informe
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'personal:listado' %}" class="menu-lateral__enlace"
+             {% if activa == "cuentas" %}aria-current="page"{% endif %}>             {# HU20-HU23 #}
+            {% include "iconos/usuario.svg" %} Cuentas del personal
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'catalogo:administrar' %}" class="menu-lateral__enlace"
+             {% if activa == "catalogo" %}aria-current="page"{% endif %}>            {# HU35 #}
+            {% include "iconos/gafas.svg" %} Catálogo
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'convenios:listado' %}" class="menu-lateral__enlace"
+             {% if activa == "convenios" %}aria-current="page"{% endif %}>           {# HU04 #}
+            {% include "iconos/sobre.svg" %} Convenios
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'contacto:editar' %}" class="menu-lateral__enlace"
+             {% if activa == "contacto" %}aria-current="page"{% endif %}>            {# HU33 #}
+            {% include "iconos/telefono.svg" %} Datos de contacto
+          </a>
+        </li>
+      {% else %}
+        <li>
+          <a href="{% url 'usuarios:inicio_trabajador' %}" class="menu-lateral__enlace"
+             {% if activa == "inicio" %}aria-current="page"{% endif %}>
+            {% include "iconos/inicio.svg" %} Inicio
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'pedidos:personal_lista' %}" class="menu-lateral__enlace"
+             {% if activa == "pedidos" %}aria-current="page"{% endif %}>             {# HU10-HU12 #}
+            {% include "iconos/paquete.svg" %} Pedidos
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'recetas:por_revisar' %}" class="menu-lateral__enlace"
+             {% if activa == "recetas" %}aria-current="page"{% endif %}>             {# HU06 #}
+            {% include "iconos/receta.svg" %} Recetas por revisar
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'lotes:lista' %}" class="menu-lateral__enlace"
+             {% if activa == "lotes" %}aria-current="page"{% endif %}>               {# HU28, HU37 #}
+            {% include "iconos/sobre.svg" %} Lotes de autorización
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'pedidos:personal_garantias' %}" class="menu-lateral__enlace"
+             {% if activa == "garantias" %}aria-current="page"{% endif %}>           {# HU17, HU38 #}
+            {% include "iconos/escudo.svg" %} Garantías
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'pedidos:agenda' %}" class="menu-lateral__enlace"
+             {% if activa == "citas" %}aria-current="page"{% endif %}>               {# HU07 #}
+            {% include "iconos/calendario.svg" %} Agenda de citas
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'catalogo:listado' %}" class="menu-lateral__enlace">
+            {% include "iconos/gafas.svg" %} Ver catálogo
+          </a>
+        </li>
+      {% endif %}
+    </ul>
+  </nav>
+
+  {# ----- Protección de la vista (js/modo_vista.js) ----- #}
+  <section class="menu-lateral__seccion" aria-labelledby="titulo-proteccion-vista">
+    <h2 id="titulo-proteccion-vista" class="menu-lateral__subtitulo">Protección de la vista</h2>
+
+    <label class="interruptor">
+      {% include "iconos/ojo.svg" %}
+      <span class="interruptor__texto">
+        Filtro de luz azul
+        <span class="interruptor__detalle">Colores más cálidos y suaves</span>
+      </span>
+      <input type="checkbox" role="switch" class="interruptor__control" id="interruptor-filtro">
+      <span class="interruptor__pista" aria-hidden="true"></span>
+    </label>
+
+    <label class="interruptor">
+      {% include "iconos/luna.svg" %}
+      <span class="interruptor__texto">
+        Modo nocturno
+        <span class="interruptor__detalle">Fondo oscuro para la noche</span>
+      </span>
+      <input type="checkbox" role="switch" class="interruptor__control" id="interruptor-nocturno">
+      <span class="interruptor__pista" aria-hidden="true"></span>
+    </label>
+  </section>
+
+  {# ----- Cerrar sesión (POST por seguridad) ----- #}
+  <form method="post" action="{% url 'usuarios:salir' %}" class="menu-lateral__salir">
+    {% csrf_token %}
+    <button type="submit" class="menu-lateral__enlace">
+      {% include "iconos/salir.svg" %} Cerrar sesión
+    </button>
+  </form>
+</aside>

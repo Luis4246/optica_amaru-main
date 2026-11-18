@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Firma el presupuesto · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/cuenta.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/pedido.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-pedido{% endblock %}
+
+{% block encabezado %}
+  {% include "parciales/_cabecera_cuenta.html" with titulo="Firma el presupuesto" volver_url=paso_anterior %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# FIRMAR EL PRESUPUESTO (HU24 · RF24 y RF31)                              #}
+{#                                                                         #}
+{# Lo que necesita esta plantilla (PENDIENTE backend · Jorge):             #}
+{#   paso_anterior: dirección del resumen (botón volver).                  #}
+{#   pedido: numero, paga_clp, con_convenio, empresa y cubre_clp.          #}
+{#   titular: rut y correo_enmascarado (a donde se envía el código).       #}
+{#                                                                         #}
+{# Campos que envía (POST):                                                #}
+{#   metodo = dibujo | codigo                                              #}
+{#   firma: imagen PNG de la firma en base64 (si es "dibujo")              #}
+{#   codigo: los 6 dígitos (si es "codigo", parciales/_codigo_...)         #}
+{#   acepto: casilla obligatoria                                           #}
+{# El botón se activa solo con la casilla marcada y la firma dibujada o   #}
+{# el código completo (js/firma_presupuesto.js). El backend registra el   #}
+{# método, la fecha, la hora y el usuario, y deja el pedido "recibido" o  #}
+{# "por autorizar" si tiene convenio.                                      #}
+{# ======================================================================= #}
+<section class="pedido" aria-labelledby="titulo-firma">
+
+  <form method="post" class="pedido__formulario firma" novalidate data-firma>
+    {% csrf_token %}
+
+    {% if form %}{% include "parciales/_alerta_formulario.html" with formulario=form %}{% endif %}
+
+    {# ----- Qué está aceptando: número y montos ----- #}
+    <div class="firma__resumen">
+      <p id="titulo-firma" class="firma__numero">{% if pedido.numero %}Presupuesto N° {{ pedido.numero }}{% else %}Presupuesto de tu pedido{% endif %}</p>
+      <p class="firma__monto">Tú pagas <strong>{{ pedido.paga_clp }}</strong></p>
+      {% if pedido.con_convenio %}
+        <p class="firma__cubre">{{ pedido.empresa }} cubre {{ pedido.cubre_clp }}. Tu firma es el respaldo que la óptica envía a tu empresa para que autorice y pague lo cubierto.</p>
+      {% endif %}
+    </div>
+
+    {# ----- Método: dibujar la firma o código por correo (pestañas) ----- #}
+    <fieldset class="selector selector--dos" aria-label="Cómo quieres firmar">
+      <label class="selector__opcion">
+        <input type="radio" name="metodo" value="dibujo" id="metodo-dibujo" {% if metodo_seleccionado != "codigo" %}checked{% endif %} data-firma-metodo>
+        {% include "iconos/firma.svg" %} Dibujar firma
+      </label>
+      <label class="selector__opcion">
+        <input type="radio" name="metodo" value="codigo" id="metodo-codigo" {% if metodo_seleccionado == "codigo" %}checked{% endif %} data-firma-metodo>
+        {% include "iconos/sobre.svg" %} Código por correo
+      </label>
+    </fieldset>
+
+    {# ----- Panel: dibujar la firma (js/firma_presupuesto.js) ----- #}
+    <div class="firma__panel firma__panel--dibujo">
+      <p class="firma__instruccion">Firma con tu dedo o con el mouse dentro del recuadro.</p>
+      <div class="firma__recuadro">
+        <canvas class="firma__lienzo" width="600" height="260" data-firma-lienzo
+                aria-label="Recuadro para dibujar la firma" role="img"></canvas>
+        <span class="firma__linea" aria-hidden="true"></span>
+      </div>
+      <input type="hidden" name="firma" data-firma-imagen>
+      <div class="firma__pie">
+        <button type="button" class="boton boton--enlace" data-firma-borrar>Borrar firma</button>
+        <span class="firma__rut">{{ titular.rut }}</span>
+      </div>
+    </div>
+
+    {# ----- Panel: código de 6 dígitos enviado al correo (RF31) ----- #}
+    <div class="firma__panel firma__panel--codigo">
+
+      {% if codigo_disponible %}
+        <p class="firma__instruccion">
+          Enviamos un código de 6 dígitos a
+          <strong>{{ titular.correo_enmascarado }}</strong>.
+          Escríbelo para aceptar el presupuesto.
+        </p>
+
+        <fieldset class="codigo" data-codigo>
+          <legend class="codigo__titulo">Código de 6 dígitos</legend>
+
+          <input type="hidden" name="codigo" data-codigo-valor>
+
+          <div class="codigo__casillas">
+            {% for numero in "123456" %}
+              <input
+                type="text"
+                class="codigo__casilla"
+                inputmode="numeric"
+                maxlength="1"
+                pattern="[0-9]"
+                aria-label="Dígito {{ forloop.counter }}"
+                data-codigo-casilla
+              >
+            {% endfor %}
+          </div>
+        </fieldset>
+
+        <p
+          class="codigo__tiempo"
+          data-cuenta-regresiva="{{ vigencia_codigo }}"
+          role="status"
+        >
+          El código vence en <span data-tiempo></span>.
+        </p>
+
+      {% elif codigo_solicitado %}
+        <p class="firma__instruccion">
+          El código anterior ya no está disponible.
+          Solicita otro para aceptar este presupuesto.
+        </p>
+
+      {% else %}
+        <p class="firma__instruccion">
+          Pulsa <strong>Enviar código</strong> para recibirlo en
+          <strong>{{ titular.correo_enmascarado }}</strong>.
+        </p>
+      {% endif %}
+
+      <button
+        type="submit"
+        name="accion"
+        value="reenviar"
+        class="boton boton--enlace"
+        formnovalidate
+        data-reenviar
+        data-espera-reenvio="{{ espera_reenvio }}"
+        {% if espera_reenvio > 0 %}disabled{% endif %}
+      >
+        {% if codigo_solicitado %}Reenviar código{% else %}Enviar código{% endif %}
+      </button>
+
+      <p class="formulario__ayuda">
+        Puedes solicitar otro código después de 60 segundos.
+        Al reenviar, el anterior deja de servir.
+      </p>
+
+    </div>
+
+    {# ----- Aceptación (obligatoria) ----- #}
+    <label class="casilla firma__acepto">
+      <input type="checkbox" name="acepto" class="casilla__control" data-firma-acepto>
+      <span class="casilla__caja" aria-hidden="true"></span>
+      <span class="casilla__texto">
+        {% if pedido.con_convenio %}Acepto el presupuesto y autorizo que se envíe a {{ pedido.empresa }}.{% else %}Acepto el presupuesto de mi pedido.{% endif %}
+      </span>
+    </label>
+
+    <p class="pedido__privacidad">
+      {% include "iconos/candado.svg" %}
+      <span>Se guarda el método de firma, la fecha, la hora y tu usuario.</span>
+    </p>
+
+
+    <div class="barra-pedido">
+      <button type="submit" class="boton boton--naranja" disabled data-firma-enviar>
+        Firmar y enviar pedido
+      </button>
+    </div>
+  </form>
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/codigo_verificacion.js' %}?v={{ version }}"></script>
+  <script src="{% static 'js/firma_presupuesto.js' %}?v={{ version }}"></script>
+{% endblock %}

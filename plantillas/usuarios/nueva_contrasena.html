@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Nueva contraseña · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/cuenta.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-cuenta{% endblock %}
+
+{% block encabezado %}
+  {% url 'usuarios:recuperar_contrasena' as url_recuperar %}
+  {% include "parciales/_cabecera_cuenta.html" with titulo="Recuperar contraseña" volver_url=url_recuperar %}
+{% endblock %}
+{% block pie %}{% endblock %}
+
+{% block contenido %}
+{# ========================================================================= #}
+{# RECUPERAR CONTRASEÑA · PASO 2 DE 2: código + nueva contraseña            #}
+{# PENDIENTE (backend): validar el código (5 minutos, máximo 3 intentos),    #}
+{# que las contraseñas coincidan y cumplan los validadores de Django, y      #}
+{# reenviar el código cuando accion == "reenviar".                           #}
+{# ========================================================================= #}
+<section class="cuenta">
+  <p class="cuenta__pasos" aria-label="Paso 2 de 2">
+    <span class="cuenta__paso cuenta__paso--hecho"></span>
+    <span class="cuenta__paso cuenta__paso--activo"></span>
+    Paso 2 de 2
+  </p>
+
+  <div class="cuenta__tarjeta">
+    <span class="cuenta__icono">{% include "iconos/sobre.svg" %}</span>
+    <h2 class="cuenta__titulo">Crea tu nueva contraseña</h2>
+    <p class="cuenta__texto">
+      Si el RUT corresponde a una cuenta de cliente activa con correo
+      verificado y la solicitud está dentro de los límites permitidos,
+      recibirás un código en el correo registrado.
+      Escríbelo junto con tu nueva contraseña.
+    </p>
+
+    <form method="post" class="cuenta__formulario formulario" novalidate>
+      {% csrf_token %}
+        {% if formulario.errors %}
+          <div class="formulario__errores" role="alert">
+            {% for error in formulario.non_field_errors %}
+              <p>{{ error }}</p>
+            {% endfor %}
+
+            {% for campo in formulario %}
+              {% for error in campo.errors %}
+                <p>{{ campo.label }}: {{ error }}</p>
+              {% endfor %}
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% include "parciales/_codigo_verificacion.html" with ocultar_tiempo=True %}
+      <p class="formulario__ayuda">
+        Cada código vence 5 minutos después de su emisión.
+        Usa el último código recibido.
+      </p>
+
+      <div class="cuenta__reenviar">
+        <span>¿No te llegó?</span>
+        <button type="submit"
+          name="accion"
+          value="reenviar"
+          class="boton boton--enlace"
+          formnovalidate
+          data-reenviar
+          data-espera-reenvio="{{ segundos_reenvio }}"
+        >
+          Reenviar código
+        </button>
+      </div>
+
+      {# Se muestra solo cuando el código tiene los 6 dígitos (js/codigo_verificacion.js) #}
+      <div class="cuenta__nueva-contrasena" data-mostrar-con-codigo>
+        <div class="formulario__campo">
+          <label for="campo-contrasena" class="formulario__etiqueta">Nueva contraseña</label>
+          <div class="campo-con-boton">
+            <input id="campo-contrasena" type="password" name="contrasena" class="formulario__control"
+                   autocomplete="new-password" aria-describedby="ayuda-contrasena" required>
+            <button type="button" class="campo-con-boton__boton" data-mostrar-contrasena="campo-contrasena"
+                    aria-label="Mostrar contraseña" aria-pressed="false">
+              {% include "iconos/ojo.svg" %}
+            </button>
+          </div>
+          <p id="ayuda-contrasena" class="formulario__ayuda">Mínimo 8 caracteres.</p>
+        </div>
+
+        <div class="formulario__campo">
+          <label for="campo-contrasena-confirmacion" class="formulario__etiqueta">Repetir nueva contraseña</label>
+          <div class="campo-con-boton">
+            <input id="campo-contrasena-confirmacion" type="password" name="contrasena_confirmacion"
+                   class="formulario__control" autocomplete="new-password" required>
+            <button type="button" class="campo-con-boton__boton" data-mostrar-contrasena="campo-contrasena-confirmacion"
+                    aria-label="Mostrar contraseña" aria-pressed="false">
+              {% include "iconos/ojo.svg" %}
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" name="accion" value="cambiar" class="boton boton--principal" data-boton-codigo disabled>
+          Guardar nueva contraseña
+        </button>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/codigo_verificacion.js' %}?v={{ version }}"></script>
+{% endblock %}

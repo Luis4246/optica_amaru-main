@@ -1,0 +1,333 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Crear cuenta · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/datos_personales.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/registro.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-registro{% endblock %}
+
+{# Esta página tiene su propia cabecera y no usa el pie común #}
+{% block encabezado %}
+<header class="cabecera-registro">
+  <a href="{% url 'usuarios:ingresar' %}" class="boton-icono" aria-label="Volver al ingreso">
+    {% include "iconos/flecha_izquierda.svg" %}
+  </a>
+  <h1 class="cabecera-registro__titulo">Crear cuenta</h1>
+  <button type="button" class="boton-letra" data-agrandar-letra aria-pressed="false" aria-label="Agrandar letra">Aa+</button>
+</header>
+{% endblock %}
+{% block pie %}{% endblock %}
+
+{% block contenido %}
+{# ========================================================================= #}
+{# Registro de clientes de Óptica Amaru (RF01 · HU01, V2.6). #}
+{# Los atributos name coinciden con los campos de RegistroForm. #}
+{# La plantilla utiliza la variable formulario para mostrar valores y errores. #}
+{# PENDIENTE: conectar la vista registro con RegistroForm y guardar la cuenta. #}
+{# PENDIENTE: implementar el envío y la verificación del código por correo. #}
+{# Empresa sin convenio: además pide los datos de la empresa (factura) y  #}
+{# el cargo del encargado; sus datos personales son los del encargado.    #}
+{# ========================================================================= #}
+<section class="registro">
+  <p class="registro__intro">Te registras una sola vez. La próxima vez solo ingresas con tu RUT y contraseña.</p>
+
+  <form method="post" class="registro__tarjeta formulario" novalidate>
+    {% csrf_token %}
+    {# Aviso arriba del formulario (parciales/_alerta_formulario.html) #}
+    {% include "parciales/_alerta_formulario.html" with formulario=formulario %}
+
+    {# ===================================================================== #}
+    {# 0. Ley N° 21.719 (RF27 · HU27): se lee y acepta ANTES de llenar los   #}
+    {# datos. Hasta marcar la casilla el resto del formulario no se ve       #}
+    {# (registro.css, :has). La vista guarda la fecha y la versión del aviso #}
+    {# y al primer ingreso ya no se vuelve a mostrar.                        #}
+    {# ===================================================================== #}
+    <fieldset class="registro__grupo registro__ley">
+      <legend class="registro__subtitulo">Antes de empezar: tus datos personales</legend>
+      <p class="formulario__ayuda registro__ayuda-grupo">Te contamos cómo cuidamos tu información antes de pedírtela.</p>
+
+      {% include "parciales/_aviso_ley_datos.html" %}
+
+      <input type="hidden" name="version_aviso" value="{{ version_aviso }}">
+      <div class="formulario__campo{% if formulario.toma_conocimiento.errors %} formulario__campo--error{% endif %}">
+        <label class="casilla">
+          <input type="checkbox" id="campo-toma-conocimiento" name="toma_conocimiento" class="casilla__control"
+                 {% if formulario.toma_conocimiento.value %}checked{% endif %} required>
+          <span class="casilla__caja" aria-hidden="true"></span>
+          <span class="casilla__texto">Leí y tomo conocimiento de cómo se usan mis datos.</span>
+        </label>
+        {% include "parciales/_error_campo.html" with campo=formulario.toma_conocimiento %}
+      </div>
+      <p class="registro__seguir">Marca la casilla para seguir con el registro.</p>
+    </fieldset>
+
+    {# Todo lo que sigue se muestra después de aceptar el aviso #}
+    <div class="registro__resto">
+
+    {# ===================================================================== #}
+    {# 1. Tipo de cliente y código de convenio cuando corresponda.           #}
+    {# ===================================================================== #}
+    <fieldset class="registro__grupo">
+      <legend class="registro__subtitulo"><span class="registro__paso"></span> Tipo de cliente</legend>
+
+      <div class="formulario__campo{% if formulario.tipo_cliente.errors %} formulario__campo--error{% endif %}">
+        <label for="campo-tipo-cliente" class="formulario__etiqueta">¿Cómo compras tus lentes?</label>
+        <select
+          id="campo-tipo-cliente"
+          name="tipo_cliente"
+          class="formulario__control"{% if formulario.tipo_cliente.errors %} aria-invalid="true"{% endif %}
+          required
+        >
+          <option value="" {% if not formulario.tipo_cliente.value %}selected{% endif %}>
+            Selecciona una opción
+          </option>
+
+          <option
+            value="convenio"
+            {% if formulario.tipo_cliente.value == "convenio" %}selected{% endif %}
+          >
+            Empresa en convenio
+          </option>
+
+          <option
+            value="empresa"
+            {% if formulario.tipo_cliente.value == "empresa" %}selected{% endif %}
+          >
+            Empresa (sin convenio)
+          </option>
+
+          <option
+            value="particular"
+            {% if formulario.tipo_cliente.value == "particular" %}selected{% endif %}
+          >
+            Particular
+          </option>
+        </select>
+        {% include "parciales/_error_campo.html" with campo=formulario.tipo_cliente %}
+      </div>
+
+      {# Solo con "Empresa (sin convenio)": se entra con el RUT del encargado (registro.css) #}
+      <p class="registro__aviso" data-solo-empresa>
+        {% include "iconos/info.svg" %}
+        <span><strong>Ingresarás con tu RUT personal</strong>, no con el de la empresa. El RUT de la empresa se pide más abajo y solo se usa para la factura.</span>
+      </p>
+
+      {# Solo se muestra con "Empresa en convenio" (lo hace registro.css) — RF04 #}
+      <div class="formulario__campo{% if formulario.codigo_convenio.errors %} formulario__campo--error{% endif %}" data-solo-convenio>
+        <label for="campo-codigo-convenio" class="formulario__etiqueta">Código de convenio</label>
+        <input 
+        id="campo-codigo-convenio" type="text" name="codigo_convenio" class="formulario__control"{% if formulario.codigo_convenio.errors %} aria-invalid="true"{% endif %}
+        placeholder="Ej.: MINERA-2026" autocapitalize="characters"
+        aria-describedby="ayuda-convenio" required
+        value="{{ formulario.codigo_convenio.value|default_if_none:'' }}"
+        >
+        <p id="ayuda-convenio" class="formulario__ayuda">Te lo entrega tu empresa o sindicato. La empresa confirma cada pedido antes de aplicar el descuento.</p>
+        {% include "parciales/_error_campo.html" with campo=formulario.codigo_convenio %}
+      </div>
+    </fieldset>
+
+    <hr class="registro__separador">
+
+    {# ===================================================================== #}
+    {# 1b. Datos de la empresa (solo "Empresa sin convenio").                #}
+    {# A estas empresas la óptica les FACTURA (entrevista 12-11-2026), por   #}
+    {# eso se piden RUT, razón social, giro y dirección. Los datos de abajo  #}
+    {# pasan a ser los del encargado, que es quien entra y hace los pedidos. #}
+    {# Se muestra u oculta con registro.css (data-solo-empresa).             #}
+    {# RegistroForm valida empresa_rut, empresa_razon_social, empresa_giro,  #}
+    {# empresa_direccion y empresa_cargo (obligatorios solo con tipo         #}
+    {# "empresa") y la vista los guarda en DatosEmpresa. El pedido de la     #}
+    {# empresa los usa para la factura (pedidos/views_empresa.py).           #}
+    {# ===================================================================== #}
+    <fieldset class="registro__grupo" data-solo-empresa>
+      <legend class="registro__subtitulo"><span class="registro__paso"></span> Datos de la empresa</legend>
+      <p class="formulario__ayuda registro__ayuda-grupo">Para emitir la factura de los lentes de tus trabajadores.</p>
+
+      <div class="formulario__campo{% if formulario.empresa_rut.errors %} formulario__campo--error{% endif %}">
+        <label for="campo-empresa-rut" class="formulario__etiqueta">RUT de la empresa</label>
+        <input id="campo-empresa-rut" type="text" name="empresa_rut" class="formulario__control"{% if formulario.empresa_rut.errors %} aria-invalid="true"{% endif %}
+               placeholder="76.123.456-7" maxlength="12"
+               value="{{ formulario.empresa_rut.value|default_if_none:'' }}">
+        {% include "parciales/_error_campo.html" with campo=formulario.empresa_rut %}
+      </div>
+      <div class="formulario__campo{% if formulario.empresa_razon_social.errors %} formulario__campo--error{% endif %}">
+        <label for="campo-empresa-razon" class="formulario__etiqueta">Razón social</label>
+        <input id="campo-empresa-razon" type="text" name="empresa_razon_social" class="formulario__control"{% if formulario.empresa_razon_social.errors %} aria-invalid="true"{% endif %}
+               placeholder="Ej.: Constructora Andes SpA" maxlength="150" autocomplete="organization"
+               value="{{ formulario.empresa_razon_social.value|default_if_none:'' }}">
+        {% include "parciales/_error_campo.html" with campo=formulario.empresa_razon_social %}
+      </div>
+      <div class="formulario__campo{% if formulario.empresa_giro.errors %} formulario__campo--error{% endif %}">
+        <label for="campo-empresa-giro" class="formulario__etiqueta">Giro</label>
+        <input id="campo-empresa-giro" type="text" name="empresa_giro" class="formulario__control"{% if formulario.empresa_giro.errors %} aria-invalid="true"{% endif %}
+               placeholder="Ej.: Construcción de obras civiles" maxlength="150"
+               value="{{ formulario.empresa_giro.value|default_if_none:'' }}">
+        {% include "parciales/_error_campo.html" with campo=formulario.empresa_giro %}
+      </div>
+      <div class="formulario__campo{% if formulario.empresa_direccion.errors %} formulario__campo--error{% endif %}">
+        <label for="campo-empresa-direccion" class="formulario__etiqueta">Dirección de la empresa</label>
+        <input id="campo-empresa-direccion" type="text" name="empresa_direccion" class="formulario__control"{% if formulario.empresa_direccion.errors %} aria-invalid="true"{% endif %}
+               placeholder="Ej.: Av. Balmaceda 3240, Calama" maxlength="150"
+               value="{{ formulario.empresa_direccion.value|default_if_none:'' }}">
+        {% include "parciales/_error_campo.html" with campo=formulario.empresa_direccion %}
+      </div>
+    </fieldset>
+
+    <hr class="registro__separador" data-solo-empresa>
+
+    {# ===================================================================== #}
+    {# 2. Datos personales: nombres, apellidos, RUT, teléfono y domicilio.   #}
+    {# ===================================================================== #}
+    <fieldset class="registro__grupo">
+      <legend class="registro__subtitulo"><span class="registro__paso"></span>
+        <span data-no-empresa>Tus datos</span>
+        <span data-solo-empresa>Datos del encargado</span>
+      </legend>
+      <p class="formulario__ayuda registro__ayuda-grupo" data-solo-empresa>Quien hace los pedidos de la empresa.</p>
+
+      <div class="formulario__campo{% if formulario.first_name.errors %} formulario__campo--error{% endif %}">
+        <label for="campo-nombre" class="formulario__etiqueta">
+          Nombres
+        </label>
+
+        <input
+          id="campo-nombre"
+          type="text"
+          name="first_name"
+          class="formulario__control"{% if formulario.first_name.errors %} aria-invalid="true"{% endif %}
+          autocomplete="given-name"
+          placeholder="Ej.: Juan Pedro"
+          maxlength="100"
+          value="{{ formulario.first_name.value|default_if_none:'' }}"
+          required
+        >
+        {% include "parciales/_error_campo.html" with campo=formulario.first_name %}
+      </div>
+
+      <div class="formulario__campo{% if formulario.last_name.errors %} formulario__campo--error{% endif %}">
+        <label for="campo-apellidos" class="formulario__etiqueta">
+          Apellidos
+        </label>
+
+        <input
+          id="campo-apellidos"
+          type="text"
+          name="last_name"
+          class="formulario__control"{% if formulario.last_name.errors %} aria-invalid="true"{% endif %}
+          autocomplete="family-name"
+          placeholder="Ej.: Hidalgo Torres"
+          maxlength="100"
+          value="{{ formulario.last_name.value|default_if_none:'' }}"
+          required
+        >
+        {% include "parciales/_error_campo.html" with campo=formulario.last_name %}
+      </div>
+
+      {# Solo empresa: el cargo del encargado #}
+      <div data-solo-empresa>
+        <div class="formulario__campo{% if formulario.empresa_cargo.errors %} formulario__campo--error{% endif %}">
+          <label for="campo-empresa-cargo" class="formulario__etiqueta">Tu cargo en la empresa</label>
+          <input id="campo-empresa-cargo" type="text" name="empresa_cargo" class="formulario__control"{% if formulario.empresa_cargo.errors %} aria-invalid="true"{% endif %}
+                 placeholder="Ej.: Prevencionista de riesgos" maxlength="80"
+                 value="{{ formulario.empresa_cargo.value|default_if_none:'' }}">
+          {% include "parciales/_error_campo.html" with campo=formulario.empresa_cargo %}
+        </div>
+      </div>
+
+      <div class="formulario__campo{% if formulario.username.errors %} formulario__campo--error{% endif %}">
+        <label for="campo-rut" class="formulario__etiqueta">RUT</label>
+        <input
+          id="campo-rut"
+          type="text"
+          name="username"
+          class="formulario__control"{% if formulario.username.errors %} aria-invalid="true"{% endif %}
+          autocomplete="username"
+          placeholder="12.345.678-5"
+          maxlength="12"
+          value="{{ formulario.username.value|default_if_none:'' }}"
+          required
+        >
+        <p class="formulario__ayuda" data-solo-empresa>Tu RUT personal: con él vas a ingresar a la app.</p>
+        {% include "parciales/_error_campo.html" with campo=formulario.username %}
+      </div>
+
+      <div class="formulario__campo{% if formulario.telefono.errors %} formulario__campo--error{% endif %}">
+        <label for="campo-telefono" class="formulario__etiqueta">Teléfono</label>
+        <input id="campo-telefono" type="tel" name="telefono" class="formulario__control"{% if formulario.telefono.errors %} aria-invalid="true"{% endif %}
+               autocomplete="tel" inputmode="tel" placeholder="+56 9 1234 5678" required
+               value="{{ formulario.telefono.value|default_if_none:'' }}">
+               
+        {% include "parciales/_error_campo.html" with campo=formulario.telefono %}
+      </div>
+
+      <div class="formulario__campo{% if formulario.domicilio.errors %} formulario__campo--error{% endif %}">
+        <label for="campo-domicilio" class="formulario__etiqueta">Domicilio</label>
+        <input id="campo-domicilio" type="text" name="domicilio" class="formulario__control"{% if formulario.domicilio.errors %} aria-invalid="true"{% endif %}
+               autocomplete="street-address" placeholder="Ej.: Av. Granaderos 2450, Calama"
+               aria-describedby="ayuda-domicilio" required
+               value="{{ formulario.domicilio.value|default_if_none:'' }}">
+        {# Ayuda solo para convenio (lo hace registro.css) #}
+        <p id="ayuda-domicilio" class="formulario__ayuda" data-solo-convenio>Lo piden algunos sindicatos en la autorización de descuento.</p>
+        {% include "parciales/_error_campo.html" with campo=formulario.domicilio %}
+      </div>
+    </fieldset>
+
+    <hr class="registro__separador">
+
+    {# ===================================================================== #}
+    {# 3. Datos de acceso: correo, contraseña y confirmación.                #}
+    {# ===================================================================== #}
+    <fieldset class="registro__grupo">
+      <legend class="registro__subtitulo"><span class="registro__paso"></span> Tu cuenta</legend>
+
+      <div class="formulario__campo{% if formulario.email.errors %} formulario__campo--error{% endif %}">
+        <label for="campo-correo" class="formulario__etiqueta">Correo</label>
+        <input id="campo-correo" type="email" name="email" class="formulario__control"{% if formulario.email.errors %} aria-invalid="true"{% endif %}
+               autocomplete="email" placeholder="nombre@correo.cl"
+               aria-describedby="ayuda-correo" required
+               value="{{ formulario.email.value|default_if_none:'' }}">
+        <p id="ayuda-correo" class="formulario__ayuda">Te enviaremos un código para verificarlo. También sirve para firmar con código.</p>
+        {% include "parciales/_error_campo.html" with campo=formulario.email %}
+      </div>
+
+      <div class="formulario__campo{% if formulario.password1.errors %} formulario__campo--error{% endif %}">
+        <label for="campo-contrasena" class="formulario__etiqueta">Contraseña</label>
+        <div class="campo-con-boton">
+          <input id="campo-contrasena" type="password" name="password1" class="formulario__control"{% if formulario.password1.errors %} aria-invalid="true"{% endif %}
+                 autocomplete="new-password" aria-describedby="ayuda-contrasena" required>
+          <button type="button" class="campo-con-boton__boton" data-mostrar-contrasena="campo-contrasena"
+                  aria-label="Mostrar contraseña" aria-pressed="false">
+            {% include "iconos/ojo.svg" %}
+          </button>
+        </div>
+        <p id="ayuda-contrasena" class="formulario__ayuda">Mínimo 8 caracteres.</p>
+        {% include "parciales/_error_campo.html" with campo=formulario.password1 %}
+      </div>
+
+      <div class="formulario__campo{% if formulario.password2.errors %} formulario__campo--error{% endif %}">
+        <label for="campo-contrasena-confirmacion" class="formulario__etiqueta">Repetir contraseña</label>
+        <div class="campo-con-boton">
+          <input id="campo-contrasena-confirmacion" type="password" name="password2"
+                 class="formulario__control"{% if formulario.password2.errors %} aria-invalid="true"{% endif %} autocomplete="new-password" required>
+          <button type="button" class="campo-con-boton__boton" data-mostrar-contrasena="campo-contrasena-confirmacion"
+                  aria-label="Mostrar contraseña" aria-pressed="false">
+            {% include "iconos/ojo.svg" %}
+          </button>
+        </div>
+        {% include "parciales/_error_campo.html" with campo=formulario.password2 %}
+      </div>
+    </fieldset>
+
+    <button type="submit" class="boton boton--principal">Crear cuenta</button>
+    </div>
+  </form>
+
+  <p class="registro__ingresar">
+    ¿Ya tienes cuenta? <a href="{% url 'usuarios:ingresar' %}">Ingresa aquí</a>
+  </p>
+</section>
+{% endblock %}

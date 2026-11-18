@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Administrar catálogo · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/panel_personal.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/administracion.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-panel{% endblock %}
+
+{# Encabezado (☰, logo y Aa+) y menú lateral del personal #}
+{% block encabezado %}
+  {% include "parciales/_cabecera_panel.html" with panel="gerencia" activa="catalogo" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# Administrar catálogo (HU35)                                             #}
+{#                                                                         #}
+{# armazones: todos, incluidos los inactivos. Cada uno trae:               #}
+{#   pk, modelo, foto, get_tipo_uso_display, precio_clp, activo y          #}
+{#   stock_total (0 si no tiene variantes).                                #}
+{# tipos: opciones del filtro de tipo.                                     #}
+{# tipo, estado, stock, q: lo elegido en los filtros.                      #}
+{# Desactivar o activar va por POST: el armazón no se borra para no        #}
+{# afectar los pedidos antiguos.                                           #}
+{# ======================================================================= #}
+<section class="admin" aria-labelledby="titulo-catalogo">
+
+  <div class="admin__cabecera">
+    <a href="{% url 'usuarios:inicio_gerencia' %}" class="admin__volver">
+      {% include "iconos/flecha_izquierda.svg" %} Panel de gerencia
+    </a>
+    <h1 id="titulo-catalogo" class="admin__titulo">Catálogo</h1>
+    <p class="admin__intro">Agrega armazones con sus colores, tallas y stock. Los desactivados no se muestran a los clientes.</p>
+    <div class="admin__acciones">
+      <a href="{% url 'catalogo:nuevo' %}" class="boton boton--principal admin__accion">
+        {% include "iconos/mas.svg" %} Nuevo armazón
+      </a>
+      <a href="{% url 'catalogo:listado' %}" class="admin__enlace">
+        Ver como cliente {% include "iconos/enlace_externo.svg" %}
+      </a>
+    </div>
+  </div>
+
+  {# ===================================================================== #}
+  {# Filtros: buscar, tipo, estado y stock · method="get"                  #}
+  {# ===================================================================== #}
+  <form method="get" class="filtros filtros--cuatro" aria-label="Filtrar armazones">
+    <div class="formulario__campo">
+      <label for="filtro-buscar" class="formulario__etiqueta">Buscar</label>
+      <input id="filtro-buscar" type="search" name="q" value="{{ q }}" class="formulario__control"
+             placeholder="Modelo">
+    </div>
+
+    <div class="formulario__campo">
+      <label for="filtro-tipo" class="formulario__etiqueta">Tipo</label>
+      <select id="filtro-tipo" name="tipo" class="formulario__control">
+        <option value="">Todos</option>
+        {% for valor, texto in tipos %}
+          <option value="{{ valor }}" {% if tipo == valor %}selected{% endif %}>{{ texto }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="formulario__campo">
+      <label for="filtro-estado" class="formulario__etiqueta">Estado</label>
+      <select id="filtro-estado" name="estado" class="formulario__control">
+        <option value="">Todos</option>
+        <option value="activo" {% if estado == "activo" %}selected{% endif %}>Activos</option>
+        <option value="inactivo" {% if estado == "inactivo" %}selected{% endif %}>Inactivos</option>
+      </select>
+    </div>
+
+    <div class="formulario__campo">
+      <label for="filtro-stock" class="formulario__etiqueta">Stock</label>
+      <select id="filtro-stock" name="stock" class="formulario__control">
+        <option value="">Todos</option>
+        <option value="con" {% if stock == "con" %}selected{% endif %}>Con stock</option>
+        <option value="sin" {% if stock == "sin" %}selected{% endif %}>Sin stock</option>
+      </select>
+    </div>
+
+    <div class="filtros__botones">
+      <button type="submit" class="boton boton--secundario">Filtrar</button>
+      {% if q or tipo or estado or stock %}
+        <a href="{% url 'catalogo:administrar' %}" class="boton boton--neutro">Quitar filtros</a>
+      {% endif %}
+    </div>
+  </form>
+
+  {% if armazones %}
+    <p class="admin__conteo">{% if armazones|length == 1 %}1 armazón{% else %}{{ armazones|length }} armazones{% endif %}</p>
+
+    <ul class="lista-admin lista-admin--fotos">
+      {% for armazon in armazones %}
+        <li class="fila-admin{% if not armazon.activo %} fila-admin--inactiva{% endif %}">
+
+          {# Foto o, si no tiene, el ícono de lentes #}
+          {% if armazon.foto %}
+            <img src="{{ armazon.foto.url }}" alt="" class="fila-admin__foto" width="64" height="64" loading="lazy">
+          {% else %}
+            <span class="fila-admin__foto fila-admin__foto--vacia" aria-hidden="true">{% include "iconos/gafas.svg" %}</span>
+          {% endif %}
+
+          <div class="fila-admin__datos">
+            <p class="fila-admin__nombre">{{ armazon.modelo }}</p>
+            <p class="fila-admin__detalle">
+              <span class="fila-admin__precio">{{ armazon.precio_clp }}</span> ·
+              {% with stock=armazon.stock_total|default:0 %}
+                {% if stock == 0 %}<span class="texto-aviso">Sin stock</span>{% else %}{{ stock }} unidad{{ stock|pluralize:"es" }}{% endif %}
+              {% endwith %}
+            </p>
+            <div class="fila-admin__etiquetas">
+              <span class="insignia insignia--rol">{{ armazon.get_tipo_uso_display }}</span>
+              {% if armazon.activo %}
+                <span class="insignia insignia--activa">Visible</span>
+              {% else %}
+                <span class="insignia insignia--inactiva">Desactivado</span>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="fila-admin__acciones">
+            <a href="{% url 'catalogo:editar' armazon.pk %}" class="boton-pequeno">Editar</a>
+            <form method="post" action="{% url 'catalogo:estado' armazon.pk %}">
+              {% csrf_token %}
+              {% if armazon.activo %}
+                <button type="submit" class="boton-pequeno boton-pequeno--peligro">Desactivar</button>
+              {% else %}
+                <button type="submit" class="boton-pequeno boton-pequeno--exito">Activar</button>
+              {% endif %}
+            </form>
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="vacio">
+      <span class="vacio__icono">{% include "iconos/gafas.svg" %}</span>
+      {% if q or tipo or estado or stock %}
+        <p class="vacio__titulo">No hay armazones con esos filtros</p>
+        <p class="vacio__detalle">Prueba con otro modelo, tipo, estado o stock.</p>
+      {% else %}
+        <p class="vacio__titulo">El catálogo está vacío</p>
+        <p class="vacio__detalle">Agrega el primer armazón con el botón "Nuevo armazón".</p>
+      {% endif %}
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/menu_lateral.js' %}?v={{ version }}"></script>
+{% endblock %}

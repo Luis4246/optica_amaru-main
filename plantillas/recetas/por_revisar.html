@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Recetas por revisar · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/panel_personal.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/administracion.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/atencion.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-panel{% endblock %}
+
+{% block encabezado %}
+  {% include "parciales/_cabecera_panel.html" with panel=panel activa="recetas" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# RECETAS POR REVISAR (HU06)                                              #}
+{#                                                                         #}
+{# Lo que necesita esta plantilla (PENDIENTE backend · Guido):             #}
+{#   pendientes y revisadas: recetas con rut, cliente, archivo, emitida,   #}
+{#     vence, subida, estado, meses (antigüedad), vencida (True si ya      #}
+{#     pasó un año), revisada_por y revisada_el.                           #}
+{# Marcar va por POST a recetas:marcar con estado = revisada | vencida.    #}
+{# La óptica NO aprueba ni rechaza la receta: solo revisa su fecha.        #}
+{# ======================================================================= #}
+<section class="admin atencion" aria-labelledby="titulo-recetas">
+
+  <div class="admin__cabecera">
+    <a href="{% if panel == 'gerencia' %}{% url 'usuarios:inicio_gerencia' %}{% else %}{% url 'usuarios:inicio_trabajador' %}{% endif %}" class="admin__volver">
+      {% include "iconos/flecha_izquierda.svg" %} Panel
+    </a>
+    <h1 id="titulo-recetas" class="admin__titulo">Recetas por revisar</h1>
+    <p class="admin__intro">La receta ya es un documento válido: solo revisa que la fecha de emisión no tenga más de un año.</p>
+  </div>
+
+  {# ===================================================================== #}
+  {# Pendientes                                                             #}
+  {# ===================================================================== #}
+  {% if pendientes %}
+    <p class="admin__conteo">{{ pendientes|length }} receta{{ pendientes|length|pluralize }} por revisar</p>
+    <ul class="lista-recetas">
+      {% for receta in pendientes %}
+        <li class="fila-receta{% if receta.vencida %} fila-receta--vencida{% endif %}">
+          <div class="fila-receta__datos">
+            <p class="fila-receta__cliente">{{ receta.cliente }} <span>· {{ receta.rut }}</span></p>
+            <p class="fila-receta__archivo">{% include "iconos/documento.svg" %} {% if receta.url %}<a href="{{ receta.url }}" target="_blank" rel="noopener">{{ receta.archivo }}</a>{% else %}{{ receta.archivo }}{% endif %} · subida {{ receta.subida }}</p>
+          </div>
+
+          {# La fecha es lo que se revisa: va grande #}
+          <div class="fila-receta__fecha">
+            <span class="fila-receta__etiqueta">Emitida</span>
+            <strong>{{ receta.emitida }}</strong>
+            {% if receta.vencida %}
+              <span class="fila-receta__aviso fila-receta__aviso--error">{% include "iconos/alerta.svg" %} Venció el {{ receta.vence }}</span>
+            {% else %}
+              <span class="fila-receta__aviso">Hace {{ receta.meses }} mes{{ receta.meses|pluralize:"es" }} · vence {{ receta.vence }}</span>
+            {% endif %}
+          </div>
+
+          <form method="post" action="{% url 'recetas:marcar' receta.pk %}" class="fila-receta__acciones">
+            {% csrf_token %}
+            {% if receta.vencida %}
+              <button type="submit" name="estado" value="vencida" class="boton-pequeno boton-pequeno--peligro">Marcar vencida</button>
+            {% else %}
+              <button type="submit" name="estado" value="revisada" class="boton-pequeno boton-pequeno--exito">{% include "iconos/check.svg" %} Marcar revisada</button>
+            {% endif %}
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="vacio">
+      <span class="vacio__icono">{% include "iconos/receta.svg" %}</span>
+      <p class="vacio__titulo">No hay recetas por revisar</p>
+      <p class="vacio__detalle">Cuando un cliente suba una receta aparecerá aquí.</p>
+    </div>
+  {% endif %}
+
+  {# ===================================================================== #}
+  {# Ya revisadas (para consultar quién y cuándo)                          #}
+  {# ===================================================================== #}
+  {% if revisadas %}
+    <details class="revisadas">
+      <summary>Ya revisadas ({{ revisadas|length }})</summary>
+      <ul class="lista-recetas">
+        {% for receta in revisadas %}
+          <li class="fila-receta fila-receta--cerrada">
+            <div class="fila-receta__datos">
+              <p class="fila-receta__cliente">{{ receta.cliente }} <span>· {{ receta.rut }}</span></p>
+              <p class="fila-receta__archivo">Emitida {{ receta.emitida }}{% if receta.revisada_por %} · la revisó {{ receta.revisada_por }} el {{ receta.revisada_el }}{% endif %}</p>
+            </div>
+            <span class="estado-receta estado-receta--{{ receta.estado }}">{% if receta.estado == "revisada" %}Revisada{% else %}Vencida{% endif %}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    </details>
+  {% endif %}
+
+  <p class="aviso-privacidad">
+    {% include "iconos/candado.svg" %}
+    <span>Las recetas son datos de salud (Ley N° 21.719): úsalas solo para atender el pedido.</span>
+  </p>
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/menu_lateral.js' %}?v={{ version }}"></script>
+{% endblock %}

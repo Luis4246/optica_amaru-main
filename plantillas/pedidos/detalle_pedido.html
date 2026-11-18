@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Pedido {{ pedido.numero }} · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/cuenta.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/pedido.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-pedido{% endblock %}
+
+{% block encabezado %}
+  {% with titulo="Pedido "|add:pedido.numero %}
+    {% include "parciales/_cabecera_cuenta.html" with titulo=titulo volver_url=volver_url activa="pedidos" %}
+  {% endwith %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# ESTADO DEL PEDIDO (HU13) Y PEDIDO RECHAZADO (HU11, HU14)                #}
+{#                                                                         #}
+{# Lo que necesita esta plantilla (PENDIENTE backend · Jorge):             #}
+{#   pedido: numero, estado, estado_texto, descripcion, plazo,             #}
+{#     beneficiario, con_convenio, empresa, lineas, total_clp,             #}
+{#     descuento_texto, cubre_clp, paga_clp, cuotas, valor_cuota_clp,      #}
+{#     mes_inicio y metodo_firma.                                          #}
+{#   etapas: lista con texto, estado (hecha, actual, pendiente) y fecha    #}
+{#     (apps/pedidos/views.py, linea_de_tiempo).                           #}
+{#   volver_url: dirección de "Mis pedidos".                               #}
+{#   invitado (HU39): pedido visto sin cuenta. url_inicio y url_pago      #}
+{#     llevan a las páginas del invitado y no se muestra "Descargar".     #}
+{#                                                                         #}
+{# Si la empresa no autorizó (estado "rechazado"), el cliente decide:     #}
+{# pagar el 100 % o                                                        #}
+{# cancelar (POST a pedidos:decidir con decision = pagar_total | cancelar).#}
+{# ======================================================================= #}
+<section class="detalle-pedido" aria-labelledby="titulo-estado">
+
+  {# ===================================================================== #}
+  {# Tarjeta del estado actual                                              #}
+  {# ===================================================================== #}
+  <div class="estado-actual estado-actual--{{ pedido.estado }}">
+    <span class="estado-pedido estado-pedido--{{ pedido.estado }}">{{ pedido.estado_texto }}</span>
+
+    {% if pedido.estado == "rechazado" %}
+      <h2 id="titulo-estado" class="estado-actual__titulo">{{ pedido.empresa }} no autorizó este pedido</h2>
+      <p class="estado-actual__texto">Puedes seguir pagando el valor completo o cancelar el pedido.</p>
+    {% elif pedido.estado == "cancelado" %}
+      <h2 id="titulo-estado" class="estado-actual__titulo">Cancelaste este pedido</h2>
+      <p class="estado-actual__texto">Si cambias de opinión, puedes solicitar tus lentes otra vez.</p>
+    {% elif pedido.estado == "por_autorizar" %}
+      <h2 id="titulo-estado" class="estado-actual__titulo">Esperando la autorización de {{ pedido.empresa }}</h2>
+      <p class="estado-actual__texto">Cuando tu empresa responda, empezamos a fabricar tus lentes (listos en {{ pedido.plazo }}).</p>
+    {% elif pedido.estado == "listo" %}
+      <h2 id="titulo-estado" class="estado-actual__titulo">¡Tus lentes están listos!</h2>
+      <p class="estado-actual__texto">Ya puedes retirarlos en la óptica con tu cédula de identidad.</p>
+    {% elif pedido.estado == "retirado" %}
+      {% if pedido.retiro.quien == "tercero" %}
+        <h2 id="titulo-estado" class="estado-actual__titulo">{{ pedido.retiro.nombre }} retiró tus lentes</h2>
+        <p class="estado-actual__texto">El {{ pedido.retiro.fecha }}. Si tienes algún problema con ellos, puedes pedir la garantía.</p>
+      {% else %}
+        <h2 id="titulo-estado" class="estado-actual__titulo">Retiraste tus lentes</h2>
+        <p class="estado-actual__texto">Si tienes algún problema con ellos, puedes pedir la garantía.</p>
+      {% endif %}
+      {% if not invitado %}
+        <a href="{% url 'pedidos:nueva_garantia' %}?pedido={{ pedido.numero }}" class="boton boton--secundario estado-actual__boton">{% include "iconos/escudo.svg" %} Pedir garantía</a>
+      {% endif %}
+    {% elif pedido.estado == "recibido" and pedido.respuesta_empresa == "autorizado" %}
+      <h2 id="titulo-estado" class="estado-actual__titulo">¡{{ pedido.empresa }} autorizó tu pedido!</h2>
+      <p class="estado-actual__texto">Ahora lo enviamos a fabricar. Estará listo en {{ pedido.plazo }}.</p>
+    {% elif pedido.grupal %}
+      <h2 id="titulo-estado" class="estado-actual__titulo">Listo en {{ pedido.plazo }}</h2>
+      <p class="estado-actual__texto">Estamos preparando los {{ pedido.trabajadores|length }} lentes. Te enviaremos la factura y te avisaremos por correo cuando puedan retirarlos.</p>
+    {% else %}
+      <h2 id="titulo-estado" class="estado-actual__titulo">Listo en {{ pedido.plazo }}</h2>
+      <p class="estado-actual__texto">Te avisaremos por correo cuando puedas retirarlos.</p>
+    {% endif %}
+  </div>
+
+  {# ===================================================================== #}
+  {# No autorizado por la empresa: decidir cómo seguir (HU11)              #}
+  {# ===================================================================== #}
+  {% if pedido.estado == "rechazado" %}
+    <div class="montos">
+      <ul class="montos__lineas">
+        <li class="montos__linea"><span>{{ pedido.descripcion }}</span><span>{{ pedido.total_clp }}</span></li>
+      </ul>
+      <p class="montos__paga"><span>Pagas sin convenio</span><strong>{{ pedido.total_clp }}</strong></p>
+    </div>
+
+    <form method="post" action="{% url 'pedidos:decidir' pedido.numero %}" class="decidir">
+      {% csrf_token %}
+      <button type="submit" name="decision" value="pagar_total" class="boton boton--principal">Pagar el 100 % y continuar</button>
+      <button type="submit" name="decision" value="cancelar" class="boton boton--secundario">Cancelar pedido</button>
+    </form>
+  {% endif %}
+
+  {# ===================================================================== #}
+  {# Por pagar: 50 % de adelanto y 50 % al retirar (sin convenio)           #}
+  {# ===================================================================== #}
+  {% if pedido.pago %}
+    {% include "pedidos/_por_pagar.html" %}
+  {% endif %}
+
+  {# ===================================================================== #}
+  {# Línea de tiempo con las etapas del pedido                              #}
+  {# ===================================================================== #}
+  {% if pedido.estado != "cancelado" %}
+    <ol class="linea-tiempo" aria-label="Etapas del pedido">
+      {% for etapa in etapas %}
+        <li class="linea-tiempo__etapa linea-tiempo__etapa--{{ etapa.estado }}"
+            {% if etapa.estado == "actual" %}aria-current="step"{% endif %}>
+          <span class="linea-tiempo__punto" aria-hidden="true">
+            {% if etapa.estado == "hecha" %}{% include "iconos/check.svg" %}{% elif etapa.estado == "no_autorizada" %}{% include "iconos/cerrar.svg" %}{% endif %}
+          </span>
+          <span class="linea-tiempo__texto">
+            <span class="linea-tiempo__nombre">{{ etapa.texto }}</span>
+            <span class="linea-tiempo__fecha">
+              {% if etapa.fecha %}{{ etapa.fecha }}{% elif etapa.estado == "hecha" %}Completada{% elif etapa.estado == "actual" %}En curso{% else %}Pendiente{% endif %}
+            </span>
+          </span>
+        </li>
+      {% endfor %}
+    </ol>
+  {% endif %}
+
+  {# ===================================================================== #}
+  {# Resumen del pedido con forma de comprobante (ticket)                  #}
+  {# Se puede descargar o imprimir (pedidos:imprimir). No es la boleta ni  #}
+  {# la factura: esas las emite la óptica al pagar.                         #}
+  {# ===================================================================== #}
+  <details class="resumen-pedido">
+    <summary class="resumen-pedido__titulo">
+      <span class="resumen-pedido__icono">{% include "iconos/documento.svg" %}</span>
+      <span class="resumen-pedido__textos">
+        <span>Detalle del pedido</span>
+        <span class="resumen-pedido__sub">N° {{ pedido.numero }} · {{ pedido.fecha }}</span>
+      </span>
+      <span class="resumen-pedido__total">{{ pedido.total_clp }}</span>
+    </summary>
+
+    <div class="ticket">
+      <dl class="ticket__datos">
+        <div><dt>Para</dt><dd>{{ pedido.beneficiario }}</dd></div>
+        <div><dt>Firma</dt><dd>{{ pedido.metodo_firma }}</dd></div>
+        {% if pedido.grupal and pedido.factura %}
+          <div><dt>Factura</dt><dd>{{ pedido.factura.razon_social }} · RUT {{ pedido.factura.rut }}</dd></div>
+        {% endif %}
+      </dl>
+
+      <ul class="ticket__lineas">
+        {% for texto, monto in pedido.lineas %}
+          <li><span>{{ texto }}</span><span>{{ monto }}</span></li>
+        {% endfor %}
+      </ul>
+
+      <p class="ticket__total"><span>Total</span><strong>{{ pedido.total_clp }}</strong></p>
+      {% if pedido.grupal and pedido.factura %}
+        <p class="ticket__nota">Neto {{ pedido.factura.neto_clp }} + IVA {{ pedido.factura.iva_clp }}</p>
+      {% endif %}
+
+      {# Con convenio: lo que cubre la empresa y las cuotas #}
+      {% if pedido.con_convenio %}
+        <ul class="ticket__lineas ticket__lineas--pago">
+          <li class="ticket__cubre"><span>Cubre {{ pedido.empresa }} ({{ pedido.descuento_texto }})</span><span>− {{ pedido.cubre_clp }}</span></li>
+          <li><strong>Tú pagas</strong><strong>{{ pedido.paga_clp }}</strong></li>
+          {% if pedido.cuotas %}
+            <li><span>Descuento por planilla</span><span>{{ pedido.cuotas }} × {{ pedido.valor_cuota_clp }}</span></li>
+            <li><span>Primer descuento</span><span>{{ pedido.mes_inicio }}</span></li>
+          {% endif %}
+        </ul>
+      {% endif %}
+
+      {# Sin convenio: seña del 50 % y saldo al retirar #}
+      {% if pedido.pago %}
+        <ul class="ticket__lineas ticket__lineas--pago">
+          <li>
+            <span>Seña 50 % ·
+              {% if pedido.pago.adelanto_pagado %}pagada
+              {% elif pedido.pago.comprobante %}comprobante enviado
+              {% elif pedido.pago.metodo == "presencial" %}en la óptica
+              {% else %}pendiente{% endif %}
+            </span>
+            <span>{{ pedido.pago.adelanto_clp }}</span>
+          </li>
+          <li>
+            <span>Saldo 50 % · {% if pedido.pago.saldo_pagado %}pagado{% else %}al retirar{% endif %}</span>
+            <span>{{ pedido.pago.saldo_clp }}</span>
+          </li>
+        </ul>
+      {% endif %}
+
+      {% if not invitado %}
+        <a href="{% url 'pedidos:imprimir' pedido.numero %}" class="boton boton--secundario ticket__descargar">
+          {% include "iconos/subir.svg" %} Descargar o imprimir
+        </a>
+      {% endif %}
+      <p class="ticket__nota">No reemplaza la boleta o factura: la óptica te la entrega al pagar.</p>
+    </div>
+  </details>
+
+  {# Terminar: volver al inicio (por ejemplo, después de subir el comprobante) #}
+  <div class="detalle-pedido__botones">
+    {% url 'usuarios:inicio_cliente' as url_inicio_cliente %}
+    <a href="{{ url_inicio|default:url_inicio_cliente }}" class="boton boton--principal">Listo, volver al inicio</a>
+    <a href="{% url 'contacto:contacto' %}" class="boton boton--secundario">¿Dudas? Contáctanos</a>
+  </div>
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/archivo_elegido.js' %}?v={{ version }}"></script>
+{% endblock %}

@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Orden {{ orden.numero }} · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/documento.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-documento{% endblock %}
+
+{# Barra con volver e imprimir (no sale en el papel) #}
+{% block encabezado %}
+  {% url 'pedidos:personal_detalle' pedido.numero as url_volver %}
+  {% include "parciales/_barra_documento.html" with volver_url=url_volver volver_texto="Volver al pedido" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# ORDEN DE TRABAJO PARA IMPRIMIR (HU12)                                   #}
+{# Hoja para el laboratorio y para el archivo de la óptica. "Imprimir"     #}
+{# abre el diálogo del navegador, donde también se puede guardar en PDF.   #}
+{#                                                                         #}
+{# Lo que necesita (PENDIENTE backend · Jorge): pedido, orden y receta.    #}
+{# receta.graduacion: {od, oi: {esfera, cilindro, eje, adicion}, dp} como  #}
+{# texto, o None si el personal no la ha copiado (la tabla sale en blanco  #}
+{# para llenarla a mano). Se guarda por POST a recetas:graduacion.         #}
+{# PENDIENTE (frontend): formulario para copiar la graduación; mientras    #}
+{# tanto se escribe en /administracion/ > Recetas.                         #}
+{# ======================================================================= #}
+<article class="hoja" aria-labelledby="titulo-orden">
+
+  {# ----- Encabezado de la hoja ----- #}
+  <header class="hoja__cabecera">
+    <img src="{% static 'imagenes/logo_optica_amaru_horizontal.png' %}" alt="Óptica Amaru" class="hoja__logo" width="140" height="61">
+    <div class="hoja__titulos">
+      <h1 id="titulo-orden" class="hoja__titulo">Orden de trabajo</h1>
+      <p class="hoja__numero">{{ orden.numero }} · Pedido {{ pedido.numero }}</p>
+    </div>
+  </header>
+
+  {# ----- Datos principales ----- #}
+  <dl class="hoja__datos">
+    <div><dt>Laboratorio</dt><dd>{{ orden.laboratorio }}</dd></div>
+    <div><dt>Responsable</dt><dd>{{ orden.responsable }}</dd></div>
+    <div><dt>Fecha de la orden</dt><dd>{{ orden.creada }}</dd></div>
+    <div><dt>Plazo de entrega</dt><dd>{{ pedido.plazo }}</dd></div>
+    <div><dt>Cliente</dt><dd>{{ pedido.cliente.nombre }} · {{ pedido.cliente.rut }}</dd></div>
+    <div><dt>Usa los lentes</dt><dd>{{ pedido.beneficiario }}</dd></div>
+  </dl>
+
+  {# ----- Qué hay que fabricar (sin precios: es para el laboratorio) ----- #}
+  <h2 class="hoja__subtitulo">Trabajo</h2>
+  <ul class="hoja__lista">
+    {% for texto, monto in pedido.lineas %}
+      <li>{{ texto }}</li>
+    {% endfor %}
+  </ul>
+
+  {# ----- Graduación (de la receta) ----- #}
+  <h2 class="hoja__subtitulo">Graduación</h2>
+  <table class="hoja__tabla">
+    <thead>
+      <tr><th scope="col">Ojo</th><th scope="col">Esfera</th><th scope="col">Cilindro</th><th scope="col">Eje</th><th scope="col">Adición</th></tr>
+    </thead>
+    <tbody>
+      {% with g=receta.graduacion %}
+      <tr><th scope="row">Derecho</th><td>{{ g.od.esfera }}</td><td>{{ g.od.cilindro }}</td><td>{{ g.od.eje }}</td><td>{{ g.od.adicion }}</td></tr>
+      <tr><th scope="row">Izquierdo</th><td>{{ g.oi.esfera }}</td><td>{{ g.oi.cilindro }}</td><td>{{ g.oi.eje }}</td><td>{{ g.oi.adicion }}</td></tr>
+      {% endwith %}
+    </tbody>
+  </table>
+  <p class="hoja__nota">
+    Según la receta {% if receta %}{{ receta.archivo }} (emitida {{ receta.emitida }}){% else %}adjunta{% endif %}.
+    Distancia pupilar: {{ receta.graduacion.dp|default:"________" }} mm
+  </p>
+
+  {% if orden.observaciones %}
+    <h2 class="hoja__subtitulo">Observaciones</h2>
+    <p class="hoja__texto">{{ orden.observaciones }}</p>
+  {% endif %}
+
+  {# ----- Seguimiento: quién gestionó cada etapa ----- #}
+  <h2 class="hoja__subtitulo">Seguimiento</h2>
+  <table class="hoja__tabla hoja__tabla--texto">
+    <thead><tr><th scope="col">Fecha</th><th scope="col">Qué se hizo</th><th scope="col">Responsable</th></tr></thead>
+    <tbody>
+      {% for paso in orden.historial %}
+        <tr><td>{{ paso.fecha }}</td><td>{{ paso.texto }}</td><td>{{ paso.responsable }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {# ----- Firmas ----- #}
+  <div class="hoja__firmas">
+    <div class="hoja__firma">Entrega · Óptica Amaru</div>
+    <div class="hoja__firma">Recibe · Laboratorio</div>
+  </div>
+</article>
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/imprimir.js' %}?v={{ version }}"></script>
+{% endblock %}

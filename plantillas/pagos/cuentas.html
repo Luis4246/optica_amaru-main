@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Cuentas para transferencias · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/panel_personal.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/administracion.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-panel{% endblock %}
+
+{% block encabezado %}
+  {% include "parciales/_cabecera_panel.html" with panel="gerencia" activa="pagos" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# Cuentas para transferencias de la seña del 50 % · solo gerencia         #}
+{#                                                                         #}
+{# cuentas: todas (activas primero). Cada una: pk, titular, rut, banco,    #}
+{#   tipo_cuenta, numero_cuenta, correo y activa.                          #}
+{# El cliente ve una tarjeta por cada cuenta activa.                       #}
+{# ======================================================================= #}
+<section class="admin" aria-labelledby="titulo-cuentas">
+
+  <div class="admin__cabecera">
+    <a href="{% url 'usuarios:inicio_gerencia' %}" class="admin__volver">
+      {% include "iconos/flecha_izquierda.svg" %} Panel de gerencia
+    </a>
+    <h1 id="titulo-cuentas" class="admin__titulo">Cuentas para transferencias</h1>
+    <p class="admin__intro">Los clientes ven las cuentas activas al pagar la seña del 50 %. Si hay un problema con un banco, desactiva esa cuenta.</p>
+    <a href="{% url 'pagos:nueva' %}" class="boton boton--principal cuentas__nueva">{% include "iconos/mas.svg" %} Agregar cuenta</a>
+  </div>
+
+  <ul class="cuentas-banco">
+    {% for cuenta in cuentas %}
+      <li class="cuenta-banco{% if not cuenta.activa %} cuenta-banco--inactiva{% endif %}">
+        {# Parte de arriba: banco y estado, como una tarjeta bancaria #}
+        <div class="cuenta-banco__cabecera">
+          <span class="cuenta-banco__banco">{{ cuenta.banco }}</span>
+          {% if cuenta.activa %}
+            <span class="insignia insignia--activa">Activa</span>
+          {% else %}
+            <span class="insignia insignia--inactiva">Desactivada</span>
+          {% endif %}
+        </div>
+        <p class="cuenta-banco__numero">{{ cuenta.get_tipo_cuenta_display }} N° {{ cuenta.numero_cuenta }}</p>
+        <p class="cuenta-banco__titular">{{ cuenta.titular }} · {{ cuenta.rut }}</p>
+        <p class="cuenta-banco__correo">{% include "iconos/sobre.svg" %} {{ cuenta.correo }}</p>
+
+        <div class="cuenta-banco__acciones">
+          <a href="{% url 'pagos:editar' cuenta.pk %}" class="boton-pequeno">Editar</a>
+          <form method="post" action="{% url 'pagos:estado' cuenta.pk %}">
+            {% csrf_token %}
+            {% if cuenta.activa %}
+              <button type="submit" class="boton-pequeno boton-pequeno--peligro">Desactivar</button>
+            {% else %}
+              <button type="submit" class="boton-pequeno boton-pequeno--exito">Activar</button>
+            {% endif %}
+          </form>
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/menu_lateral.js' %}?v={{ version }}"></script>
+{% endblock %}

@@ -1,0 +1,23 @@
+{# ========================================================================= #}
+{# Mensajes enviados desde las vistas con django.contrib.messages           #}
+{# Cada uno tiene una × para cerrarlo. Los de éxito e información se van    #}
+{# solos a los 8 segundos (la barrita de abajo muestra el tiempo); los de   #}
+{# error y advertencia se quedan hasta que la persona los cierre.           #}
+{# Lo maneja estaticos/js/mensajes.js                                       #}
+{# ========================================================================= #}
+{% if messages %}
+  <ul class="mensajes">
+    {% for mensaje in messages %}
+      <li class="mensaje mensaje--{{ mensaje.tags }}" data-mensaje
+          {% if mensaje.level_tag == "success" or mensaje.level_tag == "info" %}data-se-cierra-solo{% endif %}>
+        <span class="mensaje__texto">{{ mensaje }}</span>
+        <button type="button" class="mensaje__cerrar" data-cerrar-mensaje aria-label="Cerrar mensaje">
+          {% include "iconos/cerrar.svg" %}
+        </button>
+        {% if mensaje.level_tag == "success" or mensaje.level_tag == "info" %}
+          <span class="mensaje__tiempo" aria-hidden="true"></span>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+{% endif %}

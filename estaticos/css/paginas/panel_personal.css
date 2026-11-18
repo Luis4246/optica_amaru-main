@@ -1,0 +1,416 @@
+/* =============================================================================
+   PÁGINA: PANELES DEL PERSONAL
+   (plantillas/usuarios/inicio_gerencia.html e inicio_trabajador.html)
+   Saludo, tarjeta negra del rol y tarjetas de accesos.
+   El menú lateral y las tarjetas base están en css/componentes.css.
+   ============================================================================= */
+
+/* ---------- Fondo ---------- */
+.pagina-panel {
+  min-height: 100vh;
+  background: linear-gradient(180deg, var(--color-pantalla) 0%, var(--color-superficie) 100%);
+  padding-bottom: var(--espacio-grande);
+}
+
+/* ---------- Contenido ---------- */
+.panel-inicio {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* Saludo */
+.panel-inicio__hola {
+  margin: 0;
+  color: var(--color-texto-suave);
+}
+
+.panel-inicio__nombre {
+  margin: 0;
+  font-size: 1.75rem;
+  line-height: 1.1;
+}
+
+.panel-inicio__subtitulo {
+  margin: 0.25rem 0 -0.5rem;
+  font-size: 1.1rem;
+}
+
+/* ---------- Tarjeta del rol ---------- */
+/* Negra como la tarjeta del acceso del personal: así se distingue de la
+   app de clientes, que usa el coral.                                    */
+.tarjeta-rol {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+  padding: var(--espacio-medio);
+  border-radius: var(--radio-borde);
+  background: #1A1A1A;
+  color: #FFFFFF;
+  box-shadow: var(--sombra-suave);
+}
+
+.tarjeta-rol__etiqueta {
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: var(--color-acento);
+  color: #1A1A1A;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.tarjeta-rol__titulo {
+  margin: 0;
+  font-family: var(--fuente-titulos);
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.tarjeta-rol__detalle {
+  margin: 0;
+  font-size: 0.88rem;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* En modo nocturno el fondo ya es oscuro: se marca con un borde salmón */
+html.modo-nocturno .tarjeta-rol {
+  border: 1px solid var(--color-acento);
+}
+
+/* ---------- Tarjetas que aún no están disponibles ---------- */
+.tarjeta--proximamente {
+  cursor: default;
+  opacity: 0.6;
+}
+
+/* Sin el efecto de "levantarse" porque no se puede tocar */
+.tarjeta--proximamente:hover {
+  border-color: var(--color-borde);
+  box-shadow: 0 2px 8px rgba(26, 26, 26, 0.04);
+  transform: none;
+}
+
+.etiqueta-proximamente {
+  align-self: flex-start;
+  margin-top: auto;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  color: var(--color-texto-suave);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+/* =============================================================================
+   PANEL DE GERENCIA: cabecera con fecha, tarjeta con accesos rápidos,
+   resumen en números y módulos.
+   ============================================================================= */
+
+/* Saludo a la izquierda y la fecha de hoy a la derecha */
+.panel-inicio__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.panel-inicio__fecha {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid var(--color-naranja-suave-hover);
+  border-radius: 999px;
+  background: var(--color-naranja-suave);
+  color: var(--color-naranja-oscuro);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+/* "domingo" -> "Domingo" (Django la escribe en minúscula) */
+.panel-inicio__fecha span {
+  display: inline-block;
+}
+
+.panel-inicio__fecha span::first-letter {
+  text-transform: uppercase;
+}
+
+.panel-inicio__fecha .icono {
+  width: 18px;
+  height: 18px;
+}
+
+/* ---------- Tarjeta negra con círculos de color y accesos rápidos ---------- */
+.tarjeta-rol {
+  position: relative;
+  overflow: hidden;
+  gap: var(--espacio-medio);
+  padding: 1.25rem var(--espacio-medio);
+  background: linear-gradient(135deg, #1A1A1A 0%, #2B201B 100%);
+}
+
+/* Círculos decorativos coral y salmón a la derecha */
+.tarjeta-rol::before,
+.tarjeta-rol::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.tarjeta-rol::before {
+  top: -60px;
+  right: -40px;
+  width: 180px;
+  height: 180px;
+  border: 22px solid var(--color-coral);
+  opacity: 0.55;
+}
+
+.tarjeta-rol::after {
+  right: 90px;
+  bottom: -50px;
+  width: 90px;
+  height: 90px;
+  background: var(--color-acento);
+  opacity: 0.25;
+}
+
+.tarjeta-rol__texto {
+  position: relative;                 /* queda sobre los círculos */
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+  max-width: 34rem;
+}
+
+.tarjeta-rol__acciones {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Botón de acceso rápido sobre la tarjeta negra */
+.accion-rapida {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.5rem 0.9rem;
+  border: 1.5px solid var(--color-coral);
+  border-radius: 999px;
+  background: var(--color-coral);
+  color: #FFFFFF;
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.accion-rapida:hover {
+  background: var(--color-coral-hover);
+  transform: translateY(-1px);
+}
+
+.accion-rapida .icono {
+  width: 18px;
+  height: 18px;
+}
+
+/* Variante con borde: menos llamativa */
+.accion-rapida--borde {
+  border-color: rgba(255, 255, 255, 0.6);
+  background: transparent;
+}
+
+.accion-rapida--borde:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* ---------- Resumen en números (cuando el backend lo envíe) ---------- */
+.resumen {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+}
+
+.resumen__dato {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.85rem;
+  border: 1px solid var(--color-borde);
+  border-top: 4px solid var(--color-naranja-logo);
+  border-radius: var(--radio-campo);
+  background: var(--color-pantalla);
+}
+
+.resumen__dato--aviso {
+  border-top-color: var(--color-aviso);
+  background: var(--color-aviso-fondo);
+}
+
+.resumen__numero {
+  font-family: var(--fuente-titulos);
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.resumen__texto {
+  font-size: 0.78rem;
+  color: var(--color-texto-suave);
+}
+
+/* ---------- Módulos (tarjetas grandes de cada sección) ---------- */
+.modulos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.modulo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: var(--espacio-medio);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-borde);
+  background: linear-gradient(180deg, var(--color-pantalla) 40%, var(--color-acento-suave) 100%);
+  color: var(--color-texto);
+  text-decoration: none;
+  box-shadow: 0 2px 8px rgba(26, 26, 26, 0.04);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+a.modulo:hover {
+  border-color: var(--color-naranja-logo);
+  box-shadow: var(--sombra-suave);
+  transform: translateY(-3px);
+}
+
+/* Ícono blanco sobre coral */
+.modulo__icono {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-bottom: 0.25rem;
+  border-radius: 12px;
+  background: var(--color-coral);
+  color: #FFFFFF;
+}
+
+.modulo__titulo {
+  font-family: var(--fuente-titulos);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.modulo__detalle {
+  font-size: 0.82rem;
+  color: var(--color-texto-suave);
+}
+
+/* "Entrar →" abajo: la flecha avanza al pasar el mouse */
+.modulo__entrar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: auto;
+  padding-top: 0.5rem;
+  color: var(--color-naranja-oscuro);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.modulo__entrar .icono {
+  width: 18px;
+  height: 18px;
+  transition: transform 0.15s ease;
+}
+
+a.modulo:hover .modulo__entrar .icono {
+  transform: translateX(4px);
+}
+
+/* Cuántos pendientes hay (ej.: "3 por atender"), arriba a la derecha */
+.modulo {
+  position: relative;
+}
+
+.modulo__contador {
+  position: absolute;
+  top: var(--espacio-medio);
+  right: var(--espacio-medio);
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: #1A1A1A;
+  color: #FFFFFF;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+/* Próximamente: apagado y sin efecto al pasar el mouse */
+.modulo--proximamente {
+  background: var(--color-superficie);
+  opacity: 0.7;
+}
+
+.modulo--proximamente .modulo__icono {
+  background: var(--color-borde);
+  color: var(--color-texto-suave);
+}
+
+.modulo--proximamente .etiqueta-proximamente {
+  margin-top: auto;
+}
+
+/* ---------- Computador de la óptica ---------- */
+/* En pantallas anchas el panel se ensancha y las tarjetas van en 4 columnas */
+@media (min-width: 900px) {
+  .pagina-panel .contenido-principal {
+    max-width: 880px;
+  }
+
+  /* La cabecera fija (componentes.css) se alinea con el panel ancho */
+  .pagina-panel .cabecera-panel {
+    padding-inline: max(var(--espacio-medio), calc(50% - 440px + var(--espacio-medio)));
+  }
+
+  .pagina-panel .menu-tarjetas {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  /* 3 por fila: con 5 módulos quedan 3 arriba y 2 abajo */
+  .modulos {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  /* Panel del trabajador: 4 módulos en una sola fila */
+  .modulos--cuatro {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  /* Tarjeta negra: texto a la izquierda y accesos a la derecha */
+  .tarjeta-rol {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.5rem;
+  }
+
+  .tarjeta-rol__acciones {
+    flex-direction: column;
+    align-items: stretch;
+    margin-right: 5rem;               /* deja ver el círculo coral */
+  }
+}

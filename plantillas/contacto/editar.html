@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Datos de contacto · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/panel_personal.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/administracion.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-panel{% endblock %}
+
+{% block encabezado %}
+  {% include "parciales/_cabecera_panel.html" with panel="gerencia" activa="contacto" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# Editar los datos de contacto (HU33) · solo gerencia                     #}
+{#                                                                         #}
+{# form: DatosContactoForm (apps/contacto/forms.py).                       #}
+{# datos: el registro único de DatosContacto (para la fecha de cambio).    #}
+{# Lo que se guarda aquí es lo que ven los clientes en Contáctanos.        #}
+{# ======================================================================= #}
+<section class="admin admin--formulario" aria-labelledby="titulo-datos-contacto">
+
+  <div class="admin__cabecera">
+    <a href="{% url 'usuarios:inicio_gerencia' %}" class="admin__volver">
+      {% include "iconos/flecha_izquierda.svg" %} Panel de gerencia
+    </a>
+    <h1 id="titulo-datos-contacto" class="admin__titulo">Datos de contacto</h1>
+    <p class="admin__intro">Lo que guardes aquí es lo que ven los clientes en la página Contáctanos.</p>
+
+    {# Así lo ven los clientes: los tres canales con su color #}
+    <ul class="vista-canales" aria-label="Así lo ven los clientes">
+      <li class="vista-canales__item vista-canales__item--whatsapp">{% include "iconos/mensaje.svg" %} {{ datos.whatsapp }}</li>
+      <li class="vista-canales__item vista-canales__item--instagram">{% include "iconos/camara.svg" %} {{ datos.instagram }}</li>
+      <li class="vista-canales__item vista-canales__item--facebook">{% include "iconos/comunidad.svg" %} {{ datos.facebook }}</li>
+    </ul>
+
+    {# Abre Contáctanos en otra pestaña para revisar cómo quedó #}
+    <div class="datos-contacto__barra">
+      <a href="{% url 'contacto:contacto' %}" class="boton boton--neutro" target="_blank" rel="noopener">
+        {% include "iconos/ojo.svg" %} Ver Contáctanos
+      </a>
+      <span class="datos-contacto__fecha">
+        {% include "iconos/reloj.svg" %} Último cambio: {{ datos.actualizado_en|date:"j \d\e F, H:i" }}
+      </span>
+    </div>
+  </div>
+
+  {# ===================================================================== #}
+  {# Formulario en 3 tarjetas, cada una con el color de lo que edita:      #}
+  {# verde WhatsApp, degradado Instagram y coral de la óptica.             #}
+  {# ===================================================================== #}
+  <form method="post" class="formulario datos-contacto" novalidate>
+    {% csrf_token %}
+
+    {# Aviso arriba del formulario (parciales/_alerta_formulario.html) #}
+    {% include "parciales/_alerta_formulario.html" with formulario=form %}
+
+    {# ----- 1. WhatsApp y teléfonos ----- #}
+    <section class="grupo-contacto grupo-contacto--whatsapp" aria-labelledby="grupo-telefonos">
+      <div class="grupo-contacto__cabecera">
+        <span class="grupo-contacto__icono">{% include "iconos/mensaje.svg" %}</span>
+        <div>
+          <h2 id="grupo-telefonos" class="grupo-contacto__titulo">WhatsApp y teléfonos</h2>
+          <p class="grupo-contacto__texto">Para que los clientes te escriban o te llamen.</p>
+        </div>
+        <span class="grupo-contacto__paso" aria-hidden="true">1</span>
+      </div>
+
+      <div class="grupo-contacto__cuerpo">
+        {% include "parciales/_campo_formulario.html" with campo=form.whatsapp %}
+
+        <div class="formulario__dos-columnas">
+          {% include "parciales/_campo_formulario.html" with campo=form.telefono %}
+          {% include "parciales/_campo_formulario.html" with campo=form.telefono_2 %}
+        </div>
+
+        <p class="formulario__ayuda">Puedes escribir el número con o sin espacios: se guarda como <strong>+56 9 9876 1823</strong>.</p>
+      </div>
+    </section>
+
+    {# ----- 2. Redes sociales ----- #}
+    <section class="grupo-contacto grupo-contacto--redes" aria-labelledby="grupo-redes">
+      <div class="grupo-contacto__cabecera">
+        <span class="grupo-contacto__icono">{% include "iconos/camara.svg" %}</span>
+        <div>
+          <h2 id="grupo-redes" class="grupo-contacto__titulo">Redes sociales</h2>
+          <p class="grupo-contacto__texto">Instagram, Facebook y Linktree.</p>
+        </div>
+        <span class="grupo-contacto__paso" aria-hidden="true">2</span>
+      </div>
+
+      <div class="grupo-contacto__cuerpo">
+        {% include "parciales/_campo_formulario.html" with campo=form.instagram_usuario %}
+        <p class="formulario__ayuda">Solo el usuario, sin @. También puedes pegar el enlace del perfil.</p>
+
+        <div class="formulario__dos-columnas">
+          {% include "parciales/_campo_formulario.html" with campo=form.facebook_nombre %}
+          {% include "parciales/_campo_formulario.html" with campo=form.facebook_enlace %}
+        </div>
+
+        {% include "parciales/_campo_formulario.html" with campo=form.linktree_enlace %}
+        <p class="formulario__ayuda">Para copiar un enlace: abre la red en el navegador y copia la dirección de arriba.</p>
+      </div>
+    </section>
+
+    {# ----- 3. Dirección y horario ----- #}
+    <section class="grupo-contacto grupo-contacto--local" aria-labelledby="grupo-local">
+      <div class="grupo-contacto__cabecera">
+        <span class="grupo-contacto__icono">{% include "iconos/ubicacion.svg" %}</span>
+        <div>
+          <h2 id="grupo-local" class="grupo-contacto__titulo">Dirección y horario</h2>
+          <p class="grupo-contacto__texto">Dónde está la óptica y cuándo atiende.</p>
+        </div>
+        <span class="grupo-contacto__paso" aria-hidden="true">3</span>
+      </div>
+
+      <div class="grupo-contacto__cuerpo">
+        {% include "parciales/_campo_formulario.html" with campo=form.direccion %}
+        <p class="formulario__ayuda">Con calle y número el mapa marca el local exacto.</p>
+
+        <div class="formulario__tres-columnas">
+          {% include "parciales/_campo_formulario.html" with campo=form.horario_semana %}
+          {% include "parciales/_campo_formulario.html" with campo=form.horario_sabado %}
+          {% include "parciales/_campo_formulario.html" with campo=form.horario_domingo %}
+        </div>
+        <p class="formulario__ayuda">Si un día no atienden, escribe <strong>Cerrado</strong>.</p>
+      </div>
+    </section>
+
+    <div class="tarjeta-formulario__botones">
+      <a href="{% url 'usuarios:inicio_gerencia' %}" class="boton boton--secundario">Cancelar</a>
+      <button type="submit" class="boton boton--principal">Guardar cambios</button>
+    </div>
+  </form>
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/menu_lateral.js' %}?v={{ version }}"></script>
+{% endblock %}

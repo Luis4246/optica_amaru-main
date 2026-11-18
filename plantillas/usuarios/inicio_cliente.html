@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+{% load static recetas panel_temporal %}
+
+{% block titulo %}Inicio · Óptica Amaru{% endblock %}
+
+{# Bootstrap: solo para el carrusel de sugerencias #}
+{% block estilos_bootstrap %}
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/inicio_cliente.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-cliente{% endblock %}
+
+{# ========================================================================= #}
+{# Encabezado: botón ☰, logo, campana y Aa+ (parciales/_cabecera_cliente) #}
+{# ========================================================================= #}
+{% block encabezado %}
+{% include "parciales/_cabecera_cliente.html" with activa="inicio" %}
+{% endblock %}
+
+{% block contenido %}
+<section class="inicio-cliente" aria-labelledby="saludo-cliente">
+
+  {# ===================================================================== #}
+  {# Saludo                                                                 #}
+  {# ===================================================================== #}
+  <div class="inicio-cliente__saludo">
+    <p class="inicio-cliente__hola">Hola,</p>
+    <h1 id="saludo-cliente" class="inicio-cliente__nombre">{{ user.first_name|default:"cliente" }}</h1>
+  </div>
+
+  {# ===================================================================== #}
+  {# Receta vencida (HU06): la del cliente o la de una carga familiar.      #}
+  {# Por ahora el aviso es dentro de la app; el correo llega con HU19 y el  #}
+  {# enlace a agendar con HU07 (Ciclo 3).                                   #}
+  {# Es UN solo aviso (aunque sean varias personas) y se puede cerrar con   #}
+  {# la ×: vuelve a aparecer a los 7 días o si vence la receta de otra      #}
+  {# persona (aviso_receta.js). En "Mi receta" y al solicitar lentes el     #}
+  {# aviso se sigue viendo siempre, porque ahí sí importa.                  #}
+  {# ===================================================================== #}
+  {% recetas_vencidas user as vencidas %}
+  {% if vencidas %}
+    {# data-clave: quiénes tienen la receta vencida (si cambia, el aviso vuelve) #}
+    <div class="aviso-receta" role="status" data-aviso-receta
+         data-clave="{% for persona in vencidas %}{{ persona|default:'titular' }}|{% endfor %}">
+      <span class="aviso-receta__icono">{% include "iconos/alerta.svg" %}</span>
+      <div class="aviso-receta__texto">
+        <p class="aviso-receta__titulo">
+          {% if vencidas|length == 1 %}
+            {% if vencidas.0 %}La receta de {{ vencidas.0 }} venció{% else %}Tu receta venció{% endif %}
+          {% else %}
+            Recetas vencidas:
+            {% for persona in vencidas %}{% if persona %}la de {{ persona }}{% else %}la tuya{% endif %}{% if not forloop.last %}{% if forloop.revcounter == 2 %} y {% else %}, {% endif %}{% endif %}{% endfor %}
+          {% endif %}
+        </p>
+        <p class="aviso-receta__detalle">{% if vencidas|length == 1 %}Tiene{% else %}Tienen{% endif %} más de un año. Antes de pedir lentes se necesita un examen visual nuevo: <a class="aviso-receta__enlace" href="{% url 'pedidos:nueva_cita' %}">agenda tu cita</a>.</p>
+      </div>
+      <button type="button" class="aviso-receta__cerrar" data-cerrar-aviso aria-label="Cerrar aviso">
+        {% include "iconos/cerrar.svg" %}
+      </button>
+    </div>
+  {% endif %}
+
+  {# ===================================================================== #}
+  {# Tarjeta de perfil: ilustración según el tipo de cliente               #}
+  {# tipo_cliente: "convenio", "empresa" o "particular" (lo envía la vista) #}
+  {# ===================================================================== #}
+  {# Cada tipo de cliente tiene su foto de fondo (estaticos/imagenes/fotos) #}
+  <div class="tarjeta-perfil tarjeta-perfil--foto tarjeta-perfil--{{ tipo_cliente }}">
+    <div class="tarjeta-perfil__texto">
+      {% if tipo_cliente == "convenio" %}
+        <span class="tarjeta-perfil__etiqueta">Convenio empresa</span>
+        <p class="tarjeta-perfil__titulo">Tus lentes de seguridad con convenio</p>
+        <p class="tarjeta-perfil__detalle">Pídelos con el beneficio de tu empresa.</p>
+      {% elif tipo_cliente == "empresa" %}
+        <span class="tarjeta-perfil__etiqueta">Empresa</span>
+        <p class="tarjeta-perfil__titulo">Lentes de seguridad y ópticos</p>
+        <p class="tarjeta-perfil__detalle">Para ti y tu equipo de trabajo.</p>
+      {% else %}
+        <span class="tarjeta-perfil__etiqueta">Particular</span>
+        <p class="tarjeta-perfil__titulo">Lentes a tu medida</p>
+        <p class="tarjeta-perfil__detalle">Elige tu armazón y recíbelos en casa.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  {# ===================================================================== #}
+  {# Acción principal: Solicitar lentes (HU09 · Ciclo 2)                    #}
+  {# ===================================================================== #}
+  <a href="{% url 'pedidos:solicitar' %}" class="tarjeta tarjeta--destacada">
+    <span class="tarjeta__icono">{% include "iconos/mas.svg" %}</span>
+    <span class="tarjeta__texto">
+      <span class="tarjeta__titulo">Solicitar lentes</span>
+      <span class="tarjeta__detalle">Nuevo pedido con tu receta o sin graduación</span>
+    </span>
+    <span class="tarjeta__flecha">{% include "iconos/flecha_derecha.svg" %}</span>
+  </a>
+
+  {# ===================================================================== #}
+  {# Pedido en curso (HU13): el más reciente que aún no se retira          #}
+  {# TEMPORAL: lo trae la etiqueta pedidos_en_curso (panel_temporal.py).   #}
+  {# PENDIENTE (backend · Jorge): enviarlo desde la vista con el ORM.      #}
+  {# ===================================================================== #}
+  {% pedidos_en_curso user as en_curso %}
+  {% with pedido=en_curso.ultimo %}
+    {% if pedido %}
+      <a href="{% url 'pedidos:detalle' pedido.numero %}" class="pedido-actual">
+        <div class="pedido-actual__fila">
+          <span class="pedido-actual__numero">Pedido N° {{ pedido.numero }}</span>
+          <span class="estado-pedido estado-pedido--{{ pedido.estado }}">{{ pedido.estado_texto }}</span>
+        </div>
+        <p class="pedido-actual__titulo">{{ pedido.descripcion }}</p>
+        <p class="pedido-actual__fecha">
+          {% if pedido.estado == "listo" %}<strong>¡Listos para retirar en la óptica!</strong>
+          {% elif pedido.estado == "por_autorizar" %}Esperando la autorización de {{ pedido.empresa }}
+          {% elif pedido.estado == "rechazado" %}<strong>Tu empresa no lo autorizó: elige cómo seguir</strong>
+          {% elif pedido.pago and pedido.pago.estado == "falta_adelanto" %}Paga la seña antes del <strong>{{ pedido.pago.limite }}</strong>
+          {% else %}Listo en {{ pedido.plazo }} desde que se aprueba{% endif %}
+        </p>
+        {% if en_curso.otros %}
+          <p class="pedido-actual__mas">y {{ en_curso.otros }} pedido{{ en_curso.otros|pluralize }} más en curso · Ver todos</p>
+        {% endif %}
+      </a>
+    {% else %}
+      <div class="pedido-actual pedido-actual--vacio">
+        <span class="pedido-actual__icono">{% include "iconos/gafas.svg" %}</span>
+        <div>
+          <p class="pedido-actual__titulo">Aún no tienes pedidos en curso</p>
+          <p class="pedido-actual__detalle">Cuando pidas tus lentes, aquí verás en qué etapa van.</p>
+        </div>
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  {# ===================================================================== #}
+  {# Sugeridos para ti (HU36): carrusel de Bootstrap                        #}
+  {# sugerencias: armazones activos con stock según el tipo de cliente      #}
+  {# (la vista los elige). Cambia solo cada 5 s y se puede deslizar.       #}
+  {# ===================================================================== #}
+  {% if sugerencias %}
+    <section class="sugeridos" aria-labelledby="titulo-sugeridos">
+      <div class="sugeridos__cabecera">
+        <div>
+          <h2 id="titulo-sugeridos" class="sugeridos__titulo">Sugeridos para ti</h2>
+          <p class="sugeridos__texto">
+            {% if tipo_cliente == "convenio" %}Lentes de seguridad certificados para tu trabajo.
+            {% elif tipo_cliente == "empresa" %}Lentes de seguridad para ti y tu equipo.
+            {% else %}Lentes ópticos para el día a día.{% endif %}
+          </p>
+        </div>
+        <a href="{% url 'catalogo:listado' %}?tipo={{ tipo_uso }}" class="sugeridos__ver">Ver todos</a>
+      </div>
+
+      <div id="carrusel-sugeridos" class="carousel slide carrusel" data-bs-ride="carousel" data-bs-interval="5000" data-bs-touch="true">
+        {# Puntos de abajo: uno por armazón #}
+        {% if sugerencias|length > 1 %}
+          <div class="carousel-indicators">
+            {% for armazon in sugerencias %}
+              <button type="button" data-bs-target="#carrusel-sugeridos" data-bs-slide-to="{{ forloop.counter0 }}"
+                      {% if forloop.first %}class="active" aria-current="true"{% endif %}
+                      aria-label="Ver {{ armazon.modelo }}"></button>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        <div class="carousel-inner">
+          {% for armazon in sugerencias %}
+            <div class="carousel-item{% if forloop.first %} active{% endif %}">
+              {# Banner: datos a la izquierda y foto a la derecha, sobre fondo coral #}
+              <a href="{% url 'catalogo:listado' %}?tipo={{ armazon.tipo_uso }}" class="sugerencia">
+                <div class="sugerencia__datos">
+                  <span class="sugerencia__tipo">{{ armazon.get_tipo_uso_display }}</span>
+                  <span class="sugerencia__modelo">{{ armazon.modelo }}</span>
+                  {% if armazon.certificacion %}
+                    <span class="sugerencia__certificacion">{% include "iconos/escudo.svg" %} {{ armazon.certificacion }}</span>
+                  {% endif %}
+                  <span class="sugerencia__precio">{{ armazon.precio_clp }}</span>
+                  <span class="sugerencia__boton">Ver modelo {% include "iconos/flecha_derecha.svg" %}</span>
+                </div>
+                <div class="sugerencia__foto">
+                  {% if armazon.foto %}
+                    <img src="{{ armazon.foto.url }}" alt="Armazón {{ armazon.modelo }}" loading="lazy">
+                  {% else %}
+                    <span class="sugerencia__sin-foto" aria-hidden="true">{% include "iconos/gafas.svg" %}</span>
+                  {% endif %}
+                </div>
+              </a>
+            </div>
+          {% endfor %}
+        </div>
+
+        {# Flechas para pasar de uno a otro (abajo a la derecha) #}
+        {% if sugerencias|length > 1 %}
+          <button class="carousel-control-prev" type="button" data-bs-target="#carrusel-sugeridos" data-bs-slide="prev">
+            <span class="carrusel__flecha" aria-hidden="true">{% include "iconos/flecha_izquierda.svg" %}</span>
+            <span class="visually-hidden">Anterior</span>
+          </button>
+          <button class="carousel-control-next" type="button" data-bs-target="#carrusel-sugeridos" data-bs-slide="next">
+            <span class="carrusel__flecha" aria-hidden="true">{% include "iconos/flecha_derecha.svg" %}</span>
+            <span class="visually-hidden">Siguiente</span>
+          </button>
+        {% endif %}
+      </div>
+    </section>
+  {% endif %}
+
+  {# ===================================================================== #}
+  {# Accesos principales (el resto de opciones está en el menú lateral)     #}
+  {# ===================================================================== #}
+  <nav class="menu-tarjetas" aria-label="Accesos principales">
+    <a href="{% url 'catalogo:listado' %}" class="tarjeta">             {# HU34 · Ciclo 1 #}
+      <span class="tarjeta__icono">{% include "iconos/gafas.svg" %}</span>
+      <span class="tarjeta__titulo">Catálogo</span>
+      <span class="tarjeta__detalle">Armazones y cristales</span>
+    </a>
+
+    {# Si hay una seña del 50 % pendiente, un contador lo recuerda hasta pagarla #}
+    {% senas_pendientes user as senas %}
+    <a href="{% url 'pedidos:mis_pedidos' %}" class="tarjeta tarjeta--con-contador">                  {# HU13 · Ciclo 2 #}
+      {% if senas %}<span class="tarjeta__contador" title="Seña pendiente">{{ senas }}</span>{% endif %}
+      <span class="tarjeta__icono">{% include "iconos/paquete.svg" %}</span>
+      <span class="tarjeta__titulo">Mis pedidos</span>
+      <span class="tarjeta__detalle">{% if senas %}Seña pendiente{% else %}Estado e historial{% endif %}</span>
+    </a>
+
+    {# Siempre lleva a "Mis citas" (desde ahí se agenda). Si tiene una cita, muestra el día y la hora #}
+    {% proxima_cita user as cita %}
+    <a href="{% url 'pedidos:mis_citas' %}" class="tarjeta">              {# HU07 · Ciclo 3 #}
+      <span class="tarjeta__icono">{% include "iconos/calendario.svg" %}</span>
+      <span class="tarjeta__titulo">Mis citas</span>
+      <span class="tarjeta__detalle">{% if cita %}{{ cita.dia_texto|capfirst }} · {{ cita.hora }}{% else %}Agenda tu examen visual{% endif %}</span>
+    </a>
+
+    <a href="{% url 'contacto:contacto' %}" class="tarjeta">            {# HU33 · Ciclo 1 #}
+      <span class="tarjeta__icono">{% include "iconos/mensaje.svg" %}</span>
+      <span class="tarjeta__titulo">Contáctanos</span>
+      <span class="tarjeta__detalle">WhatsApp y redes</span>
+    </a>
+  </nav>
+</section>
+{% endblock %}
+
+{# Sin pie de página: en el celular basta con el menú lateral #}
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/menu_lateral.js' %}?v={{ version }}"></script>
+  <script src="{% static 'js/aviso_receta.js' %}?v={{ version }}"></script>
+  {# JavaScript de Bootstrap: hace funcionar el carrusel #}
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+          integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+{% endblock %}

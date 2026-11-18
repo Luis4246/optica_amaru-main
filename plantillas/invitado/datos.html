@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Tus datos · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/cuenta.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/pedido.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/invitado.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-pedido{% endblock %}
+
+{% block encabezado %}
+  {% url 'catalogo:listado' as url_catalogo %}
+  {% include "parciales/_cabecera_cuenta.html" with titulo="Pedir sin cuenta" volver_url=url_catalogo %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# MODO INVITADO · PASO 1: tus datos, receta y Ley N° 21.719 (HU32)       #}
+{#                                                                         #}
+{# Lo que necesita esta plantilla (views_invitado.datos_pedido):           #}
+{#   form: nombres, apellidos, rut, correo, telefono y acepto_datos.       #}
+{#   armazon: el que eligió en el catálogo (modelo, tipo, precio_clp, foto)#}
+{#   receta_guardada: si vuelve del paso 2, la receta que ya subió         #}
+{#     (receta_nombre y receta_fecha) o None.                              #}
+{#   fecha_receta: la fecha que escribió (si hubo un error).               #}
+{#                                                                         #}
+{# Campos que envía (POST, con enctype): los del form, archivo_receta y   #}
+{# fecha_emision (RecetaForm, igual que el cliente con cuenta).            #}
+{# El invitado pide solo para sí mismo: no hay "para otra persona".        #}
+{# ======================================================================= #}
+<section class="pedido" aria-labelledby="titulo-paso">
+  {% include "parciales/_pasos_pedido.html" with paso=1 invitado=True %}
+
+  <p class="invitado__ya-cuenta">¿Ya tienes cuenta? <a href="{% url 'usuarios:ingresar' %}">Ingresa aquí</a></p>
+
+  <form method="post" enctype="multipart/form-data" class="pedido__formulario" novalidate>
+    {% csrf_token %}
+    {% include "parciales/_alerta_formulario.html" with formulario=form %}
+
+    {# ===================================================================== #}
+    {# Armazón elegido en el catálogo                                         #}
+    {# ===================================================================== #}
+    <article class="armazon-elegido">
+      <div class="armazon-elegido__foto">
+        {% if armazon.foto %}
+          <img src="{{ armazon.foto.url }}" alt="Armazón {{ armazon.modelo }}">
+        {% else %}
+          <span aria-hidden="true">{% include "iconos/gafas.svg" %}</span>
+        {% endif %}
+      </div>
+      <div class="armazon-elegido__datos">
+        <span class="armazon-elegido__tipo">{{ armazon.tipo }}</span>
+        <span class="armazon-elegido__modelo">{{ armazon.modelo }}</span>
+        <span class="armazon-elegido__precio">{{ armazon.precio_clp }}</span>
+      </div>
+      <a href="{% url 'catalogo:listado' %}" class="armazon-elegido__cambiar">Cambiar</a>
+    </article>
+
+    {# ===================================================================== #}
+    {# 1. Tus datos (mini registro)                                           #}
+    {# ===================================================================== #}
+    <fieldset class="grupo-pedido">
+      <legend id="titulo-paso" class="grupo-pedido__titulo">Tus datos</legend>
+      <p class="formulario__ayuda">Los usamos para avisarte cómo va tu pedido. Los lentes son para ti.</p>
+
+      <div class="campos-invitado">
+        <div class="formulario__campo{% if form.nombres.errors %} formulario__campo--error{% endif %}">
+          <label for="campo-nombres" class="formulario__etiqueta">Nombres</label>
+          <input id="campo-nombres" type="text" name="nombres" class="formulario__control"{% if form.nombres.errors %} aria-invalid="true"{% endif %}
+                 autocomplete="given-name" maxlength="60" value="{{ form.nombres.value|default_if_none:'' }}">
+          {% include "parciales/_error_campo.html" with campo=form.nombres %}
+        </div>
+        <div class="formulario__campo{% if form.apellidos.errors %} formulario__campo--error{% endif %}">
+          <label for="campo-apellidos" class="formulario__etiqueta">Apellidos</label>
+          <input id="campo-apellidos" type="text" name="apellidos" class="formulario__control"{% if form.apellidos.errors %} aria-invalid="true"{% endif %}
+                 autocomplete="family-name" maxlength="60" value="{{ form.apellidos.value|default_if_none:'' }}">
+          {% include "parciales/_error_campo.html" with campo=form.apellidos %}
+        </div>
+        <div class="formulario__campo{% if form.rut.errors %} formulario__campo--error{% endif %}">
+          <label for="campo-rut" class="formulario__etiqueta">RUT</label>
+          <input id="campo-rut" type="text" name="rut" class="formulario__control"{% if form.rut.errors %} aria-invalid="true"{% endif %}
+                 placeholder="15.234.678-9" maxlength="12" aria-describedby="ayuda-rut" value="{{ form.rut.value|default_if_none:'' }}">
+          <p id="ayuda-rut" class="formulario__ayuda">Con tu RUT y el N° del pedido revisas su estado.</p>
+          {% include "parciales/_error_campo.html" with campo=form.rut %}
+        </div>
+        <div class="formulario__campo{% if form.telefono.errors %} formulario__campo--error{% endif %}">
+          <label for="campo-telefono" class="formulario__etiqueta">Teléfono</label>
+          <input id="campo-telefono" type="tel" name="telefono" class="formulario__control"{% if form.telefono.errors %} aria-invalid="true"{% endif %}
+                 autocomplete="tel" placeholder="+56 9 1234 5678" maxlength="15" value="{{ form.telefono.value|default_if_none:'' }}">
+          {% include "parciales/_error_campo.html" with campo=form.telefono %}
+        </div>
+        <div class="formulario__campo campos-invitado__ancho{% if form.correo.errors %} formulario__campo--error{% endif %}">
+          <label for="campo-correo" class="formulario__etiqueta">Correo</label>
+          <input id="campo-correo" type="email" name="correo" class="formulario__control"{% if form.correo.errors %} aria-invalid="true"{% endif %}
+                 autocomplete="email" placeholder="nombre@correo.cl" aria-describedby="ayuda-correo" value="{{ form.correo.value|default_if_none:'' }}">
+          <p id="ayuda-correo" class="formulario__ayuda">Te enviamos el N° del pedido y el código para firmar.</p>
+          {% include "parciales/_error_campo.html" with campo=form.correo %}
+        </div>
+      </div>
+    </fieldset>
+
+    {# ===================================================================== #}
+    {# 2. Receta (HU05): foto o PDF y fecha de emisión                        #}
+    {# Si vuelve del paso 2, ya está subida: puede dejarla o cambiarla.      #}
+    {# ===================================================================== #}
+    <fieldset class="grupo-pedido">
+      <legend class="grupo-pedido__titulo">Tu receta</legend>
+
+      {% if receta_guardada %}
+        <p class="receta-invitado">
+          {% include "iconos/check.svg" %}
+          <span><strong>{{ receta_guardada.receta_nombre }}</strong> · emitida el {{ receta_guardada.receta_fecha }}</span>
+        </p>
+        <p class="formulario__ayuda">Si quieres cambiarla, elige otro archivo.</p>
+      {% endif %}
+
+      <input type="file" id="campo-archivo-receta" name="archivo_receta" class="subir-archivo__campo" accept="image/*,.pdf">
+      <label for="campo-archivo-receta" class="subir-archivo">
+        {% include "iconos/subir.svg" %}
+        <span class="subir-archivo__texto">
+          <strong>{% if receta_guardada %}Elegir otra receta{% else %}Elegir foto o PDF{% endif %}</strong>
+          <span>Que se vean la graduación, la firma y el timbre</span>
+        </span>
+      </label>
+      <div class="formulario__campo">
+        <label for="campo-fecha-emision" class="formulario__etiqueta">Fecha de emisión de la receta</label>
+        <input type="date" id="campo-fecha-emision" name="fecha_emision" class="formulario__control" value="{{ fecha_receta }}">
+        <p class="formulario__ayuda">La óptica revisa que no tenga más de un año.</p>
+      </div>
+
+      <div class="aviso-pedido">
+        {% include "iconos/calendario.svg" %}
+        <p>¿No tienes receta? Agenda tu examen visual escribiéndonos por <a href="{% url 'contacto:contacto' %}">WhatsApp</a>.</p>
+      </div>
+    </fieldset>
+
+    {# ===================================================================== #}
+    {# 3. Ley N° 21.719: cómo cuidamos tus datos (mismo texto que HU27)      #}
+    {# ===================================================================== #}
+    <fieldset class="grupo-pedido">
+      <legend class="grupo-pedido__titulo">Tus datos personales</legend>
+
+      <details class="ley-invitado"{% if form.acepto_datos.errors %} open{% endif %}>
+        <summary class="ley-invitado__resumen">
+          {% include "iconos/escudo.svg" %}
+          <span>Cómo cuidamos tus datos (Ley N° 21.719)</span>
+        </summary>
+        <ul class="ley-invitado__lista">
+          <li><strong>Para qué los usamos.</strong> Tus datos y tu receta solo sirven para gestionar tu pedido y su garantía.</li>
+          <li><strong>Tu receta es un dato de salud.</strong> Solo la ve el personal de la óptica que te atiende.</li>
+          <li><strong>Cuánto tiempo los guardamos.</strong> Al menos un año, como exige la normativa.</li>
+          <li><strong>Tus derechos.</strong> Puedes pedir acceso, corrección o eliminación de tus datos cuando la ley lo permita.</li>
+        </ul>
+        <a href="https://www.bcn.cl/leychile/navegar?idLey=21719" target="_blank" rel="noopener noreferrer" class="ley-invitado__enlace">
+          Lee la ley en bcn.cl {% include "iconos/enlace_externo.svg" %}<span class="solo-lector">(se abre en una pestaña nueva)</span>
+        </a>
+      </details>
+
+      <label class="casilla{% if form.acepto_datos.errors %} casilla--error{% endif %}">
+        <input type="checkbox" name="acepto_datos" class="casilla__control"{% if form.acepto_datos.value %} checked{% endif %}>
+        <span class="casilla__caja" aria-hidden="true"></span>
+        <span class="casilla__texto">Leí y tomo conocimiento de cómo se usan mis datos.</span>
+      </label>
+      {% include "parciales/_error_campo.html" with campo=form.acepto_datos %}
+    </fieldset>
+
+    {# Botón fijo abajo #}
+    <div class="barra-pedido">
+      <button type="submit" class="boton boton--principal">Continuar</button>
+    </div>
+  </form>
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/archivo_elegido.js' %}?v={{ version }}"></script>
+{% endblock %}

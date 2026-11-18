@@ -1,0 +1,46 @@
+{# ========================================================================= #}
+{# AVISO DE LA LEY N° 21.719 (RF27 · HU27): resumen en puntos y enlace a la  #}
+{# ley. Lo usan el registro (antes de llenar los datos) y la página "Tus     #}
+{# datos personales" (cuentas antiguas al primer ingreso).                   #}
+{# Estilos: css/paginas/datos_personales.css                                 #}
+{# Si cambia este texto, subir VERSION_AVISO_DATOS en settings.py: así se    #}
+{# les vuelve a pedir a todos.                                               #}
+{# ========================================================================= #}
+{# ----- Tarjeta con el resumen de la ley ----- #}
+<article class="datos__tarjeta">
+  <h2 class="datos__ley">
+    {% include "iconos/escudo.svg" %}
+    Ley N° 21.719 de protección de datos personales
+  </h2>
+  <p class="datos__vigencia">Desde el 1 de diciembre de 2026 rige la nueva ley de datos personales.</p>
+
+  <ul class="datos__lista">
+    <li class="datos__punto">
+      <span class="datos__icono">{% include "iconos/gafas.svg" %}</span>
+      <span><strong>Para qué los usamos.</strong> Tus datos y tu receta solo sirven para gestionar tus pedidos, garantías y citas.</span>
+    </li>
+    <li class="datos__punto">
+      <span class="datos__icono">{% include "iconos/receta.svg" %}</span>
+      <span><strong>Tu receta es un dato de salud.</strong> Solo la ve el personal de la óptica que te atiende.</span>
+    </li>
+    <li class="datos__punto">
+      <span class="datos__icono">{% include "iconos/reloj.svg" %}</span>
+      <span><strong>Cuánto tiempo los guardamos.</strong> Al menos un año, como exige la normativa.</span>  {# RNF9 #}
+    </li>
+    <li class="datos__punto">
+      <span class="datos__icono">{% include "iconos/usuario_check.svg" %}</span>
+      <span><strong>Tus derechos.</strong> Puedes pedir acceso, corrección o eliminación de tus datos cuando la ley lo permita.</span>
+    </li>
+  </ul>
+</article>
+
+{# ----- Enlace oficial a la ley (Biblioteca del Congreso Nacional) ----- #}
+<a href="https://www.bcn.cl/leychile/navegar?idLey=21719" class="datos__enlace"
+   target="_blank" rel="noopener noreferrer">
+  <span class="datos__enlace-texto">
+    <span class="datos__enlace-titulo">Para informarte mejor</span>
+    <span class="datos__enlace-detalle">Lee la Ley N° 21.719 en el sitio oficial de la Biblioteca del Congreso Nacional (bcn.cl)</span>
+  </span>
+  {% include "iconos/enlace_externo.svg" %}
+  <span class="solo-lector">(se abre en una pestaña nueva)</span>
+</a>

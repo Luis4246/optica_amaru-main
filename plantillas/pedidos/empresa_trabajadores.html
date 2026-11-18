@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Pedido de la empresa · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/cuenta.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/pedido.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/pedido_empresa.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-pedido pagina-pedido-empresa{% endblock %}
+
+{% block encabezado %}
+  {% url 'usuarios:inicio_cliente' as url_inicio %}
+  {% include "parciales/_cabecera_cuenta.html" with titulo="Pedido de la empresa" volver_url=url_inicio %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# PEDIDO DE EMPRESA SIN CONVENIO · PASO 1: lista de trabajadores          #}
+{# (entrevista con la clienta, 12-11-2026)                                 #}
+{#                                                                         #}
+{# Lo que necesita esta plantilla (views_empresa.pedido_empresa):          #}
+{#   filas: trabajadores ya escritos (con sus errores si los hubo).        #}
+{#   armazones: [{pk, modelo, tipo, precio_clp, colores, tallas}].         #}
+{#   cristales: tipos de cristal (para quien necesita graduación).        #}
+{#   factura: datos de la empresa del registro (rut, razon_social, giro,  #}
+{#     direccion, cargo) o None si la cuenta no los tiene.               #}
+{#     errores_factura: lo que falta.                                      #}
+{#   maximo: cuántos trabajadores se pueden agregar.                      #}
+{#                                                                         #}
+{# Campos que envía (POST, con enctype) por cada trabajador N:             #}
+{#   tN-nombre, tN-rut, tN-armazon, tN-color, tN-talla, tN-graduacion,     #}
+{#   tN-cristal, tN-archivo_receta, tN-fecha_emision (y tN-receta_id).     #}
+{#   Y los de la factura: empresa_rut, empresa_razon_social, empresa_giro, #}
+{#   empresa_direccion y empresa_cargo.                                    #}
+{# Agregar y quitar filas lo hace js/pedido_empresa.js.                     #}
+{# ======================================================================= #}
+<section class="pedido" aria-labelledby="titulo-paso">
+  {% include "pedidos/_pasos_empresa.html" with paso=1 %}
+
+  <form method="post" enctype="multipart/form-data" class="pedido__formulario" novalidate data-pedido-empresa data-maximo="{{ maximo }}">
+    {% csrf_token %}
+
+    {# ===================================================================== #}
+    {# Datos de la empresa para la factura                                   #}
+    {# Vienen del registro (DatosEmpresa): se ve solo la razón social y se    #}
+    {# pueden cambiar (<details>). Si la cuenta es antigua y no los tiene,    #}
+    {# se abren para llenarlos una vez. Al continuar se guardan en el modelo.#}
+    {# ===================================================================== #}
+    <details class="factura-empresa"{% if not factura.razon_social or errores_factura %} open{% endif %}>
+      <summary class="factura-empresa__resumen">
+        <span class="factura-empresa__icono">{% include "iconos/documento.svg" %}</span>
+        <span class="factura-empresa__texto">
+          <span class="factura-empresa__etiqueta">Se factura a</span>
+          {% if factura.razon_social %}
+            <strong>{{ factura.razon_social }}</strong>
+            <span>RUT {{ factura.rut }} · Cambiar datos</span>
+          {% else %}
+            <strong>Datos de tu empresa</strong>
+            <span>Los pedimos una sola vez</span>
+          {% endif %}
+        </span>
+      </summary>
+
+      <div class="factura-empresa__campos">
+        {% if errores_factura %}
+          <ul class="trabajador__errores">
+            {% for error in errores_factura %}<li>{{ error }}</li>{% endfor %}
+          </ul>
+        {% endif %}
+        <div class="formulario__campo">
+          <label for="campo-empresa-rut" class="formulario__etiqueta">RUT de la empresa</label>
+          <input type="text" id="campo-empresa-rut" name="empresa_rut" class="formulario__control"
+                 placeholder="76.123.456-7" maxlength="12" value="{{ factura.rut|default:'' }}">
+        </div>
+        <div class="formulario__campo">
+          <label for="campo-empresa-razon_social" class="formulario__etiqueta">Razón social</label>
+          <input type="text" id="campo-empresa-razon_social" name="empresa_razon_social" class="formulario__control"
+                 placeholder="Ej.: Constructora Andes SpA" maxlength="150" value="{{ factura.razon_social|default:'' }}">
+        </div>
+        <div class="formulario__campo">
+          <label for="campo-empresa-giro" class="formulario__etiqueta">Giro</label>
+          <input type="text" id="campo-empresa-giro" name="empresa_giro" class="formulario__control"
+                 placeholder="Ej.: Construcción de obras civiles" maxlength="150" value="{{ factura.giro|default:'' }}">
+        </div>
+        <div class="formulario__campo">
+          <label for="campo-empresa-direccion" class="formulario__etiqueta">Dirección de la empresa</label>
+          <input type="text" id="campo-empresa-direccion" name="empresa_direccion" class="formulario__control"
+                 placeholder="Ej.: Av. Balmaceda 3240, Calama" maxlength="150" value="{{ factura.direccion|default:'' }}">
+        </div>
+        <div class="formulario__campo">
+          <label for="campo-empresa-cargo" class="formulario__etiqueta">Tu cargo en la empresa</label>
+          <input type="text" id="campo-empresa-cargo" name="empresa_cargo" class="formulario__control"
+                 placeholder="Ej.: Prevencionista de riesgos" maxlength="80" value="{{ factura.cargo|default:'' }}">
+        </div>
+      </div>
+    </details>
+
+    <div class="grupo-pedido">
+      <h2 id="titulo-paso" class="grupo-pedido__titulo">¿Para quiénes son los lentes?</h2>
+      <p class="formulario__ayuda">Agrega a cada trabajador con el lente que usará. Si alguien necesita graduación, márcalo y sube su receta.</p>
+    </div>
+
+    {# Lista de trabajadores #}
+    <div class="lista-trabajadores" data-lista-trabajadores>
+      {% for fila in filas %}
+        {% include "pedidos/_fila_trabajador.html" with fila=fila i=fila.indice %}
+      {% endfor %}
+    </div>
+
+    <button type="button" class="boton boton--secundario agregar-trabajador" data-agregar-trabajador>
+      {% include "iconos/mas.svg" %} Agregar trabajador
+    </button>
+
+    <p class="pedido__privacidad">
+      {% include "iconos/candado.svg" %}
+      <span>Las recetas son datos de salud: solo las ve el personal de la óptica que atiende el pedido.</span>
+    </p>
+
+    <div class="barra-pedido barra-pedido--monto">
+      <p class="barra-pedido__monto">
+        Lentes
+        <strong data-cantidad-trabajadores>{{ filas|length }}</strong>
+      </p>
+      <button type="submit" class="boton boton--principal">Ver resumen</button>
+    </div>
+  </form>
+
+  {# Fila vacía para agregar trabajadores (la copia js/pedido_empresa.js) #}
+  <template id="plantilla-trabajador">
+    {% include "pedidos/_fila_trabajador.html" with fila=None i="__N__" %}
+  </template>
+
+  {# Colores y tallas de cada armazón, para llenar sus listas #}
+  {{ armazones|json_script:"datos-armazones" }}
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/pedido_empresa.js' %}?v={{ version }}"></script>
+{% endblock %}

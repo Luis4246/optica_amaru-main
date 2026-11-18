@@ -1,0 +1,26 @@
+{# ========================================================================= #}
+{# CAMPO DE UN FORMULARIO DE DJANGO: etiqueta, control, ayuda y errores     #}
+{# Uso:  {% include "parciales/_campo_formulario.html" with campo=form.email %} #}
+{# Las contraseñas llevan el botón con ojo (js/principal.js).              #}
+{# ========================================================================= #}
+<div class="formulario__campo{% if campo.errors %} formulario__campo--error{% endif %}">
+  <label for="{{ campo.id_for_label }}" class="formulario__etiqueta">{{ campo.label|capfirst }}</label>
+
+  {% if campo.field.widget.input_type == "password" %}
+    <div class="campo-con-boton">
+      {{ campo }}
+      <button type="button" class="campo-con-boton__boton" aria-label="Mostrar contraseña">
+        {% include "iconos/ojo.svg" %}
+      </button>
+    </div>
+  {% else %}
+    {{ campo }}
+  {% endif %}
+
+  {# La ayuda de la contraseña viene de Django con HTML (lista de reglas) #}
+  {% if campo.help_text %}
+    <div class="formulario__ayuda">{{ campo.help_text|safe }}</div>
+  {% endif %}
+
+  {% include "parciales/_error_campo.html" with campo=campo %}
+</div>

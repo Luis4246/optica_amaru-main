@@ -1,0 +1,173 @@
+/* =============================================================================
+   PÁGINAS DE CUENTA: verificar correo y recuperar contraseña
+   (plantillas/usuarios/verificar_correo.html, recuperar_contrasena.html y
+   nueva_contrasena.html). Tarjeta centrada con ícono, título y formulario.
+   ============================================================================= */
+
+/* ---------- Fondo ---------- */
+.pagina-cuenta {
+  min-height: 100vh;
+  background: linear-gradient(180deg, var(--color-pantalla) 0%, var(--color-superficie) 100%);
+}
+
+.pagina-cuenta .contenido-principal {
+  max-width: 440px;
+  padding-top: 0.5rem;
+}
+
+/* ---------- Indicador de pasos (recuperar contraseña) ---------- */
+.cuenta__pasos {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 var(--espacio-medio);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-texto-suave);
+}
+
+.cuenta__paso {
+  width: 2rem;
+  height: 0.35rem;
+  border-radius: 999px;
+  background: var(--color-borde);
+}
+
+.cuenta__paso--hecho {
+  background: var(--color-naranja-suave-hover);
+}
+
+.cuenta__paso--activo {
+  background: var(--color-coral);
+}
+
+.cuenta__paso:last-of-type {
+  margin-right: 0.35rem;
+}
+
+/* ---------- Tarjeta ---------- */
+.cuenta__tarjeta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--espacio-grande) var(--espacio-medio);
+  border-radius: 20px;
+  background: var(--color-pantalla);
+  box-shadow: var(--sombra-suave);
+  text-align: center;
+}
+
+/* Ícono grande en un círculo */
+.cuenta__icono {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  margin-bottom: var(--espacio-medio);
+  border-radius: 50%;
+  background: var(--color-naranja-suave);
+  color: var(--color-coral);
+}
+
+.cuenta__icono .icono {
+  width: 30px;
+  height: 30px;
+}
+
+.cuenta__titulo {
+  margin: 0 0 0.4rem;
+  font-size: 1.35rem;
+}
+
+.cuenta__texto {
+  margin: 0 0 var(--espacio-grande);
+  color: var(--color-texto-suave);
+  line-height: 1.5;
+}
+
+.cuenta__correo {
+  color: var(--color-texto);
+  word-break: break-all;
+}
+
+/* El formulario ocupa todo el ancho y vuelve a alinear a la izquierda */
+.cuenta__formulario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-medio);
+  width: 100%;
+  text-align: left;
+}
+
+/* El título del código va centrado en estas páginas */
+.cuenta__formulario .codigo__titulo {
+  width: 100%;
+  text-align: center;
+}
+
+/* ---------- Nueva contraseña: aparece al completar el código ---------- */
+.cuenta__nueva-contrasena {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-medio);
+  padding-top: var(--espacio-medio);
+  border-top: 1px solid var(--color-borde);
+  animation: aparecer 0.3s ease;
+}
+
+.cuenta__nueva-contrasena[hidden] {
+  display: none;
+}
+
+@keyframes aparecer {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ---------- Reenviar código ---------- */
+.cuenta__reenviar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+  color: var(--color-texto-suave);
+  text-align: center;
+}
+
+.cuenta__reenviar .boton--enlace {
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.cuenta__reenviar .boton--enlace:disabled {
+  color: var(--color-texto-suave);
+  text-decoration: none;
+  opacity: 1;
+}
+
+/* ---------- Enlace bajo la tarjeta ---------- */
+.cuenta__pie {
+  margin: var(--espacio-grande) 0 var(--espacio-medio);
+  font-size: 0.9rem;
+  text-align: center;
+  color: var(--color-texto-suave);
+}
+
+.cuenta__pie a {
+  color: var(--color-naranja-oscuro);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.cuenta__pie a:hover {
+  text-decoration: underline;
+}
+
+/* ---------- Pantallas grandes ---------- */
+@media (min-width: 768px) {
+  .cuenta__tarjeta {
+    padding: 2rem;
+  }
+}

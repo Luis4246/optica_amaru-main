@@ -1,0 +1,29 @@
+# ===== Entorno virtual de Python =====
+venv/
+.venv/
+entorno/
+
+# ===== Configuración privada =====
+.env
+.env.*
+*.pem
+*.key
+
+# ===== Archivos generados por Python =====
+__pycache__/
+*.py[cod]
+
+# ===== Bases de datos de prueba =====
+*.sqlite3
+
+# ===== Archivos subidos por los usuarios y estáticos de producción =====
+multimedia/
+estaticos_produccion/
+
+# ===== Editores y sistema operativo =====
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+/privado/

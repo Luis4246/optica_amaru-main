@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Pedido enviado · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/cuenta.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/pedido.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-pedido{% endblock %}
+
+{% block encabezado %}
+  {# El invitado (sin cuenta) vuelve a su propio inicio: la vista envía url_inicio #}
+  {% url 'usuarios:inicio_cliente' as url_inicio_cliente %}
+  {% include "parciales/_cabecera_cuenta.html" with titulo="Pedido enviado" volver_url=url_inicio|default:url_inicio_cliente %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# PEDIDO ENVIADO (HU24 y HU13)                                            #}
+{# Se muestra después de firmar el presupuesto.                            #}
+{#                                                                         #}
+{# Lo que necesita esta plantilla (PENDIENTE backend · Jorge):             #}
+{#   pedido: numero, con_convenio, empresa y plazo (tiempo de entrega).    #}
+{#   url_estado: dirección del detalle del pedido (HU13, módulo 2).        #}
+{#   invitado (HU32): pedido sin cuenta. Se destaca el N° de seguimiento  #}
+{#     y se invita a crear la cuenta. url_inicio y url_pago llevan a sus  #}
+{#     propias páginas (views_invitado.py).                                #}
+{# Con convenio el pedido queda "por autorizar"; sin convenio, "recibido". #}
+{# ======================================================================= #}
+<section class="enviado" aria-labelledby="titulo-enviado">
+  <div class="enviado__tarjeta">
+    <span class="enviado__icono">{% include "iconos/check.svg" %}</span>
+    <h2 id="titulo-enviado" class="enviado__titulo">¡Listo, recibimos tu pedido!</h2>
+    {% if pedido.numero %}<p class="enviado__numero">N° {{ pedido.numero }}</p>{% endif %}
+
+    {% if pedido.con_convenio %}
+      <span class="estado-pedido estado-pedido--por_autorizar">Por autorizar</span>
+      <p class="enviado__texto">Enviaremos tu presupuesto firmado a {{ pedido.empresa }}. Cuando lo autorice, empezamos a fabricar tus lentes.</p>
+    {% elif pedido.grupal %}
+      {# Empresa sin convenio: pedido grupal con factura #}
+      <span class="estado-pedido estado-pedido--recibido">Recibido</span>
+      <p class="enviado__texto">Pedido de {{ pedido.trabajadores|length }} lentes para {{ pedido.empresa }}. Te enviaremos la factura por correo.</p>
+    {% else %}
+      <span class="estado-pedido estado-pedido--recibido">Recibido</span>
+      <p class="enviado__texto">Ya estamos preparando tu pedido.</p>
+    {% endif %}
+
+    <p class="enviado__plazo">{% include "iconos/reloj.svg" %} Listo en {{ pedido.plazo }} desde que se aprueba</p>
+  </div>
+
+  {# Invitado: sin cuenta, el N° y su RUT son la forma de seguir el pedido #}
+  {% if invitado %}
+    <div class="aviso-pedido aviso-pedido--seguimiento">
+      {% include "iconos/info.svg" %}
+      <p><strong>Guarda tu N° de pedido: {{ pedido.numero }}.</strong> Con él y tu RUT revisas el estado en "Entrar como invitado". También te lo enviamos a tu correo.</p>
+    </div>
+  {% endif %}
+
+  {# Sin convenio: cuánto transferir ahora y a dónde #}
+  {% if pedido.pago %}
+    {% include "pedidos/_por_pagar.html" %}
+  {% endif %}
+
+  {# Próximos pasos #}
+  <ol class="proximos-pasos">
+    {% if pedido.con_convenio %}
+      <li>Tu empresa revisa el pedido y responde a la óptica.</li>
+      <li>Si lo autoriza, fabricamos tus lentes.</li>
+    {% elif pedido.grupal %}
+      <li>Pagas la seña del 50 % (5 días hábiles) y te enviamos la factura.</li>
+      <li>Fabricamos los lentes de tus trabajadores.</li>
+    {% else %}
+      <li>Pagas la seña del 50 % en la óptica o por transferencia (5 días hábiles).</li>
+      <li>Fabricamos tus lentes.</li>
+    {% endif %}
+    <li>Te avisamos por correo cuando estén listos para retirar{% if pedido.pago %} y pagas el otro 50 %{% endif %}.</li>
+  </ol>
+
+
+  <div class="enviado__botones">
+    {% url 'usuarios:inicio_cliente' as url_inicio_cliente %}
+    <a href="{{ url_estado|default:'#' }}" class="boton boton--principal">Ver estado del pedido</a>
+    {% if invitado %}
+      {# Crear la cuenta para guardar la receta y ver todos sus pedidos #}
+      <a href="{% url 'usuarios:registro' %}" class="boton boton--naranja">Crear mi cuenta</a>
+    {% endif %}
+    <a href="{{ url_inicio|default:url_inicio_cliente }}" class="boton boton--secundario">Volver al inicio</a>
+  </div>
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/archivo_elegido.js' %}?v={{ version }}"></script>
+{% endblock %}

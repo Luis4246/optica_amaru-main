@@ -1,0 +1,10 @@
+{# Etiqueta del estado de una receta (Mi receta y recetas de las cargas).   #}
+{# Si ya pasó un año dice "Vencida" aunque la óptica aún no la revise.     #}
+{# Recibe: receta (como_dict)                                               #}
+{% if receta.vencida or receta.estado == "vencida" %}
+  <span class="estado-receta estado-receta--vencida">Vencida</span>
+{% elif receta.estado == "revisada" %}
+  <span class="estado-receta estado-receta--revisada">Revisada</span>
+{% else %}
+  <span class="estado-receta estado-receta--por_revisar">Por revisar</span>
+{% endif %}

@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Elige tu lente · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/cuenta.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/pedido.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-pedido{% endblock %}
+
+{% block encabezado %}
+  {# paso_anterior: dirección del paso 1 (la envía la vista) #}
+  {% include "parciales/_cabecera_cuenta.html" with titulo="Elige tu lente" volver_url=paso_anterior %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# SOLICITAR LENTES · PASO 2: armazón, cristal y tratamientos (HU09)       #}
+{#                                                                         #}
+{# Lo que necesita esta plantilla (PENDIENTE backend · Jorge):             #}
+{#   armazon: el que eligió en el catálogo (modelo, tipo, certificacion,   #}
+{#            precio_clp, foto, colores y tallas con stock) o None.       #}
+{#   seleccion: lo que ya eligió (color, talla, cristal, tratamientos).    #}
+{#   cristales: lista con valor, nombre, detalle, precio_clp y plazo       #}
+{#              (plazo de entrega según el tipo de cristal, RF13).        #}
+{#   tratamientos: lista con valor, nombre, detalle y precio_clp.          #}
+{#                                                                         #}
+{# Campos que envía (POST): color, talla, cristal y tratamientos (varios). #}
+{# La graduación y la distancia pupilar NO se piden: vienen de la receta.  #}
+{# ======================================================================= #}
+<section class="pedido" aria-labelledby="titulo-paso">
+  {% include "parciales/_pasos_pedido.html" with paso=2 %}
+
+  <form method="post" class="pedido__formulario" novalidate>
+    {% csrf_token %}
+
+    {% if form %}{% include "parciales/_alerta_formulario.html" with formulario=form %}{% endif %}
+
+    {# ===================================================================== #}
+    {# Armazón elegido en el catálogo                                         #}
+    {# ===================================================================== #}
+    <h2 id="titulo-paso" class="grupo-pedido__titulo">Armazón</h2>
+    {% if armazon %}
+      <article class="armazon-elegido">
+        <div class="armazon-elegido__foto">
+          {% if armazon.foto %}
+            <img src="{{ armazon.foto.url }}" alt="Armazón {{ armazon.modelo }}">
+          {% else %}
+            <span aria-hidden="true">{% include "iconos/gafas.svg" %}</span>
+          {% endif %}
+        </div>
+        <div class="armazon-elegido__datos">
+          <span class="armazon-elegido__tipo">{{ armazon.tipo }}</span>
+          <span class="armazon-elegido__modelo">{{ armazon.modelo }}</span>
+          {% if armazon.certificacion %}
+            <span class="armazon-elegido__certificacion">{% include "iconos/escudo.svg" %} {{ armazon.certificacion }}</span>
+          {% endif %}
+          <span class="armazon-elegido__precio">{{ armazon.precio_clp }}</span>
+        </div>
+        <a href="{% url 'catalogo:listado' %}" class="armazon-elegido__cambiar">Cambiar</a>
+      </article>
+
+      {# ===================================================================== #}
+      {# Color y talla (fichas para elegir una)                                  #}
+      {# ===================================================================== #}
+      <fieldset class="grupo-pedido">
+        <legend class="grupo-pedido__titulo">Color</legend>
+        <div class="fichas">
+          {% for color in armazon.colores %}
+            <label class="ficha">
+              <input type="radio" name="color" value="{{ color }}" class="ficha__control" {% if seleccion.color == color or not seleccion.color and forloop.first %}checked{% endif %}>
+              <span class="ficha__texto">{{ color }}</span>
+            </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+
+      <fieldset class="grupo-pedido">
+        <legend class="grupo-pedido__titulo">Talla</legend>
+        <div class="fichas">
+          {% for talla in armazon.tallas %}
+            <label class="ficha ficha--talla">
+              <input type="radio" name="talla" value="{{ talla }}" class="ficha__control" {% if seleccion.talla == talla or not seleccion.talla and forloop.first %}checked{% endif %}>
+              <span class="ficha__texto">{{ talla }}</span>
+            </label>
+          {% endfor %}
+        </div>
+        <p class="formulario__ayuda">¿No sabes tu talla? En la óptica te ayudamos a elegirla al retirar.</p>
+      </fieldset>
+    {% else %}
+      {# Todavía no eligió armazón: se elige en el catálogo #}
+      <div class="sin-armazon">
+        <span class="sin-armazon__icono">{% include "iconos/gafas.svg" %}</span>
+        <p class="sin-armazon__texto">Elige tu armazón en el catálogo y vuelve aquí para terminar tu pedido.</p>
+        <a href="{% url 'catalogo:listado' %}" class="boton boton--naranja">Ir al catálogo</a>
+      </div>
+    {% endif %}
+
+    {# ===================================================================== #}
+    {# Tipo de cristal (con el plazo de entrega)                              #}
+    {# ===================================================================== #}
+    <fieldset class="grupo-pedido">
+      <legend class="grupo-pedido__titulo">Tipo de cristal</legend>
+      {% for cristal in cristales %}
+        <label class="opcion-pedido">
+          <input type="radio" name="cristal" value="{{ cristal.valor }}" class="opcion-pedido__control" {% if seleccion.cristal == cristal.valor or not seleccion.cristal and forloop.first %}checked{% endif %}>
+          <span class="opcion-pedido__marca" aria-hidden="true"></span>
+          <span class="opcion-pedido__texto">
+            <span class="opcion-pedido__nombre">{{ cristal.nombre }}</span>
+            <span class="opcion-pedido__detalle">{{ cristal.detalle }}</span>
+            <span class="plazo-entrega">{% include "iconos/reloj.svg" %} Listo en {{ cristal.plazo }}</span>
+          </span>
+          <span class="opcion-pedido__precio">{{ cristal.precio_clp }}</span>
+        </label>
+      {% endfor %}
+    </fieldset>
+
+    {# ===================================================================== #}
+    {# Tratamientos (se pueden marcar varios)                                  #}
+    {# ===================================================================== #}
+    <fieldset class="grupo-pedido">
+      <legend class="grupo-pedido__titulo">Tratamientos <span class="grupo-pedido__opcional">opcional</span></legend>
+      {% for tratamiento in tratamientos %}
+        <label class="opcion-pedido opcion-pedido--casilla">
+          <input type="checkbox" name="tratamientos" value="{{ tratamiento.valor }}" class="opcion-pedido__control" {% if tratamiento.valor in seleccion.tratamientos %}checked{% endif %}>
+          <span class="opcion-pedido__marca" aria-hidden="true"></span>
+          <span class="opcion-pedido__texto">
+            <span class="opcion-pedido__nombre">{{ tratamiento.nombre }}</span>
+            <span class="opcion-pedido__detalle">{{ tratamiento.detalle }}</span>
+          </span>
+          <span class="opcion-pedido__precio">+ {{ tratamiento.precio_clp }}</span>
+        </label>
+      {% endfor %}
+    </fieldset>
+
+    <p class="aviso-pedido">
+      {% include "iconos/receta.svg" %}
+      <span>La graduación y la distancia pupilar se toman de tu receta: no tienes que escribirlas.</span>
+    </p>
+
+
+    <div class="barra-pedido">
+      <button type="submit" class="boton boton--principal" {% if not armazon %}disabled{% endif %}>Ver resumen</button>
+    </div>
+  </form>
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}

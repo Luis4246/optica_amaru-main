@@ -1,0 +1,475 @@
+/* =============================================================================
+   CITAS, HISTORIAL Y NOTIFICACIONES DEL CLIENTE · Óptica Amaru
+   plantillas/citas/ (HU07) y plantillas/actividad/ (HU18, HU19).
+   ============================================================================= */
+
+/* ---------- Encabezado de "Mis citas" ---------- */
+.citas,
+.actividad {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-medio);
+  padding-bottom: var(--espacio-grande);
+}
+
+.citas__intro {
+  display: flex;
+  gap: 0.9rem;
+  padding: 1rem;
+  border-radius: var(--radio-borde);
+  background: var(--color-naranja-suave);
+}
+
+.citas__icono {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.8rem;
+  height: 2.8rem;
+  border-radius: 50%;
+  background: var(--color-naranja-boton);
+  color: #FFFFFF;
+}
+
+.citas__titulo {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.citas__texto {
+  margin: 0.2rem 0 0;
+  color: var(--color-texto-suave);
+  font-size: 0.9rem;
+}
+
+.citas__subtitulo {
+  margin: 0.5rem 0 0;
+  font-family: var(--fuente-titulos);
+  font-size: 1.1rem;
+}
+
+.citas__vacio {
+  margin: 0;
+  color: var(--color-texto-suave);
+  text-align: center;
+}
+
+.citas__errores {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+/* ---------- Tarjeta de cada cita ---------- */
+.lista-citas {
+  display: grid;
+  gap: 0.8rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cita {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 1rem;
+  border: 1px solid var(--color-borde);
+  border-left: 4px solid var(--color-naranja-logo);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+  box-shadow: var(--sombra-suave);
+}
+
+.cita--pasada {
+  border-left-color: var(--color-borde);
+  box-shadow: none;
+}
+
+.cita__fecha {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+
+.cita__hora {
+  font-family: var(--fuente-titulos);
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--color-naranja-oscuro);
+}
+
+.cita__dia {
+  font-weight: 700;
+}
+
+.cita__detalle {
+  margin: 0;
+  color: var(--color-texto-suave);
+  font-size: 0.88rem;
+}
+
+.cita__cancelar .boton--enlace {
+  padding: 0;
+  color: var(--color-error);
+}
+
+.estado-cita {
+  align-self: flex-start;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: var(--color-borde);
+  color: var(--color-texto-suave);
+}
+
+.estado-cita--atendida { background: var(--color-exito-fondo); color: var(--color-exito); }
+
+/* ---------- Agendar: fichas que bajan de línea (para quién y horas) ---------- */
+.fichas--envolver {
+  flex-wrap: wrap;
+}
+
+/* "Otra persona": el ícono + al lado del texto */
+.agendar .ficha__texto {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.agendar .ficha__texto .icono {
+  width: 18px;
+  height: 18px;
+}
+
+/* ---------- Agendar: calendario de lunes a viernes ---------- */
+.calendario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-medio);
+}
+
+.calendario__mes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.9rem;
+  border: 1px solid var(--color-borde);        /* contenedor neutro: el naranja queda para los días */
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+  box-shadow: var(--sombra-suave);
+}
+
+/* Nombre del mes en naranja, con una línea debajo */
+.calendario__titulo {
+  margin: 0 0 0.35rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--color-borde);
+  font-family: var(--fuente-titulos);
+  font-weight: 700;
+  color: var(--color-naranja-oscuro);
+}
+
+/* 5 columnas: lunes a viernes */
+.calendario__semana {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.35rem;
+}
+
+.calendario__cabeza span {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--color-texto-suave);
+  text-align: center;
+}
+
+.calendario__dia {
+  position: relative;               /* la casilla oculta queda dentro del día */
+  cursor: pointer;
+}
+
+.calendario__numero {
+  display: grid;
+  place-items: center;
+  height: 2.6rem;
+  border: 1.5px solid var(--color-borde-campo);
+  border-radius: var(--radio-campo);
+  background: var(--color-naranja-suave);
+  font-weight: 700;
+}
+
+.calendario__dia:hover .calendario__numero {
+  border-color: var(--color-naranja-logo);
+}
+
+.ficha__control:checked + .calendario__numero {
+  border-color: var(--color-naranja-boton);
+  background: var(--color-naranja-boton);
+  color: #FFFFFF;
+}
+
+.ficha__control:focus-visible + .calendario__numero {
+  outline: 2px solid var(--color-naranja-logo);
+  outline-offset: 2px;
+}
+
+/* Días que no se pueden elegir (ya pasaron, hoy o sin horas libres) */
+.calendario__numero--cerrado {
+  border-color: transparent;
+  background: none;
+  font-weight: 400;
+  color: var(--color-texto-ayuda);
+}
+
+.calendario__numero--hoy {
+  border-color: var(--color-borde);
+}
+
+/* ---------- Hora: resumen del día y la hora elegidos ---------- */
+.hora-elegida {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.9rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+  box-shadow: var(--sombra-suave);
+}
+
+.hora-elegida__icono {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  background: var(--color-naranja-suave);
+  color: var(--color-naranja-oscuro);
+}
+
+.hora-elegida__texto {
+  flex: 1;
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.hora-elegida__texto strong {
+  color: var(--color-naranja-oscuro);
+  font-size: 1.05rem;
+}
+
+.hora-elegida__cambiar {
+  flex-shrink: 0;
+  padding: 0;
+  font-weight: 700;
+}
+
+/* ---------- Ventana emergente con las horas (js/citas.js) ---------- */
+.ventana-horas {
+  width: min(92vw, 420px);
+  max-height: 85vh;
+  padding: var(--espacio-medio);
+  border: 0;
+  border-radius: 20px;
+  background: var(--color-pantalla);
+  color: var(--color-texto);
+  box-shadow: 0 20px 50px rgba(26, 26, 26, 0.25);
+}
+
+.ventana-horas::backdrop {
+  background: rgba(26, 26, 26, 0.5);
+}
+
+.ventana-horas__cabeza {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.ventana-horas__titulo {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.ventana-horas__dia {
+  margin: 0.2rem 0 0;
+  font-weight: 700;
+  color: var(--color-naranja-oscuro);
+}
+
+/* Horas con borde naranja (como los campos y los días del calendario) */
+.ventana-horas .ficha__texto {
+  border-color: var(--color-borde-campo);
+}
+
+.ventana-horas .ficha:hover .ficha__texto {
+  border-color: var(--color-naranja-logo);
+}
+
+/* Nota bajo las horas: separada de los botones */
+.ventana-horas .formulario__ayuda {
+  margin-top: 1rem;
+}
+
+/* Solo se ven las horas del día elegido */
+.horas[hidden] {
+  display: none;
+}
+
+/* ---------- Agenda del personal ---------- */
+.agenda__dia {
+  margin: var(--espacio-medio) 0 0.5rem;
+  font-family: var(--fuente-titulos);
+  font-size: 1.05rem;
+}
+
+.agenda__dia--hoy {
+  color: var(--color-naranja-oscuro);
+}
+
+.agenda__hora {
+  font-size: 0.8rem;
+}
+
+/* ---------- Mi historial: filtros y línea de tiempo ---------- */
+.chip-filtro {
+  padding: 0.4rem 0.9rem;
+  border: 1.5px solid var(--color-borde);
+  border-radius: 999px;
+  background: var(--color-pantalla);
+  color: var(--color-texto);
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.chip-filtro--activo {
+  border-color: var(--color-naranja-boton);
+  background: var(--color-naranja-boton);
+  color: #FFFFFF;
+}
+
+.linea-actividad {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.actividad-item {
+  position: relative;
+  display: flex;
+  gap: 0.8rem;
+  padding-bottom: 1rem;
+}
+
+/* Línea vertical que une los íconos */
+.actividad-item:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 2.4rem;
+  bottom: 0;
+  left: 1.2rem;
+  width: 2px;
+  background: var(--color-borde);
+}
+
+.actividad-item__icono {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  background: var(--color-naranja-suave);
+  color: var(--color-naranja-oscuro);
+}
+
+.actividad-item--retiro .actividad-item__icono   { background: var(--color-exito-fondo); color: var(--color-exito); }
+.actividad-item--cita .actividad-item__icono     { background: var(--color-aviso-fondo); color: var(--color-aviso); }
+
+.actividad-item__icono svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.actividad-item__texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-campo);
+  background: var(--color-pantalla);
+  color: var(--color-texto);
+  font-size: 0.88rem;
+  text-decoration: none;
+}
+
+.actividad-item__fecha {
+  color: var(--color-texto-suave);
+  font-size: 0.78rem;
+}
+
+.actividad-item__estado {
+  align-self: flex-start;
+  margin-top: 0.2rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: var(--color-superficie);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+/* ---------- Notificaciones ---------- */
+.avisos {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-campo);
+  background: var(--color-pantalla);
+  color: var(--color-texto);
+  text-decoration: none;
+}
+
+/* Nuevo: fondo naranja suave y borde a la izquierda */
+.aviso--nuevo {
+  border-left: 4px solid var(--color-naranja-logo);
+  background: var(--color-naranja-suave);
+}
+
+.aviso__icono svg {
+  width: 1.2rem;
+  height: 1.2rem;
+  color: var(--color-naranja-oscuro);
+}
+
+.aviso__texto {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.92rem;
+}
+
+.aviso__fecha {
+  color: var(--color-texto-suave);
+  font-size: 0.78rem;
+}

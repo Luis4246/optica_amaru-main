@@ -1,0 +1,1370 @@
+/* =============================================================================
+   PÁGINAS DE ADMINISTRACIÓN DE LA GERENCIA
+   (plantillas/personal/listado_cuentas.html, formulario_cuenta.html,
+   plantillas/catalogo/administrar.html y formulario_armazon.html)
+   Título con volver, filtros, listado en tarjetas y formularios.
+   Va junto con css/paginas/panel_personal.css (fondo y cabecera).
+   ============================================================================= */
+
+/* ---------- Contenedor ---------- */
+.admin {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-medio);
+}
+
+/* ---------- Cabecera de la página: volver, título, texto y acción ---------- */
+.admin__cabecera {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.admin__volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--color-naranja-oscuro);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.admin__volver .icono {
+  width: 18px;
+  height: 18px;
+}
+
+.admin__volver:hover {
+  text-decoration: underline;
+}
+
+.admin__titulo {
+  margin: 0;
+  font-size: 1.6rem;
+  line-height: 1.15;
+}
+
+.admin__intro {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-texto-suave);
+}
+
+.admin__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  width: 100%;
+}
+
+.admin__accion {
+  margin-top: 0.25rem;
+}
+
+.admin__enlace {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--color-naranja-oscuro);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.admin__enlace .icono {
+  width: 16px;
+  height: 16px;
+}
+
+.admin__conteo {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-texto-suave);
+}
+
+/* ---------- Filtros (rol y estado) ---------- */
+.filtros {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  padding: var(--espacio-medio);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+}
+
+.filtros__botones {
+  grid-column: span 2;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.filtros__botones .boton {
+  width: auto;
+  padding: 0.6rem 1.4rem;
+}
+
+/* "Quitar filtros": botón blanco con borde gris, menos llamativo que "Filtrar" */
+.boton--neutro {
+  background: var(--color-pantalla);
+  color: var(--color-texto);
+  border: 1.5px solid var(--color-borde);
+}
+
+.boton--neutro:hover {
+  border-color: var(--color-naranja-logo);
+}
+
+/* ---------- Listado en tarjetas (una fila por cuenta o armazón) ---------- */
+.lista-admin {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fila-admin {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.75rem 0.85rem;
+  align-items: center;
+  padding: var(--espacio-medio);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+  box-shadow: 0 2px 8px rgba(26, 26, 26, 0.04);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+/* Al pasar el mouse: la tarjeta se levanta y el borde se pone naranja */
+.fila-admin:hover {
+  border-color: var(--color-naranja-logo);
+  box-shadow: var(--sombra-suave);
+  transform: translateY(-3px);
+}
+
+/* Inactiva: se ve más apagada, pero los botones siguen claros */
+.fila-admin--inactiva {
+  background: var(--color-superficie);
+}
+
+.fila-admin--inactiva .fila-admin__datos,
+.fila-admin--inactiva .fila-admin__avatar,
+.fila-admin--inactiva .fila-admin__foto {
+  opacity: 0.6;
+}
+
+/* Círculo con el ícono de la persona */
+.fila-admin__avatar {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--color-naranja-suave);
+  color: var(--color-naranja-oscuro);
+}
+
+/* Foto del armazón (o ícono si no tiene) */
+.fila-admin__foto {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radio-campo);
+  object-fit: cover;
+  background: var(--color-superficie);
+}
+
+.fila-admin__foto--vacia {
+  display: grid;
+  place-items: center;
+  color: var(--color-naranja-oscuro);
+  background: var(--color-naranja-suave);
+}
+
+.fila-admin__datos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;                       /* deja cortar textos largos */
+}
+
+.fila-admin__nombre {
+  margin: 0;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.fila-admin__tu {
+  font-weight: 500;
+  color: var(--color-texto-suave);
+}
+
+.fila-admin__detalle {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--color-texto-suave);
+}
+
+.fila-admin__etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.15rem;
+}
+
+/* Botones: en el celular van abajo, a todo el ancho */
+.fila-admin__acciones {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.fila-admin__acciones > * {
+  flex: 1;
+}
+
+.fila-admin__acciones form {
+  display: flex;
+}
+
+/* ---------- Insignias (rol, estado, tipo) ---------- */
+.insignia {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.insignia--rol {
+  background: var(--color-naranja-suave);
+  color: var(--color-naranja-oscuro);
+}
+
+.insignia--activa {
+  background: var(--color-exito-fondo);
+  color: var(--color-exito);
+}
+
+.insignia--inactiva {
+  background: var(--color-borde);
+  color: var(--color-texto-suave);
+}
+
+.texto-aviso {
+  font-weight: 700;
+  color: var(--color-aviso);
+}
+
+/* ---------- Botones pequeños de cada fila ---------- */
+.boton-pequeno {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  min-height: 2.6rem;                 /* fácil de tocar con el dedo */
+  padding: 0.45rem 0.9rem;
+  border: 1.5px solid var(--color-borde);
+  border-radius: 10px;
+  background: var(--color-pantalla);
+  color: var(--color-texto);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+/* Editar: salmón con borde naranja */
+.boton-pequeno {
+  border-color: var(--color-naranja-logo);
+  background: var(--color-naranja-suave);
+  color: var(--color-naranja-oscuro);
+}
+
+.boton-pequeno:hover {
+  background: var(--color-naranja-suave-hover);
+}
+
+/* Desactivar: rojo suave */
+.boton-pequeno--peligro {
+  border-color: var(--color-error);
+  background: var(--color-error-fondo);
+  color: var(--color-error);
+}
+
+.boton-pequeno--peligro:hover {
+  background: var(--color-error);
+  color: var(--color-pantalla);
+}
+
+/* Activar: verde suave */
+.boton-pequeno--exito {
+  border-color: var(--color-exito);
+  background: var(--color-exito-fondo);
+  color: var(--color-exito);
+}
+
+.boton-pequeno--exito:hover {
+  background: var(--color-exito);
+  color: var(--color-pantalla);
+}
+
+/* ---------- Estado vacío (sin resultados) ---------- */
+.vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: var(--espacio-grande) var(--espacio-medio);
+  border: 1.5px dashed var(--color-borde);
+  border-radius: var(--radio-borde);
+  text-align: center;
+}
+
+.vacio__icono {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  margin-bottom: 0.35rem;
+  border-radius: 50%;
+  background: var(--color-naranja-suave);
+  color: var(--color-naranja-oscuro);
+}
+
+.vacio__titulo {
+  margin: 0;
+  font-weight: 700;
+}
+
+.vacio__detalle {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--color-texto-suave);
+}
+
+/* ---------- Tarjeta de formulario (crear o editar) ---------- */
+.tarjeta-formulario {
+  padding: var(--espacio-grande) var(--espacio-medio);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+  box-shadow: var(--sombra-suave);
+}
+
+.tarjeta-formulario__grupo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-medio);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.tarjeta-formulario__subtitulo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+  padding: 0;
+  font-family: var(--fuente-titulos);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+/* Número del paso en un círculo naranja (igual que en el registro) */
+.tarjeta-formulario__paso {
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  background: var(--color-naranja-boton);
+  color: #FFFFFF;
+  font-family: var(--fuente-texto);
+  font-size: 0.85rem;
+}
+
+.tarjeta-formulario__separador {
+  width: 100%;
+  margin: 0.25rem 0;
+  border: 0;
+  border-top: 1px solid var(--color-borde);
+}
+
+.tarjeta-formulario__botones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+/* Campos en dos columnas (en el celular quedan uno debajo del otro) */
+.formulario__dos-columnas {
+  display: grid;
+  gap: var(--espacio-medio);
+}
+
+/* Ayuda de la contraseña de Django: viene como lista */
+.formulario__ayuda ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1.1rem;
+}
+
+/* Dato que no se puede editar (ej.: el RUT al editar una cuenta) */
+.dato-fijo {
+  margin: 0;
+  padding: 0.8rem 0.95rem;
+  border-radius: var(--radio-campo);
+  background: var(--color-superficie);
+  font-weight: 600;
+}
+
+/* ---------- Precio: "$" adelante y "CLP" atrás, sin flechitas ---------- */
+.campo-precio {
+  position: relative;
+}
+
+.campo-precio .formulario__control {
+  padding-left: 2rem;
+  padding-right: 3.5rem;
+  font-weight: 700;
+  -moz-appearance: textfield;         /* Firefox: sin flechitas */
+  appearance: textfield;
+}
+
+/* Chrome y Edge: sin flechitas para subir y bajar el número */
+.campo-precio .formulario__control::-webkit-outer-spin-button,
+.campo-precio .formulario__control::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+.campo-precio__signo,
+.campo-precio__moneda {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  font-weight: 700;
+  pointer-events: none;               /* al tocarlos se escribe en el campo */
+}
+
+.campo-precio__signo {
+  left: 0.95rem;
+  color: var(--color-naranja-oscuro);
+}
+
+.campo-precio__moneda {
+  right: 0.95rem;
+  font-size: 0.8rem;
+  color: var(--color-texto-suave);
+}
+
+/* ---------- Foto del armazón: vista previa y botón para subir ---------- */
+.campo-foto {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--espacio-medio);
+  align-items: start;
+}
+
+/* Recuadro de la vista previa */
+.campo-foto__vista {
+  display: grid;
+  place-items: center;
+  width: 104px;
+  height: 104px;
+  overflow: hidden;
+  border-radius: var(--radio-campo);
+  background: var(--color-superficie);
+}
+
+.campo-foto__vista img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.campo-foto__vista--vacia {
+  border: 1.5px dashed var(--color-naranja-logo);
+  background: var(--color-naranja-suave);
+  color: var(--color-naranja-oscuro);
+}
+
+.campo-foto__vista--vacia .icono {
+  width: 36px;
+  height: 36px;
+}
+
+.campo-foto__control {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+/* El campo real queda invisible, pero sigue funcionando con teclado */
+.subir-foto__campo {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Botón para elegir la foto (es el <label> del campo) */
+.subir-foto {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border: 1.5px dashed var(--color-naranja-logo);
+  border-radius: var(--radio-campo);
+  background: var(--color-naranja-suave);
+  color: var(--color-naranja-oscuro);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.subir-foto:hover {
+  border-style: solid;
+  background: var(--color-naranja-suave-hover);
+}
+
+/* Foco con teclado (Tab): se marca el botón */
+.subir-foto__campo:focus-visible + .subir-foto {
+  outline: 2px solid var(--color-naranja-logo);
+  outline-offset: 2px;
+}
+
+.subir-foto .icono {
+  flex-shrink: 0;
+}
+
+.subir-foto__texto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.subir-foto__accion {
+  font-weight: 700;
+}
+
+/* Nombre del archivo elegido: se corta con "..." si es muy largo */
+.subir-foto__nombre {
+  overflow: hidden;
+  font-size: 0.8rem;
+  color: var(--color-texto-suave);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Con error: el botón se pone rojo */
+.formulario__campo--error .subir-foto {
+  border-color: var(--color-error);
+  background: var(--color-error-fondo);
+  color: var(--color-error);
+}
+
+/* Casilla "Quitar la foto actual" */
+.campo-foto__quitar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.88rem;
+  color: var(--color-texto-suave);
+  cursor: pointer;
+}
+
+.campo-foto__quitar input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--color-naranja-boton);
+}
+
+/* ---------- Colores, tallas y stock (una fila por variante) ---------- */
+.variantes {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.variante {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-radius: var(--radio-campo);
+  background: var(--color-superficie);
+}
+
+.variante .formulario__etiqueta {
+  font-size: 0.8rem;
+}
+
+.variante .formulario__control {
+  padding: 0.65rem 0.7rem;
+}
+
+.variante__error {
+  grid-column: 1 / -1;
+}
+
+/* Fila oculta (se muestra con el botón "+") */
+.variante[hidden] {
+  display: none;
+}
+
+/* Fila con el botón X para quitarla: una columna más a la derecha */
+.variante:has(.variante__quitar) {
+  grid-template-columns: 1.4fr 1fr 1fr auto;
+}
+
+.variante__quitar {
+  display: grid;
+  place-items: center;
+  align-self: end;
+  width: 2.5rem;
+  height: 2.6rem;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--color-texto-suave);
+  cursor: pointer;
+}
+
+.variante__quitar:hover {
+  background: var(--color-error-fondo);
+  color: var(--color-error);
+}
+
+.variante__quitar .icono {
+  width: 18px;
+  height: 18px;
+}
+
+/* Botón "+ Agregar otro color o talla" */
+.boton-agregar {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+  padding: 0.7rem 1rem;
+  border: 1.5px dashed var(--color-naranja-logo);
+  border-radius: var(--radio-campo);
+  background: var(--color-pantalla);
+  color: var(--color-naranja-oscuro);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.boton-agregar:hover {
+  border-style: solid;
+  background: var(--color-naranja-suave);
+}
+
+.boton-agregar .icono {
+  width: 20px;
+  height: 20px;
+}
+
+/* =============================================================================
+   COLOR DE LAS PÁGINAS DE ADMINISTRACIÓN
+   Los colores salen de variables.css, así también funcionan en modo nocturno.
+   ============================================================================= */
+
+/* Fondo de la página: salmón muy claro abajo */
+.pagina-panel:has(.admin) {
+  background: linear-gradient(180deg, var(--color-pantalla) 0%, var(--color-acento-suave) 100%);
+}
+
+/* Cabecera de la página como franja de color (título, texto y acción) */
+.admin__cabecera {
+  position: relative;
+  overflow: hidden;
+  padding: var(--espacio-medio) var(--espacio-medio) var(--espacio-grande);
+  border-radius: var(--radio-borde);
+  background: linear-gradient(135deg, var(--color-naranja-suave) 0%, var(--color-acento-suave) 100%);
+  border: 1px solid var(--color-naranja-suave-hover);
+}
+
+/* Círculos decorativos con el naranja del logo, a la derecha */
+.admin__cabecera::after {
+  content: "";
+  position: absolute;
+  top: -40px;
+  right: -40px;
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  border: 18px solid var(--color-naranja-logo);
+  opacity: 0.12;
+  pointer-events: none;
+}
+
+.admin__intro {
+  max-width: 60ch;
+}
+
+/* Filtros sobre fondo salmón claro, con los campos en blanco */
+.filtros {
+  border-color: var(--color-naranja-suave-hover);
+  background: var(--color-superficie);
+}
+
+/* Conteo como etiqueta */
+.admin__conteo {
+  align-self: flex-start;
+  padding: 0.2rem 0.75rem;
+  border-radius: 999px;
+  background: var(--color-pantalla);
+  border: 1px solid var(--color-borde);
+}
+
+/* Cada fila con una línea de color a la izquierda: naranja si está activa */
+.fila-admin {
+  border-left: 5px solid var(--color-naranja-logo);
+}
+
+.fila-admin--inactiva {
+  border-left-color: var(--color-borde);
+}
+
+/* Avatar y foto vacía en coral con el ícono blanco */
+.fila-admin__avatar,
+.fila-admin__foto--vacia {
+  background: var(--color-coral);
+  color: #FFFFFF;
+}
+
+/* Iniciales dentro del avatar */
+.fila-admin__avatar {
+  font-family: var(--fuente-titulos);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+/* Gerencia en negro (como su tarjeta del panel); trabajadores en coral */
+.fila-admin__avatar--gerente {
+  background: #1A1A1A;
+  color: #FFFFFF;
+}
+
+html.modo-nocturno .fila-admin__avatar--gerente {
+  box-shadow: 0 0 0 2px var(--color-acento);   /* se separa del fondo oscuro */
+}
+
+.fila-admin--inactiva .fila-admin__avatar,
+.fila-admin--inactiva .fila-admin__foto--vacia {
+  background: var(--color-borde);
+  color: var(--color-texto-suave);
+}
+
+/* Formularios: borde superior naranja en la tarjeta */
+.tarjeta-formulario {
+  border-top: 5px solid var(--color-naranja-logo);
+}
+
+/* Estado vacío con fondo salmón */
+.vacio {
+  border-color: var(--color-naranja-suave-hover);
+  background: var(--color-pantalla);
+}
+
+/* ---------- Tarjetas con más color ---------- */
+/* Fondo que pasa de blanco a salmón muy claro, para que no se vean planas */
+.fila-admin {
+  background: linear-gradient(180deg, var(--color-pantalla) 35%, var(--color-acento-suave) 100%);
+}
+
+.fila-admin--inactiva {
+  background: var(--color-superficie);
+}
+
+/* Precio destacado en naranja */
+.fila-admin__precio {
+  font-family: var(--fuente-titulos);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--color-naranja-oscuro);
+}
+
+/* Catálogo: la foto sobre salmón claro (se nota en fotos con fondo transparente) */
+.lista-admin--fotos img.fila-admin__foto {
+  background-color: var(--color-naranja-suave);
+}
+
+/* Línea naranja que separa la foto de los datos */
+@media (min-width: 640px) {
+  .lista-admin--fotos .fila-admin__foto {
+    border-bottom: 3px solid var(--color-naranja-logo);
+  }
+
+  .lista-admin--fotos .fila-admin--inactiva .fila-admin__foto {
+    border-bottom-color: var(--color-borde);
+  }
+}
+
+/* ---------- Código de convenio (ej.: MINERA-2026) ---------- */
+.codigo-convenio {
+  display: inline-block;
+  padding: 0.1rem 0.55rem;
+  border: 1.5px dashed var(--color-naranja-logo);
+  border-radius: 8px;
+  background: var(--color-naranja-suave);
+  color: var(--color-naranja-oscuro);
+  font-family: ui-monospace, "Consolas", monospace;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+/* ---------- Mensajes del sistema: mismo ancho que el panel ---------- */
+.pagina-panel .mensajes {
+  display: grid;
+  gap: 0.5rem;
+}
+
+/* ---------- Computador de la óptica ---------- */
+@media (min-width: 640px) {
+  .formulario__dos-columnas {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  /* Listado en tarjetas: 2 o 3 por fila según el ancho */
+  .lista-admin {
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  }
+
+  /* Los botones quedan siempre abajo de la tarjeta */
+  .fila-admin {
+    align-content: space-between;
+  }
+
+  /* Catálogo: en el computador la foto va arriba, a todo el ancho */
+  .lista-admin--fotos .fila-admin {
+    grid-template-columns: 1fr;
+    padding-top: 0;
+    overflow: hidden;
+    border-left-width: 1px;           /* la foto ya da el color */
+  }
+
+  .lista-admin--fotos .fila-admin__foto {
+    width: calc(100% + 2 * var(--espacio-medio));
+    height: auto;
+    aspect-ratio: 4 / 3;
+    margin: 0 calc(-1 * var(--espacio-medio));
+    border-radius: 0;
+  }
+
+  /* Al pasar el mouse, la foto se acerca un poco */
+  .lista-admin--fotos .fila-admin__foto {
+    transition: transform 0.3s ease;
+  }
+
+  .lista-admin--fotos .fila-admin:hover .fila-admin__foto {
+    transform: scale(1.04);
+  }
+
+  /* Sin foto: fondo salmón con el ícono grande */
+  .lista-admin--fotos .fila-admin__foto--vacia {
+    background: var(--color-naranja-suave);
+    color: var(--color-naranja-oscuro);
+  }
+
+  .lista-admin--fotos .fila-admin__foto--vacia .icono {
+    width: 56px;
+    height: 56px;
+  }
+
+  .filtros {
+    grid-template-columns: 1fr 1fr auto;
+    align-items: end;
+  }
+
+  .filtros__botones {
+    grid-column: auto;
+  }
+
+  /* Cuatro filtros (administrar catálogo): de a dos y los botones debajo */
+  .filtros--cuatro {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .filtros--cuatro .filtros__botones {
+    grid-column: 1 / -1;
+  }
+
+  .admin__accion {
+    width: auto;
+  }
+}
+
+@media (min-width: 900px) {
+  .pagina-panel .mensajes {
+    max-width: 880px;
+  }
+
+  /* Con más ancho, los cuatro filtros caben en una fila */
+  .filtros--cuatro {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  /* Los formularios no necesitan todo el ancho: se centran */
+  .admin--formulario {
+    max-width: 640px;
+    margin: 0 auto;
+  }
+}
+
+/* =============================================================================
+   DATOS DE CONTACTO (plantillas/contacto/editar.html · HU33)
+   Tres tarjetas con el color de lo que editan: verde WhatsApp, degradado
+   de Instagram y coral de la óptica (los mismos colores de Contáctanos).
+   ============================================================================= */
+
+/* ---------- Así lo ven los clientes: tres chips de color ---------- */
+.vista-canales {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vista-canales__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  color: #FFFFFF;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.vista-canales__item .icono {
+  width: 15px;
+  height: 15px;
+}
+
+.vista-canales__item--whatsapp  { background: #1C8C4E; }
+.vista-canales__item--instagram { background: linear-gradient(135deg, #833AB4 0%, #C13584 55%, #E1306C 100%); }
+.vista-canales__item--facebook  { background: #1F5FBF; }
+
+/* ---------- "Ver Contáctanos" y fecha del último cambio ---------- */
+.datos-contacto__barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-top: 0.75rem;
+}
+
+.datos-contacto__barra .boton {
+  width: auto;                         /* no ocupa todo el ancho */
+  padding: 0.55rem 1rem;
+}
+
+.datos-contacto__barra .boton .icono {
+  width: 18px;
+  height: 18px;
+}
+
+.datos-contacto__fecha {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.82rem;
+  color: var(--color-texto-suave);
+}
+
+.datos-contacto__fecha .icono {
+  width: 16px;
+  height: 16px;
+}
+
+/* ---------- Formulario: tarjetas una debajo de otra ---------- */
+.datos-contacto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-medio);
+}
+
+/* Cada tarjeta guarda su color en --color-grupo */
+.grupo-contacto {
+  --color-grupo: var(--color-coral);
+  --fondo-grupo: linear-gradient(135deg, var(--color-coral) 0%, var(--color-naranja-logo) 100%);
+  overflow: hidden;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+  box-shadow: var(--sombra-suave);
+}
+
+.grupo-contacto--whatsapp {
+  --color-grupo: #1C8C4E;
+  --fondo-grupo: linear-gradient(135deg, #1C8C4E 0%, #25A35A 100%);
+}
+
+.grupo-contacto--redes {
+  --color-grupo: #C13584;
+  --fondo-grupo: linear-gradient(135deg, #833AB4 0%, #C13584 55%, #E1306C 100%);
+}
+
+/* Cuenta para transferencias (apps/pagos): gris oscuro, como una tarjeta bancaria */
+.grupo-contacto--transferencia {
+  --color-grupo: #1A1A1A;
+  --fondo-grupo: linear-gradient(135deg, #1A1A1A 0%, #3A3330 100%);
+}
+
+/* Cabecera de color con ícono, título, texto y número del paso */
+.grupo-contacto__cabecera {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 1rem;
+  background: var(--fondo-grupo);
+  color: #FFFFFF;
+}
+
+/* Círculo decorativo (como en Contáctanos y el carrusel) */
+.grupo-contacto__cabecera::after {
+  content: "";
+  position: absolute;
+  top: -50px;
+  right: -35px;
+  width: 130px;
+  height: 130px;
+  border: 20px solid rgba(255, 255, 255, 0.15);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.grupo-contacto__icono {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.grupo-contacto__titulo {
+  margin: 0;
+  font-size: 1.1rem;
+  line-height: 1.2;
+}
+
+.grupo-contacto__texto {
+  margin: 0.1rem 0 0;
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+/* Número del paso en un círculo blanco a la derecha */
+.grupo-contacto__paso {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  flex-shrink: 0;
+  margin-left: auto;
+  border-radius: 50%;
+  background: #FFFFFF;
+  color: var(--color-grupo);
+  font-weight: 700;
+}
+
+.grupo-contacto__cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-medio);
+  padding: 1.1rem 1rem 1.25rem;
+  background: linear-gradient(180deg, var(--color-pantalla) 60%, var(--color-acento-suave) 100%);
+}
+
+/* El campo activo se marca con el color de su tarjeta */
+.grupo-contacto .formulario__control:focus {
+  border-color: var(--color-grupo);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-grupo) 20%, transparent);
+  outline: none;
+}
+
+/* La ayuda en negrita toma el color de la tarjeta */
+.grupo-contacto .formulario__ayuda strong {
+  color: var(--color-grupo);
+}
+
+/* Horario: un campo debajo del otro en celular y 3 en fila en pantallas anchas */
+.formulario__tres-columnas {
+  display: grid;
+  gap: var(--espacio-medio);
+}
+
+@media (min-width: 640px) {
+  .formulario__tres-columnas {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+
+/* =============================================================================
+   CUENTAS PARA TRANSFERENCIAS (apps/pagos): tarjetas tipo bancaria
+   ============================================================================= */
+.cuentas__nueva {
+  align-self: flex-start;
+  justify-self: start;
+  width: fit-content;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+
+.cuentas__nueva .icono {
+  width: 18px;
+  height: 18px;
+}
+
+.cuentas-banco {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cuenta-banco {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 1rem;
+  border-radius: var(--radio-borde);
+  background: linear-gradient(135deg, #1A1A1A 0%, #3A3330 100%);
+  color: #FFFFFF;
+  box-shadow: var(--sombra-suave);
+}
+
+/* Desactivada: gris y apagada */
+.cuenta-banco--inactiva {
+  background: linear-gradient(135deg, #8A817C 0%, #A69D98 100%);
+  opacity: 0.75;
+}
+
+.cuenta-banco p {
+  margin: 0;
+}
+
+.cuenta-banco__cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.cuenta-banco__banco {
+  font-family: var(--fuente-titulos);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.cuenta-banco__numero {
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.cuenta-banco__titular,
+.cuenta-banco__correo {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+
+.cuenta-banco__correo .icono {
+  width: 15px;
+  height: 15px;
+}
+
+.cuenta-banco__acciones {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.cuenta-banco__acciones form {
+  margin: 0;
+}
+
+
+/* =========================================================================
+   CAMBIAR CONTRASEÑA AL EDITAR UNA CUENTA (HU42)
+   <details> cerrado: el botón muestra los dos campos de la contraseña.
+   ========================================================================= */
+.cambiar-clave__boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.6rem;                 /* fácil de tocar con el dedo */
+  padding: 0.45rem 1rem;
+  border: 1.5px solid var(--color-naranja-logo);   /* igual que .boton-pequeno */
+  border-radius: 10px;
+  background: var(--color-naranja-suave);
+  color: var(--color-naranja-oscuro);
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;                   /* sin el triángulo del navegador */
+}
+
+.cambiar-clave__boton:hover {
+  background: var(--color-naranja-suave-hover);
+}
+
+.cambiar-clave__boton::-webkit-details-marker {
+  display: none;
+}
+
+.cambiar-clave__boton svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+/* Abierto: el botón se ve presionado */
+.cambiar-clave[open] .cambiar-clave__boton {
+  background: var(--color-naranja-boton);
+  color: #FFFFFF;
+}
+
+.cambiar-clave__campos {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+/* Abierto: ya no hace falta el aviso "Déjalo cerrado..." */
+.cambiar-clave[open] + .formulario__ayuda {
+  display: none;
+}
+
+
+/* =========================================================================
+   ÁREAS DEL CONVENIO (convenios/formulario.html · HU43)
+   Una tarjeta por área: nombre arriba, y tipo, descuento y cuotas abajo.
+   ========================================================================= */
+.tarjeta-formulario__opcional {
+  font-family: var(--fuente-texto);
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--color-texto-suave);
+}
+
+.areas {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.areas:empty {
+  display: none;                      /* sin áreas no deja un espacio vacío */
+}
+
+.area {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1.5px solid var(--color-borde);
+  border-left: 5px solid var(--color-naranja-logo);
+  border-radius: var(--radio-campo);
+  background: var(--color-naranja-suave);
+}
+
+.area__quitar {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 0.35rem;
+  padding: 0.4rem 0.8rem;
+  border: 1.5px solid var(--color-error);
+  border-radius: 10px;
+  background: var(--color-error-fondo);
+  color: var(--color-error);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.area__quitar svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.boton-agregar-area {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 0.4rem;
+  width: fit-content;
+  min-height: 2.6rem;                 /* fácil de tocar con el dedo */
+  padding: 0.45rem 1rem;
+  border: 1.5px dashed var(--color-naranja-logo);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-naranja-oscuro);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.boton-agregar-area:hover {
+  background: var(--color-naranja-suave);
+}
+
+.boton-agregar-area svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.areas__errores {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+/* Pantallas medianas: nombre a todo el ancho y los otros tres en fila */
+@media (min-width: 700px) {
+  .area {
+    grid-template-columns: repeat(3, 1fr);
+    align-items: end;
+  }
+
+  .area__nombre {
+    grid-column: 1 / -1;
+  }
+}
+

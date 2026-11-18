@@ -1,0 +1,16 @@
+{% autoescape off %}{% comment %}
+CORREO: RETIRO POR OTRA PERSONA (apps/pedidos/views_retiro.py · HU26)
+Se envía al titular cuando sus lentes los retira otra persona.
+pedido: con pedido.retiro (nombre, rut, relacion, metodo, fecha).
+{% endcomment %}Hola, {{ pedido.cliente.nombre }}:
+
+Te avisamos que tus lentes del pedido {{ pedido.numero }} fueron retirados en Óptica Amaru.
+
+Retiró: {{ pedido.retiro.nombre }} (RUT {{ pedido.retiro.rut }}) · {{ pedido.retiro.relacion }}
+Fecha: {{ pedido.retiro.fecha }}
+Conformidad: {{ pedido.retiro.metodo }}
+
+Si no autorizaste este retiro, contáctanos lo antes posible.
+
+Óptica Amaru
+{% endautoescape %}

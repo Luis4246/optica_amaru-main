@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Nuevo reclamo · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/cuenta.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/pedido.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/garantia.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-pedido{% endblock %}
+
+{% block encabezado %}
+  {% url 'pedidos:mis_garantias' as url_garantia %}
+  {% include "parciales/_cabecera_cuenta.html" with titulo="Nuevo reclamo" volver_url=url_garantia activa="garantia" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# NUEVO RECLAMO DE GARANTÍA (HU17) · views_garantia.nueva_garantia        #}
+{#   retirados: pedidos del cliente ya retirados (los únicos con garantía).#}
+{#   motivos: qué le pasó a los lentes. errores: lista. datos: lo escrito. #}
+{#   elegido: N° del pedido si viene desde su estado (?pedido=OA-0004).    #}
+{# Campos (POST, con enctype): pedido, motivo, detalle y foto (opcional). #}
+{# ======================================================================= #}
+<section class="pedido" aria-labelledby="titulo-reclamo">
+  <h2 id="titulo-reclamo" class="solo-lector">Nuevo reclamo</h2>
+
+  {% if not retirados %}
+    <div class="aviso-pedido">
+      {% include "iconos/info.svg" %}
+      <p>La garantía es para lentes que ya retiraste. Cuando retires tus lentes, podrás hacer un reclamo aquí.</p>
+    </div>
+  {% else %}
+    <form method="post" enctype="multipart/form-data" class="pedido__formulario" novalidate>
+      {% csrf_token %}
+
+      {% if errores %}
+        <div class="alerta-formulario" role="alert">
+          <span class="alerta-formulario__icono">{% include "iconos/alerta.svg" %}</span>
+          <div class="alerta-formulario__texto">
+            <p class="alerta-formulario__titulo">Revisa los datos</p>
+            <ul class="alerta-formulario__detalle garantia__errores">{% for error in errores %}<li>{{ error }}</li>{% endfor %}</ul>
+          </div>
+        </div>
+      {% endif %}
+
+      {# ----- 1. De qué pedido ----- #}
+      <fieldset class="grupo-pedido">
+        <legend class="grupo-pedido__titulo">¿Qué lentes tienen el problema?</legend>
+        {% for pedido in retirados %}
+          <label class="opcion-pedido">
+            <input type="radio" name="pedido" value="{{ pedido.numero }}" class="opcion-pedido__control"
+                   {% if datos.pedido == pedido.numero or elegido == pedido.numero or retirados|length == 1 %}checked{% endif %}>
+            <span class="opcion-pedido__marca" aria-hidden="true"></span>
+            <span class="opcion-pedido__texto">
+              <span class="opcion-pedido__nombre">Pedido {{ pedido.numero }}</span>
+              <span class="opcion-pedido__detalle">{{ pedido.descripcion }} · {{ pedido.fecha }}</span>
+            </span>
+          </label>
+        {% endfor %}
+      </fieldset>
+
+      {# ----- 2. Qué le pasó ----- #}
+      <fieldset class="grupo-pedido">
+        <legend class="grupo-pedido__titulo">¿Qué le pasó?</legend>
+        <div class="fichas fichas--motivos">
+          {% for motivo in motivos %}
+            <label class="ficha">
+              <input type="radio" name="motivo" value="{{ motivo }}" class="ficha__control" {% if datos.motivo == motivo %}checked{% endif %}>
+              <span class="ficha__texto">{{ motivo }}</span>
+            </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+
+      {# ----- 3. Detalle y foto ----- #}
+      <fieldset class="grupo-pedido">
+        <legend class="grupo-pedido__titulo">Cuéntanos qué pasó</legend>
+        <div class="formulario__campo">
+          <label for="campo-detalle" class="solo-lector">Detalle</label>
+          <textarea id="campo-detalle" name="detalle" rows="4" class="formulario__control" maxlength="500"
+                    placeholder="Ej.: el cristal derecho se rayó sin golpes a las dos semanas de uso.">{{ datos.detalle|default:'' }}</textarea>
+        </div>
+        <input type="file" id="campo-foto" name="foto" class="subir-archivo__campo" accept=".jpg,.jpeg,.png">
+        <label for="campo-foto" class="subir-archivo">
+          {% include "iconos/camara.svg" %}
+          <span class="subir-archivo__texto">
+            <strong data-nombre-archivo>Agregar una foto</strong>
+            <span>Opcional · JPG o PNG de hasta 5 MB</span>
+          </span>
+        </label>
+      </fieldset>
+
+      <p class="pedido__privacidad">
+        {% include "iconos/reloj.svg" %}
+        <span>La garantía dura {{ meses }} meses desde el retiro. La óptica revisa cada caso.</span>
+      </p>
+
+      <div class="barra-pedido">
+        <button type="submit" class="boton boton--principal">Enviar reclamo</button>
+      </div>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/archivo_elegido.js' %}?v={{ version }}"></script>
+{% endblock %}

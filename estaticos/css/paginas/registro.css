@@ -1,0 +1,202 @@
+/* =============================================================================
+   PÁGINA: CREAR CUENTA (plantillas/usuarios/registro.html)
+   Formulario en una tarjeta dividida en 3 pasos: datos, tipo de cliente y
+   cuenta. Mismo fondo cálido del ingreso. Diseño mobile-first.
+   ============================================================================= */
+
+/* ---------- Fondo ---------- */
+.pagina-registro {
+  min-height: 100vh;
+  background: linear-gradient(180deg, var(--color-pantalla) 0%, var(--color-superficie) 100%);
+}
+
+.pagina-registro .contenido-principal {
+  max-width: 440px;
+  padding-top: 0;
+}
+
+/* ---------- Cabecera: volver, título y Aa+ ---------- */
+.cabecera-registro {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 0.75rem var(--espacio-medio);
+}
+
+.cabecera-registro__titulo {
+  flex: 1;
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+/* ---------- Texto de introducción ---------- */
+.registro__intro {
+  max-width: 32ch;                    /* líneas cortas, más fáciles de leer */
+  margin: 0 auto var(--espacio-medio);
+  color: var(--color-texto-suave);
+  font-size: 0.95rem;
+  text-align: center;
+}
+
+/* ---------- Tarjeta con el formulario ---------- */
+.registro__tarjeta {
+  gap: var(--espacio-grande);
+  padding: var(--espacio-grande) var(--espacio-medio);
+  border-radius: 20px;
+  background: var(--color-pantalla);
+  box-shadow: var(--sombra-suave);
+}
+
+/* Cada paso es un fieldset sin el borde del navegador */
+.registro__grupo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-medio);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+/* Línea suave entre pasos (un <hr>, porque el borde de un fieldset
+   se dibuja cruzando el título) */
+.registro__separador {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--color-borde);
+}
+
+.registro__subtitulo {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 0.9rem;              /* el título no participa del "gap" */
+  padding: 0;
+  font-family: var(--fuente-titulos);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+/* Número del paso en un círculo coral */
+.registro__tarjeta {
+  counter-reset: paso;
+}
+
+/* El número de cada paso lo pone CSS (1, 2, 3...): así, si se muestra el
+   grupo de la empresa, los números siguen en orden */
+.registro__paso::before {
+  counter-increment: paso;
+  content: counter(paso);
+}
+
+.registro__paso {
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  background: var(--color-coral);
+  color: #FFFFFF;
+  font-family: var(--fuente-texto);
+  font-size: 0.85rem;
+}
+
+/* Código de convenio y sus ayudas: solo se ven si el tipo elegido es
+   "Empresa en convenio". Lo hace CSS con :has(), sin JavaScript. */
+.registro__tarjeta:not(:has(#campo-tipo-cliente option[value="convenio"]:checked)) [data-solo-convenio] {
+  display: none;
+}
+
+/* Datos de la empresa y del encargado: solo con "Empresa (sin convenio)".
+   Con ese tipo se esconde el título "Tus datos" (data-no-empresa). */
+.registro__tarjeta:not(:has(#campo-tipo-cliente option[value="empresa"]:checked)) [data-solo-empresa],
+.registro__tarjeta:has(#campo-tipo-cliente option[value="empresa"]:checked) [data-no-empresa] {
+  display: none;
+}
+
+/* Ayuda bajo el título de un grupo */
+.registro__ayuda-grupo {
+  margin: -0.5rem 0 0;
+}
+
+/* ---------- 0. Ley N° 21.719 antes de llenar el registro ---------- */
+/* El resumen de la ley (parciales/_aviso_ley_datos.html) va dentro de la
+   tarjeta del registro: sin su propia sombra ni fondo. */
+.registro__ley .datos__tarjeta {
+  padding: var(--espacio-medio) 0 0;
+  background: none;
+  box-shadow: none;
+}
+
+.registro__ley .datos__enlace {
+  margin: 0;
+}
+
+/* Lo que sigue a la ley: misma separación que el resto del formulario */
+.registro__resto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-medio);
+  padding-top: var(--espacio-medio);
+  border-top: 1px solid var(--color-borde);
+}
+
+/* Hasta marcar "Leí y tomo conocimiento" no se ve el resto del registro
+   (CSS con :has, sin JavaScript). Al marcarla se esconde la indicación. */
+.registro__tarjeta:not(:has(#campo-toma-conocimiento:checked)) .registro__resto,
+.registro__tarjeta:has(#campo-toma-conocimiento:checked) .registro__seguir {
+  display: none;
+}
+
+.registro__seguir {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-naranja-oscuro);
+  text-align: center;
+}
+
+/* ---------- Aviso de datos personales ---------- */
+.registro__aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0.75rem;
+  border-radius: var(--radio-campo);
+  background: var(--color-naranja-suave);
+  color: var(--color-texto);
+  font-size: 0.85rem;
+}
+
+.registro__aviso .icono {
+  color: var(--color-naranja-oscuro);
+}
+
+/* ---------- Enlace para volver a ingresar ---------- */
+.registro__ingresar {
+  margin: var(--espacio-grande) 0 var(--espacio-medio);
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--color-texto-suave);
+}
+
+.registro__ingresar a {
+  color: var(--color-naranja-oscuro);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.registro__ingresar a:hover {
+  text-decoration: underline;
+}
+
+/* ---------- Pantallas grandes ---------- */
+@media (min-width: 768px) {
+  .registro__tarjeta {
+    padding: 2rem;
+  }
+}

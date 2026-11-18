@@ -1,0 +1,149 @@
+/* =============================================================================
+   MI CUENTA · Óptica Amaru (plantillas/usuarios/mi_cuenta.html)
+   Perfil del cliente, datos fijos, datos de contacto y seguridad.
+   ============================================================================= */
+
+.mi-cuenta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-medio);
+  padding-bottom: var(--espacio-grande);
+}
+
+/* ---------- Perfil: iniciales y tipo de cliente ---------- */
+.perfil-cuenta {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 1.1rem;
+  border-radius: var(--radio-borde);
+  background: var(--color-naranja-suave);
+}
+
+.perfil-cuenta__avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 3.4rem;
+  height: 3.4rem;
+  border-radius: 50%;
+  background: var(--color-naranja-boton);
+  color: #FFFFFF;
+  font-family: var(--fuente-titulos);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.perfil-cuenta__nombre {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.perfil-cuenta__tipo {
+  margin: 0.1rem 0 0;
+  color: var(--color-naranja-oscuro);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+/* ---------- Datos que no se cambian aquí ---------- */
+.ficha-cuenta {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+}
+
+.ficha-cuenta div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.ficha-cuenta dt {
+  color: var(--color-texto-suave);
+  font-size: 0.88rem;
+}
+
+.ficha-cuenta dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+  word-break: break-word;
+}
+
+.ficha-cuenta__ok {
+  margin-left: 0.3rem;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: var(--color-exito-fondo);
+  color: var(--color-exito);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.mi-cuenta .formulario__ayuda a {
+  color: var(--color-naranja-oscuro);
+  font-weight: 700;
+}
+
+/* ---------- Tarjetas: datos de contacto y seguridad ---------- */
+.tarjeta-cuenta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1.1rem;
+  border: 1px solid var(--color-borde);
+  border-top: 4px solid var(--color-naranja-logo);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+  box-shadow: var(--sombra-suave);
+}
+
+.tarjeta-cuenta__titulo {
+  margin: 0;
+  font-family: var(--fuente-titulos);
+  font-size: 1.05rem;
+}
+
+/* Enlaces de seguridad: ícono, título y detalle */
+.opcion-cuenta {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0;
+  border-top: 1px solid var(--color-borde);
+  color: var(--color-texto);
+  text-decoration: none;
+}
+
+.opcion-cuenta svg {
+  flex-shrink: 0;
+  width: 1.3rem;
+  height: 1.3rem;
+  color: var(--color-naranja-oscuro);
+}
+
+.opcion-cuenta span {
+  display: flex;
+  flex-direction: column;
+}
+
+.opcion-cuenta span span {
+  color: var(--color-texto-suave);
+  font-size: 0.85rem;
+}
+
+.mi-cuenta__salir {
+  width: 100%;
+  gap: 0.5rem;
+}
+
+.mi-cuenta__salir svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}

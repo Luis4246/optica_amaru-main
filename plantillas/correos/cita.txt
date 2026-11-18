@@ -1,0 +1,17 @@
+{% autoescape off %}{% comment %}
+CORREO: CITA AGENDADA (apps/pedidos/views_citas.py · HU07)
+cita: numero, dia_texto, hora, para y motivo.
+{% endcomment %}Hola, {{ cita.cliente.nombre }}:
+
+Agendamos tu cita en Óptica Amaru.
+
+Día: {{ cita.dia_texto }}
+Hora: {{ cita.hora }}
+Para: {{ cita.para }}
+Motivo: {{ cita.motivo }}
+N° de la cita: {{ cita.numero }}
+
+Llega 10 minutos antes y trae tu cédula de identidad. Si no puedes asistir, cancélala desde "Mis citas" en la app.
+
+Óptica Amaru
+{% endautoescape %}

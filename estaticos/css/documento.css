@@ -1,0 +1,353 @@
+/* =============================================================================
+   HOJAS PARA IMPRIMIR O GUARDAR EN PDF
+   (orden de trabajo, autorización de descuento y lote completo)
+   En pantalla se ven como hojas blancas sobre fondo gris; al imprimir
+   desaparece la barra y cada hoja va en su propia página.
+   Siempre en colores claros (también con el modo nocturno), como el papel.
+   ============================================================================= */
+
+/* ---------- Fondo de la página ---------- */
+.pagina-documento {
+  min-height: 100vh;
+  background: #E9E4E1;
+  color: #1A1A1A;
+}
+
+.pagina-documento .contenido-principal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+  max-width: none;
+  padding: 1rem 0.75rem 2rem;
+}
+
+/* ---------- Barra superior: volver e imprimir ---------- */
+.barra-documento {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 1rem;
+  background: #1A1A1A;
+}
+
+.barra-documento__volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: #FFFFFF;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.barra-documento__volver .icono,
+.barra-documento__imprimir .icono {
+  width: 18px;
+  height: 18px;
+}
+
+.barra-documento .barra-documento__imprimir {
+  width: auto;
+  padding: 0.6rem 1rem;
+  background: var(--color-naranja-boton);
+  color: #FFFFFF;
+}
+
+.barra-documento .barra-documento__imprimir:hover {
+  background: var(--color-naranja-boton-hover);
+}
+
+/* ---------- La hoja (tamaño carta) ---------- */
+.hoja {
+  width: 100%;
+  max-width: 216mm;
+  padding: 1.5rem 1.25rem;
+  background: #FFFFFF;
+  color: #1A1A1A;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.hoja__cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 3px solid #EE6A24;
+}
+
+.hoja__logo {
+  width: 120px;
+  height: auto;
+}
+
+.hoja__titulos {
+  text-align: right;
+}
+
+.hoja__titulo {
+  margin: 0;
+  font-size: 1.3rem;
+  line-height: 1.15;
+}
+
+.hoja__numero {
+  margin: 0.2rem 0 0;
+  font-weight: 700;
+  color: #A8481A;
+}
+
+/* Autorización: el nombre del sindicato manda (es su formato) */
+.hoja__cabecera--sindicato .hoja__titulos {
+  text-align: left;
+}
+
+.hoja__sindicato {
+  margin: 0 0 0.2rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #5C5350;
+}
+
+.hoja__folio {
+  margin: 0;
+  padding: 0.4rem 0.7rem;
+  border: 1.5px solid #1A1A1A;
+  font-size: 0.82rem;
+}
+
+.hoja__folio div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.hoja__folio dt {
+  font-weight: 700;
+}
+
+.hoja__folio dd {
+  margin: 0;
+}
+
+.hoja__subtitulo {
+  margin: 1.2rem 0 0.5rem;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #A8481A;
+}
+
+/* ---------- Datos en dos columnas ---------- */
+.hoja__datos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem 1.25rem;
+  margin: 1rem 0 0;
+}
+
+.hoja__datos dt {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #5C5350;
+}
+
+.hoja__datos dd {
+  margin: 0;
+  font-weight: 600;
+  border-bottom: 1px solid #EBDDD6;
+  padding-bottom: 0.2rem;
+}
+
+.hoja__datos-ancho {
+  grid-column: 1 / -1;
+}
+
+.hoja__lista {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+.hoja__texto {
+  margin: 1rem 0 0;
+  text-align: justify;
+}
+
+.hoja__nota {
+  margin: 0.75rem 0 0;
+  font-size: 0.78rem;
+  color: #5C5350;
+}
+
+/* ---------- Tablas ---------- */
+.hoja__tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+
+.hoja__tabla th,
+.hoja__tabla td {
+  padding: 0.45rem 0.5rem;
+  border: 1px solid #CFC4BE;
+  text-align: center;
+}
+
+.hoja__tabla thead th {
+  background: #FBF3EF;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+}
+
+.hoja__tabla td {
+  height: 2rem;
+}
+
+.hoja__tabla--texto th,
+.hoja__tabla--texto td {
+  text-align: left;
+  height: auto;
+}
+
+.hoja__tabla--montos th {
+  width: 60%;
+  text-align: left;
+  font-weight: 600;
+}
+
+.hoja__tabla--montos td {
+  text-align: right;
+  font-weight: 700;
+  height: auto;
+}
+
+.hoja__fila-destacada th,
+.hoja__fila-destacada td {
+  background: #FDEBE0;
+}
+
+.hoja__casillas {
+  white-space: nowrap;
+}
+
+/* ---------- Firmas y huella ---------- */
+.hoja__firmas {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1.25rem;
+  margin-top: 3rem;
+}
+
+.hoja__firma {
+  flex: 1;
+  padding-top: 0.4rem;
+  border-top: 1.5px solid #1A1A1A;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.hoja__huella {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  width: 5.5rem;
+  height: 6.5rem;
+  padding-bottom: 0.3rem;
+  border: 1.5px dashed #5C5350;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  text-align: center;
+}
+
+.hoja__huella small {
+  font-size: 0.65rem;
+  color: #5C5350;
+}
+
+@media (min-width: 640px) {
+  .hoja {
+    padding: 2.25rem 2.5rem;
+  }
+
+  .pagina-documento .contenido-principal {
+    padding-top: 1.5rem;
+  }
+}
+
+/* =============================================================================
+   AL IMPRIMIR: sin barra, sin sombras y una hoja por página
+   ============================================================================= */
+@media print {
+  @page {
+    size: letter;
+    margin: 14mm;
+  }
+
+  .barra-documento,
+  .mensajes {
+    display: none;
+  }
+
+  .pagina-documento,
+  .pagina-documento .contenido-principal {
+    display: block;
+    padding: 0;
+    background: #FFFFFF;
+  }
+
+  .hoja {
+    max-width: none;
+    padding: 0;
+    box-shadow: none;
+    break-after: page;
+  }
+
+  .hoja:last-child {
+    break-after: auto;
+  }
+
+  /* Los colores de fondo de las tablas también se imprimen */
+  .hoja__tabla thead th,
+  .hoja__fila-destacada th,
+  .hoja__fila-destacada td {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
+/* Separación entre el texto y la tabla que le sigue */
+.hoja__texto + .hoja__tabla {
+  margin-top: 1rem;
+}
+
+
+/* Resumen del pedido (cliente): la descripción a la izquierda y el monto a la derecha */
+.hoja__tabla--detalle td:first-child,
+.hoja__tabla--detalle th:first-child {
+  text-align: left;
+  font-weight: 500;
+}
+
+.hoja__tabla--detalle td:last-child,
+.hoja__tabla--detalle th:last-child {
+  width: 9rem;
+  text-align: right;
+}
+
+.hoja__tabla--detalle .hoja__fila-destacada th,
+.hoja__tabla--detalle .hoja__fila-destacada td {
+  font-weight: 700;
+}

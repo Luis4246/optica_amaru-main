@@ -1,0 +1,5 @@
+# Dependencias del proyecto. Instalar con: pip install -r requisitos.txt
+Django>=5.2,<5.3          # Versión LTS (soporte hasta 2028); requiere MariaDB 10.5 o superior
+mysqlclient>=2.2,<2.3     # Conector para MariaDB/MySQL
+python-dotenv>=1.0,<2.0   # Lee la configuración privada desde el archivo .env
+Pillow>=11.0,<12.0        # Permite subir y validar imágenes (ImageField)

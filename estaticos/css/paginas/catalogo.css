@@ -1,0 +1,464 @@
+/* =============================================================================
+   PÁGINA: CATÁLOGO DE ARMAZONES (plantillas/catalogo/listado.html)
+   Lo ven clientes y visitantes (HU34). Pestañas por tipo, filtros de color
+   y talla, y tarjetas de producto con foto, colores, tallas y precio.
+   ============================================================================= */
+
+/* ---------- Fondo ---------- */
+.pagina-catalogo {
+  min-height: 100vh;
+  background: linear-gradient(180deg, var(--color-pantalla) 0%, var(--color-acento-suave) 100%);
+  padding-bottom: var(--espacio-grande);
+}
+
+/* ---------- Encabezado: volver, logo y Aa+ ---------- */
+.cabecera-catalogo {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 0.75rem var(--espacio-medio) 0;
+}
+
+.cabecera-catalogo__logo {
+  justify-self: center;
+  width: 100px;
+  height: auto;
+}
+
+/* ---------- Contenido ---------- */
+.catalogo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-medio);
+}
+
+/* Presentación en franja de color (igual que la administración) */
+.catalogo__presentacion {
+  position: relative;
+  overflow: hidden;
+  padding: var(--espacio-medio) var(--espacio-medio) 1.25rem;
+  border: 1px solid var(--color-naranja-suave-hover);
+  border-radius: var(--radio-borde);
+  background: linear-gradient(135deg, var(--color-naranja-suave) 0%, var(--color-acento-suave) 100%);
+}
+
+/* Círculo decorativo con el naranja del logo */
+.catalogo__presentacion::after {
+  content: "";
+  position: absolute;
+  top: -40px;
+  right: -40px;
+  width: 140px;
+  height: 140px;
+  border: 18px solid var(--color-naranja-logo);
+  border-radius: 50%;
+  opacity: 0.12;
+  pointer-events: none;
+}
+
+.catalogo__titulo {
+  margin: 0 0 0.35rem;
+  font-size: 1.6rem;
+  line-height: 1.15;
+}
+
+.catalogo__texto {
+  max-width: 52ch;
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-texto-suave);
+}
+
+/* ---------- Pestañas por tipo de uso ---------- */
+/* Van dentro de la caja de filtros, a todo el ancho */
+.pestanas {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--color-pantalla);
+  border: 1px solid var(--color-borde);
+}
+
+.pestanas__opcion {
+  flex: 1;
+  padding: 0.6rem 0.5rem;
+  border-radius: 999px;
+  color: var(--color-texto-suave);
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.pestanas__opcion:hover {
+  background: var(--color-naranja-suave);
+  color: var(--color-naranja-oscuro);
+}
+
+/* Pestaña elegida: coral con letra blanca */
+.pestanas__opcion[aria-current="true"] {
+  background: var(--color-coral);
+  color: #FFFFFF;
+}
+
+/* ---------- Filtros de color y talla ---------- */
+.filtros-catalogo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  padding: var(--espacio-medio);
+  border: 1px solid var(--color-naranja-suave-hover);
+  border-radius: var(--radio-borde);
+  background: var(--color-superficie);
+}
+
+/* Botones: en el celular, uno al lado del otro */
+.filtros-catalogo__botones {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.filtros-catalogo__botones .boton {
+  padding: 0.6rem 1rem;
+  white-space: nowrap;                /* "Quitar filtros" en una sola línea */
+}
+
+.catalogo__conteo {
+  align-self: flex-start;
+  margin: 0;
+  padding: 0.2rem 0.75rem;
+  border: 1px solid var(--color-borde);
+  border-radius: 999px;
+  background: var(--color-pantalla);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-texto-suave);
+}
+
+/* ---------- Tarjetas de producto ---------- */
+.productos {
+  display: grid;
+  gap: var(--espacio-medio);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.producto {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-borde);
+  /* De blanco a salmón suave hacia abajo, para que no se vea plana */
+  background: linear-gradient(180deg, var(--color-pantalla) 40%, var(--color-acento-suave) 100%);
+  box-shadow: var(--sombra-suave);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.producto:hover {
+  border-color: var(--color-naranja-logo);
+  transform: translateY(-2px);
+}
+
+/* Foto con las etiquetas encima */
+/* En el celular la foto es más baja para no tener que bajar tanto */
+.producto__foto {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: var(--color-naranja-suave);
+}
+
+/* La foto llena el recuadro sin estirarlo, sea cual sea su tamaño */
+.producto__foto img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+/* Al pasar el mouse, la foto se acerca un poco */
+.producto:hover .producto__foto img {
+  transform: scale(1.04);
+}
+
+/* Línea naranja entre la foto y los datos */
+.producto__foto {
+  overflow: hidden;
+  border-bottom: 3px solid var(--color-naranja-logo);
+}
+
+.producto--agotado .producto__foto {
+  border-bottom-color: var(--color-borde);
+}
+
+.producto__sin-foto {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--color-naranja-oscuro);
+}
+
+.producto__sin-foto .icono {
+  width: 64px;
+  height: 64px;
+}
+
+/* Etiqueta del tipo: arriba a la izquierda */
+.producto__tipo {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  background: #1A1A1A;
+  color: #FFFFFF;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+/* Seguridad en coral: es el producto principal de la óptica */
+.producto__tipo--seguridad {
+  background: var(--color-coral);
+}
+
+/* Agotado: arriba a la derecha */
+.producto__agotado {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  background: var(--color-pantalla);
+  color: var(--color-error);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.producto--agotado .producto__foto img,
+.producto--agotado .producto__sin-foto {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+/* Datos del producto */
+.producto__cuerpo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.75rem 0.9rem 0.9rem;
+}
+
+.producto__modelo {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.2;
+}
+
+.producto__certificacion {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-exito);
+}
+
+.producto__certificacion .icono {
+  width: 16px;
+  height: 16px;
+}
+
+/* Colores y tallas: la etiqueta a la izquierda y los chips al lado */
+.producto__opciones {
+  display: grid;
+  grid-template-columns: 3.6rem 1fr;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.producto__etiqueta {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--color-texto);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+/* Precio abajo, grande y en naranja */
+.producto__precio {
+  margin: auto 0 0;
+  padding-top: 0.35rem;
+  border-top: 1px dashed var(--color-naranja-suave-hover);
+  font-family: var(--fuente-titulos);
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--color-naranja-oscuro);
+}
+
+/* "Pedir este modelo" (HU09): solo lo ven los clientes con sesión */
+.producto__pedir {
+  padding: 0.65rem 1rem;
+  font-size: 0.92rem;
+}
+
+/* Agotado: "Consultar llegada" abre WhatsApp con el mensaje ya escrito */
+.producto__consultar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.producto__consultar .icono {
+  width: 18px;
+  height: 18px;
+}
+
+/* ---------- Chips de colores y tallas ---------- */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Color: chip blanco con borde y letra naranja oscuro (combina con la
+   talla, que es naranja relleno, y no se ve pálido sobre el fondo) */
+.chip {
+  padding: 0.15rem 0.6rem;
+  border: 1.5px solid var(--color-naranja-oscuro);
+  border-radius: 999px;
+  background: var(--color-pantalla);
+  color: var(--color-naranja-oscuro);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+/* Talla: chip naranja con letra blanca */
+.chip--talla {
+  min-width: 2rem;
+  border-color: var(--color-naranja-boton);
+  background: var(--color-naranja-boton);
+  color: #FFFFFF;
+  text-align: center;
+}
+
+/* ---------- Nota final (contacto) ---------- */
+.catalogo__nota {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0.85rem var(--espacio-medio);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+  border: 1px solid var(--color-borde);
+  font-size: 0.9rem;
+}
+
+.catalogo__nota .icono {
+  color: var(--color-naranja-oscuro);
+}
+
+.catalogo__nota a,
+.catalogo__vacio a {
+  color: var(--color-naranja-oscuro);
+  font-weight: 700;
+}
+
+/* ---------- Sin resultados ---------- */
+.catalogo__vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: var(--espacio-grande) var(--espacio-medio);
+  border: 1.5px dashed var(--color-naranja-suave-hover);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+  text-align: center;
+}
+
+.catalogo__vacio-icono {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  margin-bottom: 0.35rem;
+  border-radius: 50%;
+  background: var(--color-naranja-suave);
+  color: var(--color-naranja-oscuro);
+}
+
+.catalogo__vacio-titulo {
+  margin: 0;
+  font-weight: 700;
+}
+
+.catalogo__vacio-texto {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--color-texto-suave);
+}
+
+/* ---------- Tablet y computador ---------- */
+@media (min-width: 640px) {
+  /* Foto más baja: tarjetas más compactas */
+  .producto__foto {
+    aspect-ratio: 16 / 10;
+  }
+
+  .productos {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .filtros-catalogo {
+    grid-template-columns: 1fr 1fr auto;
+    align-items: end;
+  }
+
+  /* En el computador: botones uno encima del otro, en una columna angosta */
+  .filtros-catalogo__botones {
+    grid-column: auto;
+    flex-direction: column;
+    width: 9.5rem;
+  }
+
+  .filtros-catalogo__botones .boton {
+    padding: 0.5rem 1rem;
+    font-size: 0.9rem;
+  }
+}
+
+@media (min-width: 900px) {
+  .cabecera-catalogo,
+  .pagina-catalogo .contenido-principal {
+    max-width: 1040px;
+  }
+
+  .productos {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* Pantallas grandes: 4 tarjetas por fila */
+@media (min-width: 1100px) {
+  .productos {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}

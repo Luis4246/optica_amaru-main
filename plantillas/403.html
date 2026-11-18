@@ -1,0 +1,8 @@
+{% extends "errores/_pagina_error.html" %}
+{# Django la muestra cuando una vista dice que no hay permiso (PermissionDenied). #}
+{# Ej.: un trabajador que entra al panel de gerencia.                           #}
+{% block titulo %}Sin permiso · Óptica Amaru{% endblock %}
+{% block codigo %}403{% endblock %}
+{% block icono_error %}{% include "iconos/candado.svg" %}{% endblock %}
+{% block titulo_error %}Esta sección no es para tu cuenta{% endblock %}
+{% block texto_error %}Tu cuenta no tiene permiso para ver esta página. Si crees que es un error, pídele a la gerente que revise tu rol.{% endblock %}

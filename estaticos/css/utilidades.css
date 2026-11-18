@@ -1,0 +1,17 @@
+/* =============================================================================
+   UTILIDADES
+   Clases pequeñas de apoyo que se pueden usar en cualquier página.
+   ============================================================================= */
+
+.texto-centrado { text-align: center; }
+.texto-suave    { color: var(--color-texto-suave); }
+.oculto         { display: none !important; }
+
+/* Oculta un texto a la vista pero lo deja disponible para lectores de pantalla */
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}

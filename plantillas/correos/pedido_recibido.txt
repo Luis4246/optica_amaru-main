@@ -1,0 +1,41 @@
+{% autoescape off %}{% comment %}
+=============================================================================
+CORREO: RESUMEN DEL PEDIDO (apps/pedidos/correos.py · enviar_pedido_recibido)
+Se envía a todos los pedidos al aceptar el presupuesto: cliente con cuenta,
+empresa sin convenio e invitado. Es texto simple (sin HTML).
+pedido: el pedido guardado (temporal.py). url_estado: enlace completo para
+ver el estado. cuentas: cuentas para transferir la seña (o vacío).
+=============================================================================
+{% endcomment %}Hola, {{ pedido.cliente.nombre }}:
+
+¡Recibimos tu pedido en Óptica Amaru!
+
+N° DEL PEDIDO: {{ pedido.numero }}
+Fecha: {{ pedido.fecha }}
+{% if pedido.grupal %}Pedido de {{ pedido.trabajadores|length }} lentes para {{ pedido.empresa }}{% else %}Para: {{ pedido.beneficiario }}{% endif %}
+Plazo: listo en {{ pedido.plazo }} desde que se aprueba
+
+DETALLE
+{% for texto, monto in pedido.lineas %}- {{ texto }}: {{ monto }}
+{% endfor %}Total: {{ pedido.total_clp }}
+{% if pedido.con_convenio %}Cubre {{ pedido.empresa }} ({{ pedido.descuento_texto }}): -{{ pedido.cubre_clp }}
+Tú pagas: {{ pedido.paga_clp }}{% if pedido.cuotas %} en {{ pedido.cuotas }} cuota{{ pedido.cuotas|pluralize }} de {{ pedido.valor_cuota_clp }} por planilla{% endif %}
+
+Enviaremos el presupuesto a {{ pedido.empresa }}. Cuando lo autorice, empezamos a fabricar tus lentes.
+{% endif %}{% if pedido.pago %}
+PAGO
+- Seña del 50 %: {{ pedido.pago.adelanto_clp }} (hasta el {{ pedido.pago.limite }}, 5 días hábiles)
+- Saldo del 50 %: {{ pedido.pago.saldo_clp }} (al retirar)
+
+Puedes pagar la seña en la óptica o por transferencia.{% if cuentas %} Cuentas de la óptica:
+{% for cuenta in cuentas %}- {{ cuenta.banco }} · {{ cuenta.get_tipo_cuenta_display }} N° {{ cuenta.numero_cuenta }} · {{ cuenta.titular }} · RUT {{ cuenta.rut }} · {{ cuenta.correo }}
+{% endfor %}En el comentario de la transferencia escribe el N° {{ pedido.numero }}.{% endif %}
+{% endif %}
+VER EL ESTADO DE TU PEDIDO
+{{ url_estado }}{% if pedido.invitado %}
+Como pediste sin cuenta, entra con el N° {{ pedido.numero }} y tu RUT.{% endif %}
+
+Este correo es un resumen: no reemplaza la boleta o factura, que la óptica entrega al pagar.
+
+Óptica Amaru
+{% endautoescape %}

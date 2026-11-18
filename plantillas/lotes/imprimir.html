@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Lote {{ lote.numero }} (PDF) · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/documento.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-documento{% endblock %}
+
+{% block encabezado %}
+  {% include "parciales/_barra_documento.html" with volver_url=volver_url volver_texto="Volver al lote" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# LOTE COMPLETO PARA IMPRIMIR O GUARDAR EN PDF (HU28, HU37)               #}
+{# Hoja 1: carta con el resumen del lote para la empresa.                  #}
+{# Luego: una autorización de descuento por hoja (salto de página).        #}
+{# PENDIENTE (backend): PDF generado en el servidor y adjunto al lote.     #}
+{# ======================================================================= #}
+
+{# ----- Hoja 1: resumen del lote ----- #}
+<article class="hoja" aria-labelledby="titulo-lote">
+  <header class="hoja__cabecera">
+    <img src="{% static 'imagenes/logo_optica_amaru_horizontal.png' %}" alt="Óptica Amaru" class="hoja__logo" width="140" height="61">
+    <div class="hoja__titulos">
+      <h1 id="titulo-lote" class="hoja__titulo">Lote de pedidos por autorizar</h1>
+      <p class="hoja__numero">{{ lote.numero }} · {{ lote.creado }}</p>
+    </div>
+  </header>
+
+  <dl class="hoja__datos">
+    <div><dt>Empresa</dt><dd>{{ lote.empresa }}</dd></div>
+    <div><dt>Sindicato</dt><dd>{{ lote.sindicato }}</dd></div>
+    <div><dt>Pedidos</dt><dd>{{ lote.cantidad }}</dd></div>
+    <div><dt>Total que cubre el convenio</dt><dd>{{ lote.total_cubre_clp }}</dd></div>
+  </dl>
+
+  <p class="hoja__texto">
+    Enviamos los pedidos de lentes de trabajadores de {{ lote.empresa }} con presupuesto firmado.
+    Cada uno lleva su autorización de descuento por planilla en las hojas siguientes.
+    Les pedimos indicar qué pedidos autorizan.
+  </p>
+
+  <table class="hoja__tabla hoja__tabla--texto">
+    <thead>
+      <tr>
+        <th scope="col">Folio</th>
+        <th scope="col">Pedido</th>
+        <th scope="col">Trabajador</th>
+        <th scope="col">Cubre</th>
+        <th scope="col">Descuento</th>
+        <th scope="col">¿Autoriza?</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for pedido in pedidos %}
+        <tr>
+          <td>{{ pedido.folio }}</td>
+          <td>{{ pedido.numero }}</td>
+          <td>{{ pedido.cliente.nombre }}<br><small>{{ pedido.cliente.rut }}</small></td>
+          <td>{{ pedido.cubre_clp }}</td>
+          <td>{{ pedido.cuotas }} × {{ pedido.valor_cuota_clp }}</td>
+          <td class="hoja__casillas">
+            {% if pedido.respuesta_empresa == "autorizado" %}☑ Sí ☐ No{% elif pedido.respuesta_empresa == "rechazado" %}☐ Sí ☑ No{% else %}☐ Sí ☐ No{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="hoja__firmas">
+    <div class="hoja__firma">Gerencia · Óptica Amaru</div>
+    <div class="hoja__firma">Recibe · {{ lote.empresa }}</div>
+  </div>
+</article>
+
+{# ----- Una autorización por pedido ----- #}
+{% for pedido in pedidos %}
+  {% include "lotes/_autorizacion.html" with pedido=pedido %}
+{% endfor %}
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/imprimir.js' %}?v={{ version }}"></script>
+{% endblock %}

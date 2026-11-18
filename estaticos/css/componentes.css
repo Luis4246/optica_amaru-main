@@ -1,0 +1,1353 @@
+/* =============================================================================
+   COMPONENTES
+   Piezas reutilizables: encabezado, botones, formularios, selector, tarjetas
+   y mensajes. Nombres en español con el formato bloque__elemento--variante.
+   ============================================================================= */
+
+/* ---------- Encabezado ---------- */
+.encabezado {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--espacio-pequeno) var(--espacio-medio);
+}
+
+.encabezado__marca {
+  font-family: var(--fuente-titulos);
+  font-weight: 700;
+}
+
+/* ---------- Cabecera fija de la app (cliente y personal) ----------
+   parciales/_cabecera_cliente.html (☰, logo, campana y Aa+) y
+   parciales/_cabecera_panel.html (☰, logo y Aa+). Queda pegada arriba al
+   bajar en todas las páginas con sesión. El fondo ocupa todo el ancho y el
+   contenido se alinea con la columna de 440 px de la página. */
+.cabecera-cliente,
+.cabecera-panel {
+  position: sticky;
+  top: 0;
+  z-index: 15;                        /* bajo el menú lateral (20 y 21) */
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.6rem max(var(--espacio-medio), calc(50% - 220px + var(--espacio-medio)));
+  border-bottom: 1px solid var(--color-borde);
+  background: var(--color-pantalla);
+}
+
+.cabecera-cliente__logo,
+.cabecera-panel__logo {
+  width: 110px;
+  height: auto;
+}
+
+/* Campana de avisos del cliente (HU19): mismo diseño que los botones
+   volver y cerrar (borde naranja y trazo grueso) */
+.boton-icono.campana {
+  position: relative;
+  width: 2.3rem;
+  height: 2.3rem;
+  margin-right: 0.5rem;
+  border: 2px solid var(--color-naranja-logo);
+  background: var(--color-pantalla);
+  color: var(--color-naranja-oscuro);
+  box-shadow: 0 2px 6px rgba(26, 26, 26, 0.1);
+}
+
+.boton-icono.campana .icono {
+  width: 19px;
+  height: 19px;
+  stroke-width: 2.5;
+}
+
+.boton-icono.campana:hover {
+  background: var(--color-naranja-suave);
+}
+
+/* Con la campana, el logo queda centrado en el espacio que sobra */
+.cabecera-cliente:has(.campana) .cabecera-cliente__logo {
+  margin-inline: auto;
+}
+
+.campana__numero {
+  position: absolute;
+  top: -0.2rem;
+  right: -0.2rem;
+  display: grid;
+  place-items: center;
+  min-width: 1.2rem;
+  height: 1.2rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: var(--color-error);
+  color: #FFFFFF;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+/* ---------- Fila de título de las páginas internas ----------
+   parciales/_cabecera_cuenta.html: volver y título (y Aa+ si no hay sesión). */
+.cabecera-cuenta {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 0.75rem var(--espacio-medio);
+}
+
+.cabecera-cuenta__titulo {
+  flex: 1;
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+/* Bajo la cabecera fija: un poco más de aire arriba */
+.cabecera-cuenta--fila {
+  padding-top: 0.9rem;
+}
+
+/* ---------- Botón Aa+ (agrandar letra) ---------- */
+/* Con el naranja del logo para que se distinga sobre fondos claros */
+.boton-letra {
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 0.3rem 0.7rem;
+  border: 1.5px solid var(--color-naranja-logo);
+  border-radius: 999px;
+  background: var(--color-naranja-suave);
+  color: var(--color-naranja-oscuro);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.boton-letra:hover {
+  background: var(--color-naranja-logo);
+  color: var(--color-pantalla);
+}
+
+/* Activo: panel abierto o letra más grande de lo normal */
+.boton-letra[aria-expanded="true"],
+.boton-letra--activo {
+  background: var(--color-naranja-logo);
+  color: var(--color-pantalla);
+}
+
+/* ---------- Panel del tamaño de letra (se abre con Aa+, js/principal.js) ---------- */
+/* Tarjeta flotante debajo del botón, con la barra para arrastrar. */
+.panel-letra {
+  position: fixed;
+  z-index: 30;                        /* sobre el menú lateral (20 y 21) */
+  width: min(280px, calc(100vw - 16px));
+  padding: 0.9em 1em 0.8em;
+  border: 1px solid var(--color-borde);
+  border-top: 4px solid var(--color-naranja-logo);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+  box-shadow: var(--sombra-suave);
+  /* El panel no crece con la letra: así no se sale de la pantalla.
+     Por eso adentro se usa "em" (relativo a estos 16 px) y no "rem". */
+  font-size: 16px;
+}
+
+.panel-letra[hidden] {
+  display: none;
+}
+
+.panel-letra__cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.6em;
+}
+
+.panel-letra__titulo {
+  font-weight: 700;
+}
+
+/* Porcentaje actual en una píldora naranja */
+.panel-letra__valor {
+  min-width: 3.6em;
+  padding: 0.1em 0.6em;
+  border-radius: 999px;
+  background: var(--color-naranja-suave);
+  color: var(--color-naranja-oscuro);
+  font-size: 0.9em;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* A chica · barra · A grande */
+.panel-letra__control {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+}
+
+.panel-letra__barra {
+  flex: 1;
+  min-width: 0;
+  height: 1.5em;
+  accent-color: var(--color-naranja-logo);   /* color de la barra y el círculo */
+  cursor: pointer;
+}
+
+.panel-letra__paso {
+  display: grid;
+  place-items: center;
+  width: 36px;                        /* en px: los dos círculos del mismo tamaño */
+  height: 36px;
+  flex-shrink: 0;
+  padding: 0;
+  border: 1.5px solid var(--color-naranja-logo);
+  border-radius: 50%;
+  background: var(--color-naranja-suave);
+  color: var(--color-naranja-oscuro);
+  font: inherit;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.panel-letra__paso--menos {
+  font-size: 0.8em;
+}
+
+.panel-letra__paso--mas {
+  font-size: 1.2em;
+}
+
+.panel-letra__paso:hover {
+  background: var(--color-naranja-logo);
+  color: #FFFFFF;
+}
+
+/* "Volver al tamaño normal": enlace simple debajo de la barra */
+.panel-letra__normal {
+  display: block;
+  margin: 0.6em auto 0;
+  padding: 0.2em;
+  border: 0;
+  background: none;
+  color: var(--color-naranja-oscuro);
+  font: inherit;
+  font-size: 0.85em;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ---------- Botones ---------- */
+.boton {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.9rem 1.1rem;
+  border-radius: var(--radio-campo);
+  font: inherit;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.boton:active {
+  transform: scale(0.98);
+}
+
+.boton--principal {
+  background: var(--color-marca);
+  color: var(--color-marca-texto);
+  border: 0;
+}
+
+.boton--principal:hover {
+  background: var(--color-marca-hover);
+}
+
+/* Naranja de la marca: acciones importantes que no son la principal */
+.boton--naranja {
+  background: var(--color-naranja-boton);
+  color: #FFFFFF;                     /* blanco siempre, también en modo nocturno */
+  border: 0;
+}
+
+.boton--naranja:hover {
+  background: var(--color-naranja-boton-hover);
+}
+
+/* Secundario: fondo naranja muy claro con borde naranja */
+.boton--secundario {
+  background: var(--color-naranja-suave);
+  color: var(--color-texto);
+  border: 1.5px solid var(--color-naranja-logo);
+}
+
+.boton--secundario:hover {
+  background: var(--color-naranja-suave-hover);
+}
+
+.boton--enlace {
+  width: auto;
+  padding: 0.25rem;
+  background: none;
+  border: 0;
+  color: var(--color-naranja-oscuro);
+  text-decoration: underline;
+}
+
+/* ---------- Formularios ---------- */
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-medio);
+}
+
+.formulario__campo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.formulario__etiqueta {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.formulario__control {
+  width: 100%;
+  padding: 0.8rem 0.95rem;
+  border: 1.5px solid var(--color-borde-campo);
+  border-radius: var(--radio-campo);
+  background: var(--color-pantalla);
+  color: var(--color-texto);
+  font: inherit;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.formulario__control::placeholder {
+  color: var(--color-texto-ayuda);
+}
+
+.formulario__control:focus {
+  outline: none;
+  border-color: var(--color-naranja-logo);
+  box-shadow: 0 0 0 3px rgba(238, 106, 36, 0.18);
+}
+
+.formulario__ayuda {
+  margin: 0;
+  font-size: 0.85rem;                 /* un poco más grande y marcada para leer mejor */
+  font-weight: 500;
+  color: var(--color-texto-suave);
+}
+
+/* ---------- Errores de los formularios ---------- */
+/* Mensaje rojo con ícono debajo del campo (parciales/_error_campo.html) */
+.formulario__error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-error);
+}
+
+.formulario__error .icono {
+  width: 16px;
+  height: 16px;
+  margin-top: 0.1rem;
+}
+
+/* Campo con error: borde rojo y fondo rojo muy suave */
+.formulario__campo--error .formulario__control {
+  border-color: var(--color-error);
+  background-color: var(--color-error-fondo);
+}
+
+.formulario__campo--error .formulario__control:focus {
+  box-shadow: 0 0 0 3px rgba(155, 28, 28, 0.15);
+}
+
+.formulario__campo--error .formulario__etiqueta {
+  color: var(--color-error);
+}
+
+/* Aviso arriba del formulario (parciales/_alerta_formulario.html) */
+.alerta-formulario {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--color-error);
+  border-left-width: 5px;
+  border-radius: var(--radio-campo);
+  background: var(--color-error-fondo);
+  color: var(--color-error);
+  animation: alerta-aparece 0.3s ease;
+}
+
+.alerta-formulario__icono .icono {
+  width: 22px;
+  height: 22px;
+}
+
+.alerta-formulario__texto {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.alerta-formulario__titulo {
+  margin: 0;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.alerta-formulario__detalle {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--color-texto);
+}
+
+/* Entra con un pequeño movimiento para que se note */
+@keyframes alerta-aparece {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Lista desplegable (select) con flecha propia */
+select.formulario__control {
+  appearance: none;
+  padding-right: 2.75rem;
+  cursor: pointer;
+  /* Flecha hacia abajo dibujada en SVG */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23A8481A' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.9rem center;
+}
+
+/* ---------- Lista de opciones del select (solo CSS) ---------- */
+/* Chrome y Edge permiten dar estilo a la lista con "appearance: base-select".
+   Los navegadores que aún no lo permiten muestran la lista normal. */
+@supports (appearance: base-select) {
+  select.formulario__control,
+  select.formulario__control::picker(select) {
+    appearance: base-select;
+  }
+
+  /* Se oculta la flecha del navegador: se usa la flecha naranja de arriba */
+  select.formulario__control::picker-icon {
+    display: none;
+  }
+
+  /* Caja que se abre con las opciones */
+  select.formulario__control::picker(select) {
+    margin-top: 6px;
+    padding: 6px;
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio-campo);
+    background: var(--color-pantalla);
+    box-shadow: 0 14px 34px rgba(26, 26, 26, 0.14);
+  }
+
+  /* Cada opción */
+  select.formulario__control option {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 0.85rem;
+    border-radius: 9px;
+    color: var(--color-texto);
+    cursor: pointer;
+  }
+
+  /* Opción bajo el mouse o elegida con el teclado */
+  select.formulario__control option:hover,
+  select.formulario__control option:focus-visible {
+    outline: none;
+    background: var(--color-naranja-suave);
+  }
+
+  /* Opción seleccionada: texto naranja y check a la derecha */
+  select.formulario__control option:checked {
+    color: var(--color-naranja-oscuro);
+    font-weight: 700;
+  }
+
+  select.formulario__control option::checkmark {
+    order: 1;                         /* el check va al final, a la derecha */
+    color: var(--color-naranja-logo);
+  }
+}
+
+/* Campo con un botón dentro (ej.: mostrar contraseña) */
+.campo-con-boton {
+  position: relative;
+}
+
+.campo-con-boton .formulario__control {
+  padding-right: 3rem;
+}
+
+.campo-con-boton__boton {
+  position: absolute;
+  top: 50%;
+  right: 0.4rem;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--color-texto-suave);
+  cursor: pointer;
+}
+
+.campo-con-boton__boton:hover {
+  color: var(--color-naranja-oscuro);
+}
+
+/* ---------- Selector segmentado (opciones tipo pestaña) ---------- */
+.selector {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin: 0;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--radio-campo);
+  background: var(--color-superficie);
+}
+
+.selector__opcion {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 0.6rem 0.3rem;
+  border-radius: 9px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--color-texto-suave);
+  cursor: pointer;
+}
+
+/* El círculo del radio se oculta, pero sigue accesible con teclado */
+.selector__opcion input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.selector__opcion:has(input:checked) {
+  background: var(--color-pantalla);
+  color: var(--color-texto);
+  box-shadow: 0 1px 4px rgba(26, 26, 26, 0.12);
+}
+
+.selector__opcion:has(input:focus-visible) {
+  outline: 2px solid var(--color-naranja-logo);
+}
+
+/* ---------- Íconos SVG (plantillas/iconos) ---------- */
+.icono {
+  display: block;
+  flex-shrink: 0;
+}
+
+/* Botón que solo muestra un ícono (ej.: cerrar sesión) */
+.boton-icono {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1.5px solid var(--color-borde);
+  border-radius: 50%;
+  background: var(--color-pantalla);
+  color: var(--color-texto);
+  cursor: pointer;
+}
+
+.boton-icono:hover {
+  border-color: var(--color-naranja-logo);
+  color: var(--color-naranja-oscuro);
+}
+
+/* Botón volver (←) de todas las cabeceras: más grande, borde naranja y
+   flecha gruesa para que se vea bien con poca visión o sobre fondo claro.
+   Se reconoce por su aria-label ("Volver", "Volver al inicio"...). */
+a.boton-icono[aria-label^="Volver"] {
+  width: 2.4rem;                      /* en rem: crece junto con la letra (Aa+) */
+  height: 2.4rem;
+  border: 2px solid var(--color-naranja-logo);
+  background: var(--color-pantalla);
+  color: var(--color-naranja-oscuro);
+  box-shadow: 0 2px 6px rgba(26, 26, 26, 0.1);
+}
+
+a.boton-icono[aria-label^="Volver"] .icono {
+  width: 19px;
+  height: 19px;
+  stroke-width: 2.5;
+}
+
+a.boton-icono[aria-label^="Volver"]:hover {
+  background: var(--color-naranja-suave);
+}
+
+/* Botón cerrar (×) de la ventana de horas y del menú lateral: mismo diseño
+   que el botón volver (borde naranja y trazo grueso), un poco más chico para que vaya en proporción con la letra. */
+.boton-icono[aria-label^="Cerrar"] {
+  width: 2.3rem;
+  height: 2.3rem;
+  border: 2px solid var(--color-naranja-logo);
+  background: var(--color-pantalla);
+  color: var(--color-naranja-oscuro);
+  box-shadow: 0 2px 6px rgba(26, 26, 26, 0.1);
+}
+
+.boton-icono[aria-label^="Cerrar"] .icono {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2.5;
+}
+
+.boton-icono[aria-label^="Cerrar"]:hover {
+  background: var(--color-naranja-suave);
+}
+
+/* Variante naranja (botón ☰): igual al Aa+ para que no se pierda en el fondo */
+.boton-icono--naranja {
+  border-color: var(--color-naranja-logo);
+  background: var(--color-naranja-suave);
+  color: var(--color-naranja-oscuro);
+}
+
+.boton-icono--naranja:hover {
+  background: var(--color-naranja-logo);
+  color: #FFFFFF;
+}
+
+/* ---------- Logo en modo nocturno ---------- */
+/* El logo tiene letras negras: en modo nocturno se pone sobre un círculo blanco */
+html.modo-nocturno .logo-marca {
+  padding: 3px;
+  border-radius: 50%;
+  background: #FFFFFF;
+}
+
+/* Logos con versión nocturna (letras claras, sin recuadro blanco) */
+.logo-nocturno {
+  display: none;
+}
+
+html.modo-nocturno .logo-diurno {
+  display: none;
+}
+
+html.modo-nocturno .logo-nocturno {
+  display: block;
+}
+
+/* ---------- Tarjetas del menú ---------- */
+.menu-tarjetas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-height: 118px;
+  padding: var(--espacio-medio);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+  color: var(--color-texto);
+  text-decoration: none;
+  box-shadow: 0 2px 8px rgba(26, 26, 26, 0.04);
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.tarjeta:hover {
+  border-color: var(--color-naranja-logo);
+  box-shadow: var(--sombra-suave);
+  transform: translateY(-2px);
+}
+
+.tarjeta__icono {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-bottom: 0.35rem;
+  border-radius: 12px;
+  background: var(--color-naranja-suave);
+  color: var(--color-naranja-oscuro);
+}
+
+.tarjeta__titulo {
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.tarjeta__detalle {
+  font-size: 0.8rem;
+  color: var(--color-texto-suave);
+}
+
+/* Tarjeta principal: ocupa todo el ancho y va en naranja */
+.tarjeta--destacada {
+  grid-column: span 2;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--espacio-medio);
+  min-height: 0;
+  border: 0;
+  background: var(--color-coral);
+  transition: background-color 0.2s ease, transform 0.15s ease;
+  color: #FFFFFF;
+  box-shadow: 0 8px 22px rgba(212, 74, 40, 0.3);
+}
+
+.tarjeta--destacada:hover {
+  background: var(--color-coral-hover);
+}
+
+.tarjeta--destacada .tarjeta__icono {
+  margin: 0;
+  background: rgba(255, 255, 255, 0.22);
+  color: #FFFFFF;
+}
+
+.tarjeta--destacada .tarjeta__texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+/* Título grande y en negrita: así el blanco se lee bien sobre el naranja vivo */
+.tarjeta--destacada .tarjeta__titulo {
+  font-size: 1.2rem;
+}
+
+.tarjeta--destacada .tarjeta__detalle {
+  color: #FFFFFF;
+  font-size: 0.88rem;                 /* un poco más grande: se lee mejor */
+  font-weight: 600;
+}
+
+/* ---------- Etiqueta de estado (ej.: "En laboratorio") ---------- */
+.etiqueta-estado {
+  display: inline-block;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  background: var(--color-aviso-fondo);
+  color: var(--color-aviso);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+/* ---------- Menú lateral (se abre con el botón ☰) ---------- */
+/* Fondo oscuro detrás del menú; al tocarlo se cierra */
+.menu-lateral__fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: rgba(26, 26, 26, 0.45);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.25s ease, visibility 0.25s ease;
+}
+
+/* Panel que entra desde la izquierda */
+.menu-lateral {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 21;
+  display: flex;
+  flex-direction: column;
+  width: min(82vw, 320px);
+  padding: var(--espacio-medio);
+  background: var(--color-pantalla);
+  box-shadow: 4px 0 24px rgba(26, 26, 26, 0.15);
+  transform: translateX(-100%);
+  visibility: hidden;
+  transition: transform 0.25s ease, visibility 0.25s ease;
+  overflow-y: auto;
+}
+
+/* Estado abierto (lo agrega js/menu_lateral.js) */
+.menu-abierto .menu-lateral {
+  transform: translateX(0);
+  visibility: visible;
+  transition: transform 0.25s ease, visibility 0s; /* visible al instante para poder enfocarlo */
+}
+
+.menu-abierto .menu-lateral__fondo {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* Evita que la página de atrás se desplace con el menú abierto */
+.menu-abierto body {
+  overflow: hidden;
+}
+
+/* Cabecera del menú: logo, nombre del cliente y botón cerrar */
+/* Fondo naranja suave (no tan fuerte) que ocupa todo el ancho del menú,
+   con una línea naranja abajo, para que no se vea pálida */
+.menu-lateral__cabecera {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: calc(var(--espacio-medio) * -1) calc(var(--espacio-medio) * -1) 0;
+  padding: var(--espacio-medio);
+  border-bottom: 2px solid var(--color-naranja-logo);
+  background: var(--color-naranja-suave-hover);
+}
+
+/* Logo del menú: un poco más grande, en un círculo blanco con borde
+   negro fino para que se note sobre el fondo naranja */
+.menu-lateral__logo {
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  padding: 3px;
+  border: 1.5px solid var(--color-texto);
+  border-radius: 50%;
+  background: #FFFFFF;
+  object-fit: contain;
+}
+
+.menu-lateral__usuario {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.menu-lateral__nombre {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+/* "Óptica Amaru" bajo el nombre: negro y marcado para que se lea bien */
+.menu-lateral__rol {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-texto);
+}
+
+/* Lista de enlaces */
+.menu-lateral__lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: var(--espacio-medio) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menu-lateral__enlace {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.7rem 0.75rem;
+  border: 0;
+  border-radius: var(--radio-campo);
+  background: none;
+  color: var(--color-texto);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.menu-lateral__enlace .icono {
+  color: var(--color-naranja-oscuro);
+}
+
+.menu-lateral__enlace:hover {
+  background: var(--color-superficie);
+}
+
+/* Página en la que está el cliente */
+.menu-lateral__enlace[aria-current="page"] {
+  background: var(--color-naranja-suave);
+  color: var(--color-naranja-oscuro);
+}
+
+/* Sección "Protección de la vista" */
+.menu-lateral__seccion {
+  padding-top: var(--espacio-medio);
+  border-top: 1px solid var(--color-borde);
+}
+
+.menu-lateral__subtitulo {
+  margin: 0 0 0.35rem;
+  padding: 0 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-family: var(--fuente-texto);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-texto-suave);
+}
+
+/* Cerrar sesión: queda abajo, separado del resto */
+.menu-lateral__salir {
+  margin-top: auto;
+  padding-top: var(--espacio-medio);
+  border-top: 1px solid var(--color-borde);
+}
+
+.menu-lateral__salir .menu-lateral__enlace,
+.menu-lateral__salir .icono {
+  color: var(--color-error);
+}
+
+/* Sin animaciones si la persona lo pidió en su sistema */
+@media (prefers-reduced-motion: reduce) {
+  .menu-lateral,
+  .menu-lateral__fondo {
+    transition: none;
+  }
+}
+
+/* ---------- Interruptor (encendido / apagado) ---------- */
+/* <label class="interruptor"> con un <input type="checkbox" role="switch"> */
+.interruptor {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radio-campo);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.interruptor:hover {
+  background: var(--color-superficie);
+}
+
+.interruptor .icono {
+  color: var(--color-naranja-oscuro);
+}
+
+.interruptor__texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.interruptor__detalle {
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: var(--color-texto-suave);
+}
+
+/* El checkbox real queda invisible pero sigue funcionando con teclado */
+.interruptor__control {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+/* Pista y círculo dibujados con CSS */
+.interruptor__pista {
+  position: relative;
+  flex-shrink: 0;
+  width: 2.6rem;
+  height: 1.5rem;
+  border-radius: 999px;
+  background: var(--color-borde);
+  transition: background-color 0.2s ease;
+}
+
+.interruptor__pista::after {
+  content: "";
+  position: absolute;
+  top: 0.2rem;
+  left: 0.2rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  background: #FFFFFF;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.2s ease;
+}
+
+.interruptor__control:checked + .interruptor__pista {
+  background: var(--color-naranja-boton);
+}
+
+.interruptor__control:checked + .interruptor__pista::after {
+  transform: translateX(1.1rem);
+}
+
+.interruptor__control:focus-visible + .interruptor__pista {
+  outline: 2px solid var(--color-naranja-logo);
+  outline-offset: 2px;
+}
+
+/* ---------- Casilla de verificación personalizada ---------- */
+/* <label class="casilla"> con <input type="checkbox" class="casilla__control"> */
+.casilla {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  cursor: pointer;
+}
+
+/* El checkbox real queda invisible pero funciona con teclado y lectores */
+.casilla__control {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.casilla__caja {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  flex-shrink: 0;
+  border: 2px solid var(--color-texto-suave);
+  border-radius: 6px;
+  background: var(--color-pantalla);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+/* Marca ✓ dibujada con bordes */
+.casilla__caja::after {
+  content: "";
+  width: 0.4rem;
+  height: 0.75rem;
+  margin-top: -0.15rem;
+  border: solid #FFFFFF;
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(45deg) scale(0);
+  transition: transform 0.15s ease;
+}
+
+.casilla__control:checked + .casilla__caja {
+  border-color: var(--color-coral);
+  background: var(--color-coral);
+}
+
+.casilla__control:checked + .casilla__caja::after {
+  transform: rotate(45deg) scale(1);
+}
+
+.casilla__control:focus-visible + .casilla__caja {
+  outline: 2px solid var(--color-naranja-logo);
+  outline-offset: 2px;
+}
+
+.casilla__texto {
+  line-height: 1.4;
+}
+
+/* ---------- Botón desactivado ---------- */
+.boton:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ---------- Código de verificación de 6 dígitos ---------- */
+/* parciales/_codigo_verificacion.html + js/codigo_verificacion.js */
+.codigo {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.codigo__titulo {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.codigo__casillas {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.45rem;
+}
+
+.codigo__casilla {
+  width: 100%;
+  min-width: 0;
+  height: 3.4rem;
+  padding: 0;
+  border: 1.5px solid var(--color-borde-campo);
+  border-radius: var(--radio-campo);
+  background: var(--color-pantalla);
+  color: var(--color-texto);
+  font: inherit;
+  font-family: var(--fuente-titulos);
+  font-size: 1.5rem;
+  font-weight: 700;
+  text-align: center;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.codigo__casilla:focus {
+  outline: none;
+  border-color: var(--color-naranja-logo);
+  box-shadow: 0 0 0 3px rgba(238, 106, 36, 0.18);
+}
+
+/* Casilla con número: borde coral */
+.codigo__casilla--llena {
+  border-color: var(--color-coral);
+}
+
+.codigo__tiempo {
+  margin: 0.6rem 0 0;
+  font-size: 0.85rem;
+  color: var(--color-texto-suave);
+  text-align: center;
+}
+
+.codigo__tiempo--vencido {
+  color: var(--color-error);
+  font-weight: 600;
+}
+
+/* ---------- Filtro de luz azul (Protección de la vista) ---------- */
+/* Capa cálida sobre toda la página; no bloquea los clics */
+html.filtro-luz-azul body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(255, 150, 50, 0.16);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+/* ---------- Separador con texto ("o") ---------- */
+.separador {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.8rem;
+  color: var(--color-texto-suave);
+}
+
+.separador::before,
+.separador::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--color-borde);
+}
+
+/* ---------- Mensajes del sistema ----------
+   Tienen una × para cerrarlos. Al irse se deslizan a la derecha mientras se
+   desvanecen y después se cierra su espacio, para que la página no salte
+   de golpe (estaticos/js/mensajes.js). */
+.mensajes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 440px;
+  list-style: none;
+  margin: var(--espacio-medio) auto 0;
+  padding: 0 var(--espacio-medio);
+}
+
+.mensaje {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 0.5rem 0.75rem 1rem;
+  border-radius: var(--radio-campo);
+  font-size: 0.9rem;
+  font-weight: 600;
+  overflow: hidden;
+  animation: mensaje-entra 0.3s ease;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.mensaje__texto {
+  flex: 1;
+}
+
+.mensaje--success { background: var(--color-exito-fondo); color: var(--color-exito); }
+.mensaje--warning { background: var(--color-aviso-fondo); color: var(--color-aviso); }
+.mensaje--error   { background: var(--color-error-fondo); color: var(--color-error); }
+.mensaje--info    { background: var(--color-naranja-suave); color: var(--color-naranja-oscuro); }
+
+/* Botón × (toma el color del mensaje) */
+.mensaje__cerrar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 1.9rem;
+  height: 1.9rem;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.75;
+}
+
+.mensaje__cerrar:hover {
+  background: rgba(0, 0, 0, 0.06);
+  opacity: 1;
+}
+
+.mensaje__cerrar .icono {
+  width: 16px;
+  height: 16px;
+}
+
+/* Barrita que se va acortando: el tiempo que le queda al mensaje.
+   Se detiene mientras el mouse está encima (para alcanzar a leerlo). */
+.mensaje__tiempo {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 3px;
+  background: currentColor;
+  opacity: 0.35;
+  transform-origin: left;
+  animation: mensaje-tiempo 8s linear forwards;
+}
+
+.mensaje:hover .mensaje__tiempo {
+  animation-play-state: paused;
+}
+
+/* Paso 1 al irse: se desliza a la derecha y se desvanece */
+.mensaje--saliendo {
+  opacity: 0;
+  transform: translateX(40px);
+}
+
+/* Paso 2: se cierra el espacio que ocupaba */
+.mensaje--cerrando {
+  transition: height 0.25s ease, padding 0.25s ease, margin 0.25s ease;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+@keyframes mensaje-entra {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes mensaje-tiempo {
+  from { transform: scaleX(1); }
+  to   { transform: scaleX(0); }
+}
+
+
+/* =============================================================================
+   PÍLDORAS DE ESTADO (cliente y personal)
+   Pedido: recibido, por_autorizar, en_laboratorio, listo, retirado,
+           rechazado, cancelado
+   Receta: por_revisar, revisada, vencida
+   Lote:   por_revisar, enviado, respondido
+   ============================================================================= */
+.estado-pedido,
+.estado-receta,
+.estado-lote {
+  display: inline-block;
+  flex-shrink: 0;
+  padding: 0.2rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.estado-pedido--recibido,
+.estado-pedido--en_laboratorio { background: var(--color-naranja-suave); color: var(--color-naranja-oscuro); }
+.estado-pedido--por_autorizar  { background: var(--color-aviso-fondo); color: var(--color-aviso); }
+.estado-pedido--listo,
+.estado-pedido--retirado       { background: var(--color-exito-fondo); color: var(--color-exito); }
+.estado-pedido--rechazado,
+.estado-pedido--cancelado      { background: var(--color-error-fondo); color: var(--color-error); }
+
+.estado-receta--revisada       { background: var(--color-exito-fondo); color: var(--color-exito); }
+.estado-receta--por_revisar    { background: var(--color-aviso-fondo); color: var(--color-aviso); }
+.estado-receta--vencida        { background: var(--color-error-fondo); color: var(--color-error); }
+
+/* Estado del pago 50 % / 50 % (particular y empresa sin convenio) */
+.estado-pago {
+  display: inline-block;
+  flex-shrink: 0;
+  padding: 0.2rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.estado-pago--falta_adelanto  { background: var(--color-naranja-suave); color: var(--color-naranja-oscuro); }
+.estado-pago--falta_saldo     { background: var(--color-aviso-fondo); color: var(--color-aviso); }
+.estado-pago--pagado          { background: var(--color-exito-fondo); color: var(--color-exito); }
+
+.estado-lote--por_revisar      { background: var(--color-aviso-fondo); color: var(--color-aviso); }
+.estado-lote--enviado          { background: var(--color-naranja-suave); color: var(--color-naranja-oscuro); }
+.estado-lote--respondido       { background: var(--color-exito-fondo); color: var(--color-exito); }
+
+
+/* =============================================================================
+   CONTADOR DE SEÑA PENDIENTE (tarjeta "Mis pedidos" y menú lateral)
+   ============================================================================= */
+.tarjeta--con-contador {
+  position: relative;
+}
+
+.tarjeta__contador,
+.menu-lateral__contador {
+  display: grid;
+  place-items: center;
+  min-width: 1.4rem;
+  height: 1.4rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: var(--color-naranja-boton);
+  color: #FFFFFF;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.tarjeta__contador {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+}
+
+.menu-lateral__contador {
+  margin-left: auto;
+}

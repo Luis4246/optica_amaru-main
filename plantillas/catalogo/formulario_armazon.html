@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}{% if editando %}Editar armazón{% else %}Nuevo armazón{% endif %} · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/panel_personal.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/administracion.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-panel{% endblock %}
+
+{# Encabezado (☰, logo y Aa+) y menú lateral del personal #}
+{% block encabezado %}
+  {% include "parciales/_cabecera_panel.html" with panel="gerencia" activa="catalogo" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# Agregar o editar un armazón (HU35)                                      #}
+{#                                                                         #}
+{# form: modelo, tipo_uso, certificacion, precio y foto.                   #}
+{# variantes: formset con filas de color, talla y stock (mínimo una).      #}
+{# editando: True al editar y False al crear.                              #}
+{#                                                                         #}
+{# Para que funcione:                                                      #}
+{#   - enctype="multipart/form-data": sin esto la foto no se guarda.       #}
+{#   - variantes.management_form antes de las filas.                       #}
+{#   - fila.hidden_fields en cada fila (id de la variante).                #}
+{# ======================================================================= #}
+<section class="admin admin--formulario" aria-labelledby="titulo-armazon">
+
+  <div class="admin__cabecera">
+    <a href="{% url 'catalogo:administrar' %}" class="admin__volver">
+      {% include "iconos/flecha_izquierda.svg" %} Catálogo
+    </a>
+    <h1 id="titulo-armazon" class="admin__titulo">{% if editando %}Editar armazón{% else %}Nuevo armazón{% endif %}</h1>
+    <p class="admin__intro">Todos los colores y tallas del armazón tienen el mismo precio.</p>
+  </div>
+
+  <form method="post" enctype="multipart/form-data" class="tarjeta-formulario formulario" novalidate>
+    {% csrf_token %}
+
+    {# Aviso arriba del formulario (parciales/_alerta_formulario.html) #}
+    {% include "parciales/_alerta_formulario.html" with formulario=form %}
+
+    {# ===================================================================== #}
+    {# 1. Datos del armazón                                                  #}
+    {# ===================================================================== #}
+    <fieldset class="tarjeta-formulario__grupo">
+      <legend class="tarjeta-formulario__subtitulo"><span class="tarjeta-formulario__paso">1</span> Datos del armazón</legend>
+
+      {% include "parciales/_campo_formulario.html" with campo=form.modelo %}
+      <div class="formulario__dos-columnas">
+        {% include "parciales/_campo_formulario.html" with campo=form.tipo_uso %}
+        {# Precio: se escribe a mano para mostrar el "$" adelante y "CLP" atrás.   #}
+        {# Se guarda como número entero, por eso va sin puntos (25000).            #}
+        <div class="formulario__campo{% if form.precio.errors %} formulario__campo--error{% endif %}">
+          <label for="{{ form.precio.id_for_label }}" class="formulario__etiqueta">Precio</label>
+          <div class="campo-precio">
+            <span class="campo-precio__signo" aria-hidden="true">$</span>
+            <input type="number" name="{{ form.precio.html_name }}" id="{{ form.precio.id_for_label }}"
+                   value="{{ form.precio.value|default_if_none:'' }}"
+                   class="formulario__control"{% if form.precio.errors %} aria-invalid="true"{% endif %}
+                   min="0" step="1" inputmode="numeric" placeholder="25000"
+                   aria-describedby="ayuda-precio">
+            <span class="campo-precio__moneda" aria-hidden="true">CLP</span>
+          </div>
+          <p id="ayuda-precio" class="formulario__ayuda">Solo números, sin puntos. Ej.: 25000 = $25.000</p>
+          {% include "parciales/_error_campo.html" with campo=form.precio %}
+        </div>
+      </div>
+      {% include "parciales/_campo_formulario.html" with campo=form.certificacion %}
+
+      {# Foto del armazón: diseño propio en vez del botón del navegador     #}
+      {# ("Choose File" sale en el idioma del navegador y no se puede cambiar). #}
+      {# El campo real queda oculto y el <label> hace de botón.              #}
+      {# js/foto_armazon.js muestra el nombre y la vista previa al elegirla.  #}
+      {# La casilla se llama "foto-clear": así la reconoce el formulario.    #}
+      <div class="campo-foto{% if form.foto.errors %} formulario__campo--error{% endif %}">
+
+        {# Vista previa: la foto actual, o los lentes si aún no tiene #}
+        <div class="campo-foto__vista{% if not form.instance.foto %} campo-foto__vista--vacia{% endif %}">
+          <img id="vista-foto" src="{% if form.instance.foto %}{{ form.instance.foto.url }}{% endif %}"
+               alt="Foto del armazón" width="104" height="104"{% if not form.instance.foto %} hidden{% endif %}>
+          <span id="vista-foto-vacia" aria-hidden="true"{% if form.instance.foto %} hidden{% endif %}>{% include "iconos/gafas.svg" %}</span>
+        </div>
+
+        <div class="campo-foto__control">
+          <span class="formulario__etiqueta">Foto</span>
+
+          <input type="file" name="{{ form.foto.html_name }}" id="{{ form.foto.id_for_label }}"
+                 accept="image/jpeg,image/png" class="subir-foto__campo">
+          <label for="{{ form.foto.id_for_label }}" class="subir-foto">
+            {% include "iconos/subir.svg" %}
+            <span class="subir-foto__texto">
+              <span id="accion-foto" class="subir-foto__accion">{% if form.instance.foto %}Cambiar foto{% else %}Elegir foto{% endif %}</span>
+              <span id="nombre-foto" class="subir-foto__nombre">JPG o PNG, máx. 5 MB</span>
+            </span>
+          </label>
+
+          {% if form.instance.foto %}
+            <label class="campo-foto__quitar">
+              <input type="checkbox" name="{{ form.foto.html_name }}-clear" id="{{ form.foto.id_for_label }}-quitar">
+              Quitar la foto actual
+            </label>
+          {% endif %}
+          {% include "parciales/_error_campo.html" with campo=form.foto %}
+        </div>
+      </div>
+    </fieldset>
+
+    <hr class="tarjeta-formulario__separador">
+
+    {# ===================================================================== #}
+    {# 2. Colores, tallas y stock (formset)                                  #}
+    {# Se ve una fila vacía (más las ya guardadas). El botón "+" muestra    #}
+    {# otra fila (js/variantes_armazon.js). Las filas vacías se ignoran.    #}
+    {# Un color agotado queda con stock 0: las guardadas no se borran.      #}
+    {# ===================================================================== #}
+    <fieldset class="tarjeta-formulario__grupo">
+      <legend class="tarjeta-formulario__subtitulo"><span class="tarjeta-formulario__paso">2</span> Colores, tallas y stock</legend>
+      <p class="formulario__ayuda">Una fila por cada combinación de color y talla, con las unidades que hay.</p>
+
+      {{ variantes.management_form }}
+
+      {% for error in variantes.non_form_errors %}
+        <p class="formulario__error">{% include "iconos/alerta.svg" %} <span>{{ error }}</span></p>
+      {% endfor %}
+
+      <div id="lista-variantes" class="variantes">
+        {% for fila in variantes %}
+          {# Se muestran: las guardadas, la primera vacía y las que traen datos o errores #}
+          <div class="variante"{% if forloop.counter0 > variantes.initial_form_count and not fila.errors %}{% if not variantes.is_bound or not fila.has_changed %} hidden{% endif %}{% endif %}>
+            {% for oculto in fila.hidden_fields %}{{ oculto }}{% endfor %}
+            {% for error in fila.non_field_errors %}
+              <p class="formulario__error variante__error">{% include "iconos/alerta.svg" %} <span>{{ error }}</span></p>
+            {% endfor %}
+            {% include "parciales/_campo_formulario.html" with campo=fila.color %}
+            {% include "parciales/_campo_formulario.html" with campo=fila.talla %}
+            {% include "parciales/_campo_formulario.html" with campo=fila.stock %}
+            {# Solo las filas nuevas se pueden quitar (la primera es obligatoria) #}
+            {% if forloop.counter0 >= variantes.initial_form_count and forloop.counter0 >= variantes.min_num %}
+              <button type="button" class="variante__quitar" aria-label="Quitar esta fila">{% include "iconos/cerrar.svg" %}</button>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+
+      <button type="button" id="boton-agregar-variante" class="boton-agregar">
+        {% include "iconos/mas.svg" %} Agregar otro color o talla
+      </button>
+
+      {# Fila modelo que copia el botón "+" (Django reemplaza __prefix__ por el número de fila) #}
+      <template id="plantilla-variante">
+        <div class="variante">
+          {% for oculto in variantes.empty_form.hidden_fields %}{{ oculto }}{% endfor %}
+          {% include "parciales/_campo_formulario.html" with campo=variantes.empty_form.color %}
+          {% include "parciales/_campo_formulario.html" with campo=variantes.empty_form.talla %}
+          {% include "parciales/_campo_formulario.html" with campo=variantes.empty_form.stock %}
+          <button type="button" class="variante__quitar" aria-label="Quitar esta fila">{% include "iconos/cerrar.svg" %}</button>
+        </div>
+      </template>
+    </fieldset>
+
+    <div class="tarjeta-formulario__botones">
+      <a href="{% url 'catalogo:administrar' %}" class="boton boton--secundario">Cancelar</a>
+      <button type="submit" class="boton boton--principal">{% if editando %}Guardar cambios{% else %}Agregar armazón{% endif %}</button>
+    </div>
+  </form>
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/menu_lateral.js' %}?v={{ version }}"></script>
+  <script src="{% static 'js/foto_armazon.js' %}?v={{ version }}"></script>
+  <script src="{% static 'js/variantes_armazon.js' %}?v={{ version }}"></script>
+{% endblock %}

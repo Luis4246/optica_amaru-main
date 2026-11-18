@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Autorización {{ pedido.numero }} · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/documento.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-documento{% endblock %}
+
+{% block encabezado %}
+  {% include "parciales/_barra_documento.html" with volver_url=volver_url volver_texto="Volver al pedido" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# AUTORIZACIÓN DE DESCUENTO DE UN PEDIDO (HU37)                           #}
+{# "Imprimir o guardar PDF" usa el diálogo del navegador.                  #}
+{# PENDIENTE (backend): PDF generado en el servidor y adjunto al pedido.   #}
+{# ======================================================================= #}
+{% include "lotes/_autorizacion.html" with pedido=pedido %}
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/imprimir.js' %}?v={{ version }}"></script>
+{% endblock %}

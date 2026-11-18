@@ -1,0 +1,8 @@
+{% extends "errores/_pagina_error.html" %}
+{# Django la muestra cuando la ruta no existe (solo con MODO_DEPURACION=0). #}
+{# Con la depuración activa se ve la página técnica amarilla de Django.     #}
+{% block titulo %}Página no encontrada · Óptica Amaru{% endblock %}
+{% block codigo %}404{% endblock %}
+{% block icono_error %}{% include "iconos/gafas.svg" %}{% endblock %}
+{% block titulo_error %}No encontramos esta página{% endblock %}
+{% block texto_error %}Puede que el enlace esté mal escrito o que la página ya no exista. Revisa la dirección o vuelve al inicio.{% endblock %}

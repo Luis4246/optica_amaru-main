@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Resumen del pedido · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/cuenta.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/pedido.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-pedido{% endblock %}
+
+{% block encabezado %}
+  {% include "parciales/_cabecera_cuenta.html" with titulo="Resumen" volver_url=paso_anterior %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# SOLICITAR LENTES · PASO 3: resumen, cobertura y cuotas (HU14, HU15)     #}
+{#                                                                         #}
+{# Lo que necesita esta plantilla (PENDIENTE backend · Jorge y Elizabeth): #}
+{#   paso_anterior: dirección del paso 2 (botón volver).                   #}
+{#   pedido:                                                               #}
+{#     lineas: pares (texto, monto en pesos) del armazón, cristal y        #}
+{#             tratamientos.                                               #}
+{#     total_clp, paga_clp y paga (número, para calcular las cuotas).      #}
+{#     con_convenio: True si el cliente es de empresa con convenio.        #}
+{#     empresa, descuento_texto ("50 %" o "$30.000"), cubre y cubre_clp. #}
+{#     cuotas_opciones: 1 hasta el máximo del convenio; cuotas_maximo;    #}
+{#     cuotas: las que eligió antes (por defecto 3).                     #}
+{#     meses_inicio: meses que se pueden elegir para el primer descuento.  #}
+{#     beneficiario, receta y plazo (tiempo de entrega del cristal).       #}
+{#                                                                         #}
+{#     areas (HU43): áreas del convenio con nombre, descuento_texto y      #}
+{#     cuotas_maximo; area: la elegida; falta_area: hay áreas y aún no     #}
+{#     elige (no se muestran la cobertura ni las cuotas, ni se puede       #}
+{#     aceptar).                                                           #}
+{#                                                                         #}
+{# Campos que envía (POST): cuotas y mes_inicio (solo con convenio).       #}
+{# Con áreas, también area; el botón "Ver mi descuento" (accion=area) lo   #}
+{# toca js/area_pedido.js al cambiar el área.                              #}
+{# El valor de cada cuota lo calcula js/cuotas_pedido.js mientras elige;   #}
+{# el backend lo vuelve a calcular al guardar.                             #}
+{# ======================================================================= #}
+<section class="pedido" aria-labelledby="titulo-paso">
+  {% include "parciales/_pasos_pedido.html" with paso=3 %}
+
+  <form method="post" class="pedido__formulario" novalidate>
+    {% csrf_token %}
+
+    {% if form %}{% include "parciales/_alerta_formulario.html" with formulario=form %}{% endif %}
+
+    <h2 id="titulo-paso" class="solo-lector">Resumen del pedido</h2>
+
+    {# ===================================================================== #}
+    {# Para quién, con qué receta y cuándo está listo                         #}
+    {# ===================================================================== #}
+    <dl class="ficha-pedido">
+      <div><dt>Para</dt><dd>{{ pedido.beneficiario }}</dd></div>
+      <div><dt>Receta</dt><dd>{{ pedido.receta }}</dd></div>
+      <div><dt>Entrega</dt><dd>{% include "iconos/reloj.svg" %} Listo en {{ pedido.plazo }} desde que se aprueba</dd></div>
+    </dl>
+
+    {# ===================================================================== #}
+    {# Área del sindicato (HU43): cada área tiene su descuento y sus cuotas   #}
+    {# ===================================================================== #}
+    {% if pedido.areas %}
+      <fieldset class="area-pedido{% if pedido.falta_area %} area-pedido--falta{% endif %}" data-area-pedido>
+        <legend class="area-pedido__titulo">Tu área en {{ pedido.empresa }}</legend>
+        <div class="area-pedido__fila">
+          <select id="campo-area" name="area" class="formulario__control" aria-describedby="ayuda-area" data-area-select>
+            {% if pedido.falta_area %}<option value="" selected disabled>Elige tu área</option>{% endif %}
+            {% for area in pedido.areas %}
+              <option value="{{ area.nombre }}" {% if area.nombre == pedido.area %}selected{% endif %}>{{ area.nombre }} · {{ area.descuento_texto }} · hasta {{ area.cuotas_maximo }} cuota{{ area.cuotas_maximo|pluralize }}</option>
+            {% endfor %}
+          </select>
+          {# Sin JavaScript se toca este botón; con JS se toca solo al cambiar el área #}
+          <button type="submit" name="accion" value="area" class="boton boton--secundario area-pedido__boton" data-area-boton>Ver mi descuento</button>
+        </div>
+        <p id="ayuda-area" class="formulario__ayuda">Tu sindicato tiene un descuento distinto para cada área. Tu empresa lo revisa al autorizar el pedido.</p>
+      </fieldset>
+    {% endif %}
+
+    {# ===================================================================== #}
+    {# Desglose de montos (HU15): siempre visible antes de confirmar          #}
+    {# ===================================================================== #}
+    <div class="montos">
+      <ul class="montos__lineas">
+        {% for texto, monto in pedido.lineas %}
+          <li class="montos__linea"><span>{{ texto }}</span><span>{{ monto }}</span></li>
+        {% endfor %}
+        <li class="montos__linea montos__linea--total"><span>Total</span><span>{{ pedido.total_clp }}</span></li>
+        {% if pedido.falta_area %}
+          <li class="montos__linea montos__linea--pendiente"><span>Cubre {{ pedido.empresa }}</span><span>Elige tu área</span></li>
+        {% elif pedido.con_convenio and pedido.cubre %}
+          <li class="montos__linea montos__linea--cobertura">
+            <span>Cubre {{ pedido.empresa }} ({{ pedido.descuento_texto }})</span>
+            <span>− {{ pedido.cubre_clp }}</span>
+          </li>
+        {% endif %}
+      </ul>
+      {% if not pedido.falta_area %}
+        <p class="montos__paga">
+          <span>Tú pagas</span>
+          <strong>{{ pedido.paga_clp }}</strong>
+        </p>
+      {% endif %}
+    </div>
+
+    {# ===================================================================== #}
+    {# Descuento por planilla en cuotas (HU14): solo con convenio y si queda  #}
+    {# algo por pagar (con cobertura de 100 % no hay cuotas)                  #}
+    {# ===================================================================== #}
+    {% if pedido.falta_area %}
+      {# HU43: sin área todavía no se sabe el descuento ni las cuotas #}
+    {% elif pedido.con_convenio %}
+      {% if pedido.paga %}
+      <fieldset class="cuotas" data-cuotas data-monto="{{ pedido.paga }}">
+        <legend class="cuotas__titulo">Descuento por planilla</legend>
+
+        <div class="formulario__dos-columnas cuotas__campos">
+          <div class="formulario__campo">
+            <label for="campo-cuotas" class="formulario__etiqueta">Cuotas</label>
+            <select id="campo-cuotas" name="cuotas" class="formulario__control" data-cuotas-numero>
+              {% for numero in pedido.cuotas_opciones %}
+                <option value="{{ numero }}" {% if numero == pedido.cuotas %}selected{% endif %}>{{ numero }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="formulario__campo">
+            <label for="campo-mes" class="formulario__etiqueta">Primer descuento</label>
+            <select id="campo-mes" name="mes_inicio" class="formulario__control">
+              {% for mes in pedido.meses_inicio %}
+                <option value="{{ mes }}">{{ mes }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        {# El texto lo actualiza js/cuotas_pedido.js al cambiar las cuotas #}
+        <p class="cuotas__valor" aria-live="polite">
+          <span data-cuotas-texto>{{ pedido.cuotas }} cuotas de</span>
+          <strong data-cuotas-valor>—</strong>
+        </p>
+        <p class="formulario__ayuda">Se descuenta de tu sueldo según el convenio de tu sindicato (máximo {{ pedido.cuotas_maximo }} cuota{{ pedido.cuotas_maximo|pluralize }}).</p>
+      </fieldset>
+      {% else %}
+        <p class="aviso-pedido">
+          {% include "iconos/check.svg" %}
+          <span>{{ pedido.empresa }} cubre el total: no tendrás descuento por planilla.</span>
+        </p>
+      {% endif %}
+
+      <p class="aviso-pedido">
+        {% include "iconos/info.svg" %}
+        <span>La cobertura se aplica cuando {{ pedido.empresa }} autorice el pedido. Si no lo autoriza, podrás pagar el 100 % o cancelar.</span>
+      </p>
+    {% else %}
+      {# Sin convenio: 50 % de adelanto y 50 % al retirar #}
+      {% include "pedidos/_forma_pago.html" with adelanto=pedido.adelanto_clp saldo=pedido.saldo_clp %}
+    {% endif %}
+
+
+    <div class="barra-pedido barra-pedido--monto">
+      <span class="barra-pedido__monto">
+        <span>Tú pagas</span>
+        <strong>{% if pedido.falta_area %}—{% else %}{{ pedido.paga_clp }}{% endif %}</strong>
+      </span>
+      {% if pedido.falta_area %}
+        <button type="button" class="boton boton--principal" disabled>Elige tu área</button>
+      {% else %}
+        <button type="submit" class="boton boton--principal">Aceptar presupuesto</button>
+      {% endif %}
+    </div>
+  </form>
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/cuotas_pedido.js' %}?v={{ version }}"></script>
+  <script src="{% static 'js/area_pedido.js' %}?v={{ version }}"></script>
+{% endblock %}

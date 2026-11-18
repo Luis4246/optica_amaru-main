@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Garantía {{ garantia.numero }} · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/panel_personal.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/administracion.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/atencion.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/garantia.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-panel{% endblock %}
+
+{% block encabezado %}
+  {% include "parciales/_cabecera_panel.html" with panel=panel activa="garantias" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# DETALLE DE UN RECLAMO (HU17, HU38) · views_garantia.detalle_garantia    #}
+{#   garantia: numero, fecha, cliente, motivo, detalle, estado, laboratorio,#}
+{#     accion, respuesta e historial. pedido: el pedido del reclamo.       #}
+{#   laboratorios y acciones: para las listas. url_foto: la foto o "".     #}
+{# Acciones (POST, accion=): revisar, laboratorio, resolver y rechazar.    #}
+{# ======================================================================= #}
+<section class="admin" aria-labelledby="titulo-garantia">
+  <div class="admin__cabecera">
+    <a href="{% url 'pedidos:personal_garantias' %}" class="admin__volver">
+      {% include "iconos/flecha_izquierda.svg" %} Garantías
+    </a>
+    <div class="titulo-pedido">
+      <h1 id="titulo-garantia" class="admin__titulo">Garantía {{ garantia.numero }}</h1>
+      <span class="estado-garantia estado-garantia--{{ garantia.estado }}">{{ garantia.estado_texto }}</span>
+    </div>
+    <p class="admin__intro">Recibida el {{ garantia.fecha }} · Pedido <a href="{% url 'pedidos:personal_detalle' garantia.pedido %}">{{ garantia.pedido }}</a></p>
+  </div>
+
+  <div class="detalle-atencion">
+    <div class="detalle-atencion__principal">
+
+      {# ----- El reclamo del cliente ----- #}
+      <article class="tarjeta-atencion" aria-labelledby="titulo-reclamo">
+        <h2 id="titulo-reclamo" class="tarjeta-atencion__titulo">{{ garantia.motivo }}</h2>
+        <p class="tarjeta-atencion__texto">"{{ garantia.detalle }}"</p>
+        <p class="tarjeta-atencion__nota">{{ garantia.descripcion_pedido }}</p>
+        {% if url_foto %}
+          <a href="{{ url_foto }}" target="_blank" rel="noopener" class="foto-reclamo">
+            <img src="{{ url_foto }}" alt="Foto que envió el cliente">
+          </a>
+        {% endif %}
+      </article>
+
+      {# ----- Próximo paso según el estado ----- #}
+      <article class="tarjeta-atencion tarjeta-atencion--paso" aria-labelledby="titulo-paso">
+        <h2 id="titulo-paso" class="tarjeta-atencion__titulo">Próximo paso</h2>
+
+        {% if garantia.estado == "recibida" %}
+          <p class="tarjeta-atencion__texto">Contacta al cliente para que traiga los lentes y revísalos.</p>
+          <form method="post">
+            {% csrf_token %}
+            <button type="submit" name="accion" value="revisar" class="boton boton--principal">{% include "iconos/ojo.svg" %} Empezar la revisión</button>
+          </form>
+
+        {% elif garantia.estado == "en_revision" or garantia.estado == "en_laboratorio" %}
+          {% if garantia.estado == "en_revision" %}
+            {# Enviar al laboratorio #}
+            <form method="post" class="formulario-atencion">
+              {% csrf_token %}
+              <input type="hidden" name="accion" value="laboratorio">
+              <div class="formulario__campo">
+                <label for="campo-laboratorio" class="formulario__etiqueta">Enviar al laboratorio</label>
+                <select id="campo-laboratorio" name="laboratorio" class="formulario__control">
+                  <option value="">Elige el laboratorio</option>
+                  {% for laboratorio in laboratorios %}<option value="{{ laboratorio }}">{{ laboratorio }}</option>{% endfor %}
+                </select>
+              </div>
+              <button type="submit" class="boton boton--secundario">{% include "iconos/paquete.svg" %} Registrar envío</button>
+            </form>
+            <hr class="tarjeta-formulario__separador">
+          {% else %}
+            <p class="tarjeta-atencion__texto">Está en el laboratorio <strong>{{ garantia.laboratorio }}</strong>. Cuando vuelva, registra qué se hizo.</p>
+          {% endif %}
+
+          {# Resolver: qué se hizo #}
+          <form method="post" class="formulario-atencion">
+            {% csrf_token %}
+            <input type="hidden" name="accion" value="resolver">
+            <div class="formulario__campo">
+              <label for="campo-accion" class="formulario__etiqueta">{% if garantia.estado == "en_laboratorio" %}Volvió del laboratorio: ¿qué se hizo?{% else %}¿Qué se hizo?{% endif %}</label>
+              <select id="campo-accion" name="accion_realizada" class="formulario__control">
+                <option value="">Elige una opción</option>
+                {% for accion in acciones %}<option value="{{ accion }}">{{ accion }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="formulario__campo">
+              <label for="campo-respuesta" class="formulario__etiqueta">Mensaje para el cliente <span class="opcional">(opcional)</span></label>
+              <textarea id="campo-respuesta" name="respuesta" rows="2" class="formulario__control" placeholder="Ej.: cambiamos los cristales, ya puedes retirarlos."></textarea>
+            </div>
+            <button type="submit" class="boton boton--principal">{% include "iconos/check.svg" %} Marcar como resuelta</button>
+          </form>
+
+          {# No corresponde la garantía #}
+          <details class="rechazar-garantia">
+            <summary>No corresponde la garantía</summary>
+            <form method="post" class="formulario-atencion">
+              {% csrf_token %}
+              <input type="hidden" name="accion" value="rechazar">
+              <div class="formulario__campo">
+                <label for="campo-motivo-rechazo" class="formulario__etiqueta">Explícale al cliente por qué</label>
+                <textarea id="campo-motivo-rechazo" name="respuesta" rows="2" class="formulario__control" placeholder="Ej.: el daño es por un golpe, no por fabricación."></textarea>
+              </div>
+              <button type="submit" class="boton-pequeno boton-pequeno--peligro">Registrar sin garantía</button>
+            </form>
+          </details>
+
+        {% else %}
+          <p class="tarjeta-atencion__texto">
+            {% if garantia.estado == "resuelta" %}Resuelta: <strong>{{ garantia.accion }}</strong>.{% else %}No correspondía la garantía.{% endif %}
+            No hay nada pendiente.
+          </p>
+          {% if garantia.respuesta %}<p class="tarjeta-atencion__nota">Mensaje al cliente: "{{ garantia.respuesta }}"</p>{% endif %}
+        {% endif %}
+      </article>
+    </div>
+
+    <aside class="detalle-atencion__lateral">
+      <article class="tarjeta-atencion" aria-labelledby="titulo-cliente">
+        <h2 id="titulo-cliente" class="tarjeta-atencion__titulo">Cliente</h2>
+        <p class="cliente-atencion__nombre">{{ garantia.cliente.nombre }}</p>
+        <ul class="cliente-atencion">
+          <li>{% include "iconos/usuario.svg" %} RUT {{ garantia.cliente.rut }}</li>
+          {% if garantia.cliente.correo %}<li>{% include "iconos/sobre.svg" %} {{ garantia.cliente.correo }}</li>{% endif %}
+          {% if garantia.cliente.telefono %}<li>{% include "iconos/telefono.svg" %} {{ garantia.cliente.telefono }}</li>{% endif %}
+        </ul>
+        {% if pedido.retiro %}<p class="tarjeta-atencion__nota">Retirado el {{ pedido.retiro.fecha }}.</p>{% endif %}
+      </article>
+
+      {# Historial: qué, cuándo y quién #}
+      <article class="tarjeta-atencion" aria-labelledby="titulo-historial">
+        <h2 id="titulo-historial" class="tarjeta-atencion__titulo">Historial</h2>
+        <ol class="historial">
+          {% for paso in garantia.historial reversed %}
+            <li class="historial__item{% if forloop.first %} historial__item--ultimo{% endif %}">
+              <span class="historial__texto">{{ paso.texto }}</span>
+              <span class="historial__quien">{{ paso.fecha }} · {{ paso.responsable }}</span>
+            </li>
+          {% endfor %}
+        </ol>
+      </article>
+    </aside>
+  </div>
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/menu_lateral.js' %}?v={{ version }}"></script>
+{% endblock %}

@@ -1,0 +1,15 @@
+{# ========================================================================= #}
+{# BARRA DE LAS HOJAS PARA IMPRIMIR (orden de trabajo, autorización, lote)  #}
+{# Volver a la página anterior e Imprimir / guardar en PDF.                 #}
+{# No sale en el papel (css/documento.css, @media print).                   #}
+{# Uso: {% include "parciales/_barra_documento.html" with volver_url=url volver_texto="Volver" %} #}
+{# Necesita js/imprimir.js en el bloque scripts.                            #}
+{# ========================================================================= #}
+<header class="barra-documento">
+  <a href="{{ volver_url }}" class="barra-documento__volver">
+    {% include "iconos/flecha_izquierda.svg" %} {{ volver_texto }}
+  </a>
+  <button type="button" class="boton boton--principal barra-documento__imprimir" data-imprimir>
+    {% include "iconos/documento.svg" %} Imprimir o guardar PDF
+  </button>
+</header>

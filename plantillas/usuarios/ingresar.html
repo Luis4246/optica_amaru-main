@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Ingresar · Óptica Amaru{% endblock %}
+
+{# Estilos propios de esta página #}
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/ingresar.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-ingreso{% endblock %}
+
+{# Esta página no usa el encabezado ni el pie comunes: tiene su propia cabecera #}
+{% block encabezado %}{% endblock %}
+{% block pie %}{% endblock %}
+
+{% block contenido %}
+{# Pantalla de bienvenida con el logo: se muestra cada vez que se entra y se salta con un toque. #}
+{# No se repite cuando el formulario vuelve con un error.                                      #}
+{% if not formulario.is_bound %}
+  {% include "parciales/_bienvenida.html" %}
+{% endif %}
+
+<section class="ingreso" aria-labelledby="titulo-ingreso">
+
+  {# ===================================================================== #}
+  {# Cabecera: logo, título y lema                                          #}
+  {# ===================================================================== #}
+  <header class="ingreso__cabecera">
+    <button type="button" class="boton-letra ingreso__letra" data-agrandar-letra aria-pressed="false" aria-label="Agrandar letra">Aa+</button>
+    <img src="{% static 'imagenes/logo_optica_amaru.png' %}" alt="Óptica Amaru" class="ingreso__logo logo-marca" width="104" height="104">
+    <h1 id="titulo-ingreso" class="ingreso__titulo">Te damos la bienvenida</h1>
+    <p class="ingreso__lema">Pide y sigue tus lentes desde donde estés.</p>
+  </header>
+
+  {# ===================================================================== #}
+  {# Formulario de ingreso (HU02)                                          #}
+  {# Ingreso del cliente: validación mediante IngresoClienteForm.          #}
+  {# Campos: tipo_cliente, username (RUT) y password.                      #}
+  {# ===================================================================== #}
+  
+  <form method="post" class="ingreso__tarjeta formulario" novalidate>
+    {% csrf_token %}
+    {# Aviso arriba del formulario (parciales/_alerta_formulario.html) #}
+    {% include "parciales/_alerta_formulario.html" with formulario=formulario %}
+
+    {# Tipo de cliente: lista desplegable #}
+    <div class="formulario__campo{% if formulario.tipo_cliente.errors %} formulario__campo--error{% endif %}">
+      <label for="campo-tipo-cliente" id="etiqueta-tipo-cliente" class="formulario__etiqueta">Tipo de cliente</label>
+      <select id="campo-tipo-cliente"
+        name="tipo_cliente"
+        class="formulario__control"{% if formulario.tipo_cliente.errors %} aria-invalid="true"{% endif %}
+        required>
+        <option value="">Selecciona tu tipo de cliente</option>
+
+        {% for valor, etiqueta in formulario.tipo_cliente.field.choices %}
+          <option value="{{ valor }}"
+                  {% if formulario.tipo_cliente.value == valor %}selected{% endif %}>
+            {{ etiqueta }}
+          </option>
+        {% endfor %}
+      </select>
+      {% include "parciales/_error_campo.html" with campo=formulario.tipo_cliente %}
+    </div>
+
+    {# RUT #}
+    <div class="formulario__campo{% if formulario.username.errors %} formulario__campo--error{% endif %}">
+      <label for="campo-rut" class="formulario__etiqueta">RUT</label>
+      <input id="campo-rut"
+       type="text"
+       name="username"
+       class="formulario__control"{% if formulario.username.errors %} aria-invalid="true"{% endif %}
+       value="{{ formulario.username.value|default_if_none:'' }}"
+       placeholder="12.345.678-5"
+       maxlength="12"
+       autocomplete="username"
+       inputmode="text"
+       required>
+      {% include "parciales/_error_campo.html" with campo=formulario.username %}
+    </div>
+
+    {# Contraseña con botón para mostrarla #}
+    <div class="formulario__campo{% if formulario.password.errors %} formulario__campo--error{% endif %}">
+      <label for="campo-contrasena" class="formulario__etiqueta">Contraseña</label>
+      <div class="campo-con-boton">
+        <input id="campo-contrasena"
+       type="password"
+       name="password"
+       class="formulario__control"{% if formulario.password.errors %} aria-invalid="true"{% endif %}
+       autocomplete="current-password"
+       required>
+        <button type="button" class="campo-con-boton__boton" data-mostrar-contrasena="campo-contrasena"
+                aria-label="Mostrar contraseña" aria-pressed="false">
+          {# Ícono de ojo #}
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+        </button>
+      </div>
+      {% include "parciales/_error_campo.html" with campo=formulario.password %}
+    </div>
+
+    <a href="{% url 'usuarios:recuperar_contrasena' %}" class="ingreso__olvido">¿Olvidaste tu contraseña?</a>
+
+    <button type="submit" class="boton boton--principal">Ingresar</button>
+  </form>
+
+  {# ===================================================================== #}
+  {# Otras opciones                                                         #}
+  {# ===================================================================== #}
+  <div class="ingreso__opciones">
+    <p class="separador">¿Primera vez?</p>
+    <a href="{% url 'usuarios:registro' %}" class="boton boton--naranja">Crear cuenta</a>
+    {# Sin cuenta: pedir o revisar el estado de un pedido (HU32, HU39) #}
+    <a href="{% url 'pedidos:invitado' %}" class="boton boton--secundario">Entrar como invitado</a>
+  </div>
+
+  <nav class="ingreso__enlaces" aria-label="Más información">
+    <a href="{% url 'catalogo:listado' %}">Ver catálogo</a>
+    <a href="{% url 'contacto:contacto' %}">Contáctanos</a>
+  </nav>
+
+  <p class="ingreso__personal">
+    ¿Trabajas en la óptica? <a href="{% url 'usuarios:ingresar_personal' %}">Ingresa aquí</a>
+  </p>
+</section>
+{% endblock %}

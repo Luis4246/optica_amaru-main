@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}{% if cuenta %}Editar cuenta{% else %}Nueva cuenta{% endif %} · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/panel_personal.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/administracion.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-panel{% endblock %}
+
+{% block encabezado %}
+  {% include "parciales/_cabecera_panel.html" with panel="gerencia" activa="pagos" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# Agregar o editar una cuenta para transferencias · solo gerencia        #}
+{#                                                                         #}
+{# form: DatosTransferenciaForm (apps/pagos/forms.py).                     #}
+{# cuenta: la que se edita, o None si es nueva.                            #}
+{# El cliente la ve al elegir "Pagar por transferencia" (si está activa). #}
+{# ======================================================================= #}
+<section class="admin admin--formulario" aria-labelledby="titulo-cuenta">
+
+  <div class="admin__cabecera">
+    <a href="{% url 'pagos:cuentas' %}" class="admin__volver">
+      {% include "iconos/flecha_izquierda.svg" %} Cuentas para transferencias
+    </a>
+    <h1 id="titulo-cuenta" class="admin__titulo">{% if cuenta %}Editar cuenta{% else %}Nueva cuenta{% endif %}</h1>
+    <p class="admin__intro">Los clientes particulares y las empresas sin convenio transfieren aquí la seña del 50 %.</p>
+    {% if cuenta %}
+      <p class="datos-contacto__fecha">
+        {% include "iconos/reloj.svg" %} Último cambio: {{ cuenta.actualizado_en|date:"j \d\e F, H:i" }}
+      </p>
+    {% endif %}
+  </div>
+
+  <form method="post" class="formulario datos-contacto" novalidate>
+    {% csrf_token %}
+    {% include "parciales/_alerta_formulario.html" with formulario=form %}
+
+    <section class="grupo-contacto grupo-contacto--transferencia" aria-labelledby="grupo-cuenta">
+      <div class="grupo-contacto__cabecera">
+        <span class="grupo-contacto__icono">{% include "iconos/documento.svg" %}</span>
+        <div>
+          <h2 id="grupo-cuenta" class="grupo-contacto__titulo">Datos de la cuenta</h2>
+          <p class="grupo-contacto__texto">Revisa bien el número: es donde los clientes depositan.</p>
+        </div>
+      </div>
+
+      <div class="grupo-contacto__cuerpo">
+        <div class="formulario__dos-columnas">
+          {% include "parciales/_campo_formulario.html" with campo=form.titular %}
+          {% include "parciales/_campo_formulario.html" with campo=form.rut %}
+        </div>
+        <div class="formulario__tres-columnas">
+          {% include "parciales/_campo_formulario.html" with campo=form.banco %}
+          {% include "parciales/_campo_formulario.html" with campo=form.tipo_cuenta %}
+          {% include "parciales/_campo_formulario.html" with campo=form.numero_cuenta %}
+        </div>
+        {% include "parciales/_campo_formulario.html" with campo=form.correo %}
+        <p class="formulario__ayuda">A este correo los clientes pueden enviar el aviso de la transferencia.</p>
+      </div>
+    </section>
+
+    <div class="tarjeta-formulario__botones">
+      <a href="{% url 'pagos:cuentas' %}" class="boton boton--secundario">Cancelar</a>
+      <button type="submit" class="boton boton--principal">Guardar cambios</button>
+    </div>
+  </form>
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/menu_lateral.js' %}?v={{ version }}"></script>
+{% endblock %}

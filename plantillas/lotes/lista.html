@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Lotes de autorización · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/panel_personal.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/administracion.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/atencion.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-panel{% endblock %}
+
+{% block encabezado %}
+  {% include "parciales/_cabecera_panel.html" with panel=panel activa="lotes" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# LOTES DE AUTORIZACIÓN (HU28)                                            #}
+{#                                                                         #}
+{# Lo que necesita esta plantilla (PENDIENTE backend):                     #}
+{#   grupos: pedidos "por autorizar" sin lote, agrupados por empresa. Cada #}
+{#     grupo con empresa, pedidos y total_cubre_clp.                       #}
+{#   lotes: numero, empresa, estado, estado_texto, cantidad,               #}
+{#     total_cubre_clp, creado, autorizados, rechazados, sin_respuesta.   #}
+{# Armar un lote: POST a lotes:lista con empresa y pedidos (los marcados). #}
+{# ======================================================================= #}
+<section class="admin atencion" aria-labelledby="titulo-lotes">
+
+  <div class="admin__cabecera">
+    <a href="{% if panel == 'gerencia' %}{% url 'usuarios:inicio_gerencia' %}{% else %}{% url 'usuarios:inicio_trabajador' %}{% endif %}" class="admin__volver">
+      {% include "iconos/flecha_izquierda.svg" %} Panel
+    </a>
+    <h1 id="titulo-lotes" class="admin__titulo">Lotes de autorización</h1>
+    <p class="admin__intro">Junta por empresa los pedidos con convenio que esperan autorización. Cada lote lleva la autorización de descuento de cada pedido con el formato del sindicato.</p>
+  </div>
+
+  {# ===================================================================== #}
+  {# Cómo funciona: tres pasos                                             #}
+  {# ===================================================================== #}
+  <ol class="pasos-lote" aria-label="Cómo funciona un lote">
+    <li class="pasos-lote__paso"><span class="pasos-lote__numero">1</span> El trabajador arma el lote</li>
+    <li class="pasos-lote__paso"><span class="pasos-lote__numero">2</span> La gerente lo revisa y lo envía</li>
+    <li class="pasos-lote__paso"><span class="pasos-lote__numero">3</span> Se registra la respuesta de la empresa</li>
+  </ol>
+
+  {# ===================================================================== #}
+  {# Paso 1: pedidos por autorizar sin lote, por empresa                   #}
+  {# ===================================================================== #}
+  <h2 class="atencion__subtitulo">Pedidos por agrupar</h2>
+  {% if grupos %}
+    {% for grupo in grupos %}
+      <form method="post" class="grupo-lote" aria-labelledby="empresa-{{ forloop.counter }}">
+        {% csrf_token %}
+        <input type="hidden" name="empresa" value="{{ grupo.empresa }}">
+
+        <div class="grupo-lote__cabecera">
+          <span class="grupo-lote__icono">{% include "iconos/sobre.svg" %}</span>
+          <div>
+            <h3 id="empresa-{{ forloop.counter }}" class="grupo-lote__empresa">{{ grupo.empresa }}</h3>
+            <p class="grupo-lote__detalle">{{ grupo.pedidos|length }} pedido{{ grupo.pedidos|length|pluralize }} · cubre {{ grupo.total_cubre_clp }}</p>
+          </div>
+        </div>
+
+        {# Todos vienen marcados: se desmarca el que no deba ir #}
+        <ul class="grupo-lote__pedidos">
+          {% for pedido in grupo.pedidos %}
+            <li>
+              <label class="pedido-lote">
+                <input type="checkbox" name="pedidos" value="{{ pedido.numero }}" class="pedido-lote__control" checked>
+                <span class="pedido-lote__marca" aria-hidden="true">{% include "iconos/check.svg" %}</span>
+                <span class="pedido-lote__texto">
+                  <span class="pedido-lote__nombre">{{ pedido.numero }} · {{ pedido.cliente.nombre }}</span>
+                  <span class="pedido-lote__detalle">Cubre {{ pedido.cubre_clp }} · {{ pedido.cuotas }} cuota{{ pedido.cuotas|pluralize }} de {{ pedido.valor_cuota_clp }}{% if not pedido.boleta %} · <strong>falta N° de boleta</strong>{% endif %}</span>
+                </span>
+              </label>
+            </li>
+          {% endfor %}
+        </ul>
+
+        <button type="submit" class="boton boton--principal">{% include "iconos/mas.svg" %} Armar lote de {{ grupo.empresa }}</button>
+      </form>
+    {% endfor %}
+  {% else %}
+    <div class="vacio vacio--compacto">
+      <span class="vacio__icono">{% include "iconos/check.svg" %}</span>
+      <p class="vacio__titulo">No hay pedidos por agrupar</p>
+      <p class="vacio__detalle">Los pedidos con convenio que firme un cliente aparecerán aquí.</p>
+    </div>
+  {% endif %}
+
+  {# ===================================================================== #}
+  {# Lotes armados                                                          #}
+  {# ===================================================================== #}
+  <h2 class="atencion__subtitulo">Lotes</h2>
+  {% if lotes %}
+    <ul class="lista-lotes">
+      {% for lote in lotes %}
+        <li>
+          <a href="{% url 'lotes:detalle' lote.numero %}" class="fila-lote fila-lote--{{ lote.estado }}">
+            <div class="fila-lote__cabecera">
+              <span class="fila-lote__numero">{{ lote.numero }}</span>
+              <span class="estado-lote estado-lote--{{ lote.estado }}">{{ lote.estado_texto }}</span>
+            </div>
+            <p class="fila-lote__empresa">{{ lote.empresa }}</p>
+            <p class="fila-lote__detalle">
+              {{ lote.cantidad }} pedido{{ lote.cantidad|pluralize }} · cubre {{ lote.total_cubre_clp }} · armado el {{ lote.creado }}
+            </p>
+            {% if lote.estado == "por_revisar" %}
+              <p class="fila-lote__falta">{% if es_gerente %}Revísalo y márcalo como enviado{% else %}Espera la revisión de la gerente{% endif %}</p>
+            {% elif lote.estado == "enviado" %}
+              <p class="fila-lote__falta">Faltan {{ lote.sin_respuesta }} respuesta{{ lote.sin_respuesta|pluralize }} de la empresa</p>
+            {% else %}
+              <p class="fila-lote__respuestas">
+                {% if lote.autorizados %}<span class="respuesta respuesta--autorizado">{{ lote.autorizados }} autorizado{{ lote.autorizados|pluralize }}</span>{% endif %}
+                {% if lote.rechazados %}<span class="respuesta respuesta--rechazado">{{ lote.rechazados }} no autorizado{{ lote.rechazados|pluralize }}</span>{% endif %}
+              </p>
+            {% endif %}
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="admin__intro">Aún no hay lotes.</p>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/menu_lateral.js' %}?v={{ version }}"></script>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block titulo %}Óptica Amaru{% endblock %}</title>
+  <link rel="icon" type="image/png" href="{% static 'imagenes/logo_optica_amaru.png' %}">
+
+  {# ===== Tipografías de la guía de estilo (Google Fonts) ===== #}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+
+  {# ===== Bootstrap (solo en las páginas que lo usan) ===== #}
+  {# Va antes del CSS propio para que nuestros estilos manden sobre los de Bootstrap #}
+  {% block estilos_bootstrap %}{% endblock %}
+
+  {# ===== Hojas de estilo (en orden: variables, base, componentes, utilidades) ===== #}
+  <link rel="stylesheet" href="{% static 'css/variables.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/base.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/componentes.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/utilidades.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/bienvenida.css' %}?v={{ version }}">
+  {# Estilos propios de cada página #}
+  {% block estilos %}{% endblock %}
+
+  {# Protección de la vista: va en el <head> para aplicar el modo nocturno #}
+  {# antes de dibujar la página (sin parpadeo blanco)                      #}
+  <script src="{% static 'js/modo_vista.js' %}?v={{ version }}"></script>
+</head>
+<body class="{% block clase_cuerpo %}{% endblock %}">
+
+  {# ===== Encabezado ===== #}
+  {% block encabezado %}
+    {% include "parciales/_encabezado.html" %}
+  {% endblock %}
+
+  {# ===== Mensajes del sistema (éxito, error, aviso) ===== #}
+  {% include "parciales/_mensajes.html" %}
+
+  {# ===== Contenido principal de cada página ===== #}
+  <main class="contenido-principal">
+    {% block contenido %}{% endblock %}
+  </main>
+
+  {# ===== Pie de página ===== #}
+  {% block pie %}
+    {% include "parciales/_pie.html" %}
+  {% endblock %}
+
+  {# ===== Scripts ===== #}
+  <script src="{% static 'js/principal.js' %}?v={{ version }}"></script>
+  <script src="{% static 'js/mensajes.js' %}?v={{ version }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

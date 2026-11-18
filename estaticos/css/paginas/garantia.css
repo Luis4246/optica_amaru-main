@@ -1,0 +1,195 @@
+/* =============================================================================
+   GARANTÍA Y RECLAMOS · Óptica Amaru (HU17, HU38)
+   Cliente: plantillas/garantia/mis_garantias.html y nueva.html.
+   Personal: personal_lista.html y personal_detalle.html (usan atencion.css).
+   ============================================================================= */
+
+/* ---------- Píldoras de estado del reclamo ---------- */
+.estado-garantia {
+  display: inline-block;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.estado-garantia--recibida       { background: var(--color-naranja-suave); color: var(--color-naranja-oscuro); }
+.estado-garantia--en_revision    { background: var(--color-aviso-fondo); color: var(--color-aviso); }
+.estado-garantia--en_laboratorio { background: var(--color-aviso-fondo); color: var(--color-aviso); }
+.estado-garantia--resuelta       { background: var(--color-exito-fondo); color: var(--color-exito); }
+.estado-garantia--rechazada      { background: var(--color-borde); color: var(--color-texto-suave); }
+
+/* ---------- Página del cliente ---------- */
+.garantia {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-medio);
+  padding-bottom: var(--espacio-grande);
+}
+
+.garantia__intro {
+  display: flex;
+  gap: 0.9rem;
+  padding: 1rem;
+  border-radius: var(--radio-borde);
+  background: var(--color-naranja-suave);
+}
+
+.garantia__icono {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.8rem;
+  height: 2.8rem;
+  border-radius: 50%;
+  background: var(--color-naranja-boton);
+  color: #FFFFFF;
+}
+
+.garantia__icono svg {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+.garantia__titulo {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.garantia__texto {
+  margin: 0.2rem 0 0;
+  color: var(--color-texto-suave);
+  font-size: 0.9rem;
+}
+
+.garantia__subtitulo {
+  margin: 0.5rem 0 0;
+  font-family: var(--fuente-titulos);
+  font-size: 1.1rem;
+}
+
+.garantia__vacio {
+  margin: 0;
+  color: var(--color-texto-suave);
+  text-align: center;
+}
+
+.garantia__errores {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+/* ---------- Tarjeta de cada reclamo ---------- */
+.lista-garantias {
+  display: grid;
+  gap: 0.8rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reclamo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1rem;
+  border: 1px solid var(--color-borde);
+  border-left: 4px solid var(--color-naranja-logo);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+  box-shadow: var(--sombra-suave);
+}
+
+.reclamo--resuelta  { border-left-color: var(--color-exito); }
+.reclamo--rechazada { border-left-color: var(--color-borde); }
+
+.reclamo__fila {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.reclamo__numero {
+  color: var(--color-texto-suave);
+  font-size: 0.82rem;
+}
+
+.reclamo__motivo {
+  margin: 0;
+  font-weight: 700;
+}
+
+.reclamo__detalle,
+.reclamo__paso {
+  margin: 0;
+  color: var(--color-texto-suave);
+  font-size: 0.88rem;
+}
+
+.reclamo__paso {
+  color: var(--color-texto);
+}
+
+.reclamo__respuesta {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--radio-campo);
+  background: var(--color-superficie);
+  font-size: 0.88rem;
+}
+
+.reclamo__respuesta svg {
+  flex-shrink: 0;
+  width: 1rem;
+  height: 1rem;
+}
+
+.reclamo__historial summary {
+  color: var(--color-naranja-oscuro);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.reclamo__historial ol {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.5rem 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.85rem;
+}
+
+.reclamo__historial li span:last-child {
+  display: block;
+  color: var(--color-texto-suave);
+  font-size: 0.78rem;
+}
+
+/* Motivos: fichas que pasan a la línea siguiente */
+.fichas--motivos {
+  flex-wrap: wrap;
+}
+
+/* ---------- Panel del personal ---------- */
+.foto-reclamo img {
+  display: block;
+  width: 100%;
+  max-height: 260px;
+  border-radius: var(--radio-campo);
+  object-fit: cover;
+}
+
+.rechazar-garantia summary {
+  color: var(--color-error);
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rechazar-garantia[open] summary {
+  margin-bottom: 0.6rem;
+}

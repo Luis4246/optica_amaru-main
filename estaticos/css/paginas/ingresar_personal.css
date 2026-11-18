@@ -1,0 +1,145 @@
+/* =============================================================================
+   PÁGINA: ACCESO DEL PERSONAL (plantillas/usuarios/ingresar_personal.html)
+   Cabecera clara (volver, logo y Aa+) y tarjeta negra con campos salmón,
+   para diferenciarla del ingreso de clientes. Pensada también para el
+   computador de la óptica.
+   ============================================================================= */
+
+/* ---------- Fondo ---------- */
+.pagina-personal {
+  min-height: 100vh;
+  background: linear-gradient(180deg, var(--color-pantalla) 0%, var(--color-superficie) 100%);
+}
+
+.pagina-personal .contenido-principal {
+  max-width: 440px;
+  padding-top: 0;
+}
+
+/* ---------- Cabecera clara ---------- */
+.cabecera-personal {
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 0.75rem var(--espacio-medio) var(--espacio-medio);
+}
+
+/* Volver · logo · Aa+ */
+.cabecera-personal__barra {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: var(--espacio-grande);
+}
+
+.cabecera-personal__logo {
+  justify-self: center;
+  width: 100px;
+  height: auto;
+}
+
+/* Título y explicación centrados, con aire a los lados */
+.cabecera-personal__titulo {
+  margin-bottom: 0.4rem;
+  font-size: 1.8rem;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.cabecera-personal__texto {
+  max-width: 34ch;                    /* líneas cortas, no pegadas a las orillas */
+  margin: 0 auto;
+  color: var(--color-texto-suave);
+  font-size: 0.95rem;
+  text-align: center;
+}
+
+/* ---------- Tarjeta negra con el formulario ---------- */
+/* Colores fijos: la tarjeta es negra también en modo nocturno */
+.personal__tarjeta {
+  padding: var(--espacio-grande) var(--espacio-medio);
+  border: 1px solid #1A1A1A;
+  border-radius: 20px;
+  background: #1A1A1A;
+  box-shadow: 0 14px 34px rgba(26, 26, 26, 0.25);
+  color: #FFFFFF;
+}
+
+html.modo-nocturno .personal__tarjeta {
+  border-color: #3A322F;              /* se separa del fondo oscuro */
+}
+
+.personal__tarjeta .formulario__etiqueta {
+  color: #FFFFFF;
+}
+
+/* Campos salmón claro con texto oscuro (buen contraste) */
+.personal__tarjeta .formulario__control {
+  border-color: #F6B19C;
+  background: #FDE7DF;
+  color: #1A1A1A;
+}
+
+.personal__tarjeta .formulario__control::placeholder {
+  color: #8C6B60;
+}
+
+.personal__tarjeta .formulario__control:focus {
+  border-color: var(--color-naranja-logo);
+  box-shadow: 0 0 0 3px rgba(238, 106, 36, 0.35);
+}
+
+/* El ojo de la contraseña va oscuro sobre el campo salmón */
+.personal__tarjeta .campo-con-boton__boton {
+  color: #5C3A2E;
+}
+
+/* Botón Ingresar en coral (resalta sobre el negro) */
+.personal__ingresar {
+  border: 0;
+  background: var(--color-coral);
+  color: #FFFFFF;
+}
+
+.personal__ingresar:hover {
+  background: var(--color-coral-hover);
+}
+
+/* Ayuda: las cuentas las administra la gerente */
+.personal__ayuda {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin: 0;
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.personal__ayuda .icono {
+  width: 20px;
+  height: 20px;
+  color: #F6B19C;
+}
+
+/* ---------- Computador de la óptica ---------- */
+@media (min-width: 768px) {
+  .cabecera-personal {
+    padding-top: var(--espacio-grande);
+  }
+
+  .personal__tarjeta {
+    padding: 2rem;
+  }
+}
+
+/* ---------- Errores sobre la tarjeta negra ---------- */
+/* Rojo más claro para que se lea sobre el negro */
+.personal__tarjeta .formulario__error,
+.personal__tarjeta .formulario__campo--error .formulario__etiqueta {
+  color: #FF9E9E;
+}
+
+.personal__tarjeta .formulario__campo--error .formulario__control {
+  border-color: #FF6B6B;
+  background: #FFE4E4;
+}

@@ -1,0 +1,23 @@
+{# ========================================================================= #}
+{# PASOS DE "SOLICITAR LENTES" (barra de avance arriba de cada paso)          #}
+{# Uso: {% include "parciales/_pasos_pedido.html" with paso=2 %}              #}
+{# paso: 1 = Para quién, 2 = Tu lente, 3 = Resumen                          #}
+{# invitado (modo invitado, HU32): el paso 1 se llama "Tus datos".          #}
+{# ========================================================================= #}
+<ol class="pasos-pedido" aria-label="Pasos de la solicitud">
+  <li class="pasos-pedido__paso{% if paso == 1 %} pasos-pedido__paso--activo{% elif paso > 1 %} pasos-pedido__paso--hecho{% endif %}"
+      {% if paso == 1 %}aria-current="step"{% endif %}>
+    <span class="pasos-pedido__numero">{% if paso > 1 %}{% include "iconos/check.svg" %}{% else %}1{% endif %}</span>
+    <span class="pasos-pedido__texto">{% if invitado %}Tus datos{% else %}Para quién{% endif %}</span>
+  </li>
+  <li class="pasos-pedido__paso{% if paso == 2 %} pasos-pedido__paso--activo{% elif paso > 2 %} pasos-pedido__paso--hecho{% endif %}"
+      {% if paso == 2 %}aria-current="step"{% endif %}>
+    <span class="pasos-pedido__numero">{% if paso > 2 %}{% include "iconos/check.svg" %}{% else %}2{% endif %}</span>
+    <span class="pasos-pedido__texto">Tu lente</span>
+  </li>
+  <li class="pasos-pedido__paso{% if paso == 3 %} pasos-pedido__paso--activo{% endif %}"
+      {% if paso == 3 %}aria-current="step"{% endif %}>
+    <span class="pasos-pedido__numero">3</span>
+    <span class="pasos-pedido__texto">Resumen</span>
+  </li>
+</ol>

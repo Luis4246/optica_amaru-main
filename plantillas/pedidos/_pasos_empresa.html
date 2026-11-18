@@ -1,0 +1,17 @@
+{# ========================================================================= #}
+{# PASOS DEL PEDIDO DE EMPRESA: 1 Trabajadores · 2 Resumen y factura         #}
+{# Uso: {% include "pedidos/_pasos_empresa.html" with paso=1 %}              #}
+{# Usa los mismos estilos que parciales/_pasos_pedido.html (pedido.css)      #}
+{# ========================================================================= #}
+<ol class="pasos-pedido pasos-pedido--dos" aria-label="Pasos del pedido">
+  <li class="pasos-pedido__paso{% if paso == 1 %} pasos-pedido__paso--activo{% else %} pasos-pedido__paso--hecho{% endif %}"
+      {% if paso == 1 %}aria-current="step"{% endif %}>
+    <span class="pasos-pedido__numero">{% if paso > 1 %}{% include "iconos/check.svg" %}{% else %}1{% endif %}</span>
+    <span class="pasos-pedido__texto">Trabajadores</span>
+  </li>
+  <li class="pasos-pedido__paso{% if paso == 2 %} pasos-pedido__paso--activo{% endif %}"
+      {% if paso == 2 %}aria-current="step"{% endif %}>
+    <span class="pasos-pedido__numero">2</span>
+    <span class="pasos-pedido__texto">Resumen y factura</span>
+  </li>
+</ol>

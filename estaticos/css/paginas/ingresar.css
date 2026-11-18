@@ -1,0 +1,123 @@
+/* =============================================================================
+   PÁGINA: INGRESO DEL CLIENTE (plantillas/usuarios/ingresar.html)
+   Temática de óptica: el arco naranja recuerda la "ceja" del ojo del logo y el
+   fondo cálido viene de la guía de estilo. Diseño mobile-first.
+   ============================================================================= */
+
+/* ---------- Fondo de la página ---------- */
+.pagina-ingreso {
+  background: linear-gradient(180deg, var(--color-pantalla) 0%, var(--color-superficie) 100%);
+  min-height: 100vh;
+}
+
+.pagina-ingreso .contenido-principal {
+  max-width: 420px;
+  padding-top: 0;
+}
+
+/* ---------- Encabezado: logo, título y lema ---------- */
+.ingreso__cabecera {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: var(--espacio-grande) 0 1.75rem;
+  text-align: center;
+}
+
+.ingreso__letra {
+  position: absolute;
+  top: var(--espacio-medio);
+  right: 0;
+}
+
+.ingreso__logo {
+  width: 104px;
+  height: auto;
+}
+
+.ingreso__titulo {
+  margin: 0.4rem 0 0;
+  font-size: 1.6rem;
+  line-height: 1.15;
+}
+
+.ingreso__lema {
+  margin: 0;
+  color: var(--color-texto-suave);
+  font-size: 0.95rem;
+}
+
+/* Arco naranja bajo el lema (como la línea del ojo del logo) */
+.ingreso__cabecera::after {
+  content: "";
+  width: 72px;
+  height: 14px;
+  margin-top: 0.6rem;
+  border-top: 3px solid var(--color-naranja-logo);
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+}
+
+/* ---------- Tarjeta con el formulario ---------- */
+.ingreso__tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-medio);
+  padding: var(--espacio-grande) var(--espacio-medio);
+  border-radius: 20px;
+  background: var(--color-pantalla);
+  box-shadow: var(--sombra-suave);
+}
+
+.ingreso__olvido {
+  align-self: flex-end;
+  margin-top: -0.4rem;
+  font-size: 0.85rem;
+  color: var(--color-naranja-oscuro);
+}
+
+/* ---------- Opciones bajo la tarjeta ---------- */
+.ingreso__opciones {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-top: var(--espacio-grande);
+}
+
+.ingreso__enlaces {
+  display: flex;
+  justify-content: center;
+  gap: var(--espacio-grande);
+  margin-top: var(--espacio-medio);
+}
+
+.ingreso__enlaces a,
+.ingreso__personal a {
+  color: var(--color-naranja-oscuro);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.ingreso__enlaces a:hover,
+.ingreso__personal a:hover {
+  text-decoration: underline;
+}
+
+.ingreso__personal {
+  margin: var(--espacio-grande) 0 var(--espacio-medio);
+  font-size: 0.85rem;
+  text-align: center;
+  color: var(--color-texto-suave);
+}
+
+/* ---------- Pantallas grandes (tablet y computador) ---------- */
+@media (min-width: 768px) {
+  .pagina-ingreso .contenido-principal {
+    padding-top: 2rem;
+  }
+
+  .ingreso__tarjeta {
+    padding: 2rem;
+  }
+}

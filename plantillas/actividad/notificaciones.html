@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Notificaciones · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/cuenta.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/pedido.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/citas.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-pedido{% endblock %}
+
+{% block encabezado %}
+  {% url 'usuarios:inicio_cliente' as url_inicio %}
+  {% include "parciales/_cabecera_cuenta.html" with titulo="Notificaciones" volver_url=url_inicio activa="notificaciones" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# NOTIFICACIONES (HU19) · views_actividad.notificaciones                  #}
+{#   avisos: [{texto, fecha, url, tipo, nuevo}] del más nuevo al más       #}
+{#   antiguo. "nuevo": llegó después de la última vez que entró aquí.      #}
+{# ======================================================================= #}
+<section class="actividad" aria-labelledby="titulo-avisos">
+  <h2 id="titulo-avisos" class="solo-lector">Notificaciones</h2>
+
+  {% if avisos %}
+    <ul class="avisos">
+      {% for aviso in avisos %}
+        <li>
+          <a href="{{ aviso.url }}" class="aviso{% if aviso.nuevo %} aviso--nuevo{% endif %}">
+            <span class="aviso__icono" aria-hidden="true">
+              {% if aviso.tipo == "cita" %}{% include "iconos/calendario.svg" %}{% elif aviso.tipo == "garantia" %}{% include "iconos/escudo.svg" %}{% else %}{% include "iconos/paquete.svg" %}{% endif %}
+            </span>
+            <span class="aviso__texto">
+              <span>{{ aviso.texto }}</span>
+              <span class="aviso__fecha">{{ aviso.fecha }}{% if aviso.nuevo %} · <strong>Nuevo</strong>{% endif %}</span>
+            </span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="citas__vacio">No tienes notificaciones. Aquí te avisaremos cuando tus lentes cambien de estado.</p>
+  {% endif %}
+  <p class="pedido__privacidad">
+    {% include "iconos/sobre.svg" %}
+    <span>Los avisos importantes también te llegan por correo.</span>
+  </p>
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}

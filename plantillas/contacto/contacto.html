@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Contáctanos · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/contacto.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-contacto{% endblock %}
+
+{# ========================================================================= #}
+{# Encabezado: volver, logo y Aa+                                            #}
+{# Volver: la gerencia y el trabajador, a su panel; el cliente, a su inicio; #}
+{# y el visitante (sin sesión), al ingreso.                                  #}
+{# ========================================================================= #}
+{% block encabezado %}
+{# Con sesión: la cabecera fija de la app y la fila con volver y el título #}
+{% if user.is_authenticated %}
+  {% if user.rol == "gerente" %}{% url 'usuarios:inicio_gerencia' as url_volver %}
+  {% elif user.rol == "trabajador" %}{% url 'usuarios:inicio_trabajador' as url_volver %}
+  {% else %}{% url 'usuarios:inicio_cliente' as url_volver %}{% endif %}
+  {% include "parciales/_cabecera_cuenta.html" with titulo="Contáctanos" volver_url=url_volver activa="contacto" %}
+{% else %}
+<header class="cabecera-contacto">
+  {% if user.is_authenticated and user.rol == "gerente" %}
+    <a href="{% url 'usuarios:inicio_gerencia' %}" class="boton-icono" aria-label="Volver al panel de gerencia">
+  {% elif user.is_authenticated and user.rol == "trabajador" %}
+    <a href="{% url 'usuarios:inicio_trabajador' %}" class="boton-icono" aria-label="Volver al panel del trabajador">
+  {% elif user.is_authenticated %}
+    <a href="{% url 'usuarios:inicio_cliente' %}" class="boton-icono" aria-label="Volver al inicio">
+  {% else %}
+    <a href="{% url 'usuarios:ingresar' %}" class="boton-icono" aria-label="Volver al ingreso">
+  {% endif %}
+    {% include "iconos/flecha_izquierda.svg" %}
+  </a>
+  <img src="{% static 'imagenes/logo_optica_amaru_horizontal.png' %}" alt="Óptica Amaru"
+       class="cabecera-contacto__logo logo-diurno" width="100" height="44">
+  <img src="{% static 'imagenes/logo_optica_amaru_horizontal_nocturno.png' %}" alt=""
+       class="cabecera-contacto__logo logo-nocturno" width="100" height="44">
+  <button type="button" class="boton-letra" data-agrandar-letra aria-pressed="false" aria-label="Agrandar letra">Aa+</button>
+</header>
+{% endif %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# Contáctanos (HU33)                                                      #}
+{# datos: DatosContacto (apps/contacto/models.py); los edita la gerente   #}
+{# en contacto:editar.                                                     #}
+{# Los enlaces a WhatsApp y redes se abren en otra pestaña.               #}
+{# ======================================================================= #}
+<section class="contacto" aria-labelledby="titulo-contacto">
+
+  {# ===================================================================== #}
+  {# Presentación                                                          #}
+  {# ===================================================================== #}
+  <div class="contacto__presentacion">
+    <h1 id="titulo-contacto" class="contacto__titulo">Contáctanos</h1>
+    <p class="contacto__texto">Resuelve tus dudas sin ir a la óptica. Escríbenos o llámanos y te ayudamos a elegir tus lentes.</p>
+  </div>
+
+  {# ===================================================================== #}
+  {# Canales: WhatsApp, Instagram y Facebook                               #}
+  {# ===================================================================== #}
+  <div class="canales">
+    <a href="{{ datos.whatsapp_enlace }}" class="canal canal--whatsapp" target="_blank" rel="noopener">
+      <span class="canal__icono">{% include "iconos/mensaje.svg" %}</span>
+      <span class="canal__texto">
+        <span class="canal__nombre">WhatsApp</span>
+        <span class="canal__dato">{{ datos.whatsapp }}</span>
+      </span>
+      <span class="canal__flecha">{% include "iconos/enlace_externo.svg" %}</span>
+    </a>
+
+    <a href="{{ datos.instagram_enlace }}" class="canal canal--instagram" target="_blank" rel="noopener">
+      <span class="canal__icono">{% include "iconos/camara.svg" %}</span>
+      <span class="canal__texto">
+        <span class="canal__nombre">Instagram</span>
+        <span class="canal__dato">{{ datos.instagram }}</span>
+      </span>
+      <span class="canal__flecha">{% include "iconos/enlace_externo.svg" %}</span>
+    </a>
+
+    <a href="{{ datos.facebook_enlace }}" class="canal canal--facebook" target="_blank" rel="noopener">
+      <span class="canal__icono">{% include "iconos/comunidad.svg" %}</span>
+      <span class="canal__texto">
+        <span class="canal__nombre">Facebook</span>
+        <span class="canal__dato">{{ datos.facebook }}</span>
+      </span>
+      <span class="canal__flecha">{% include "iconos/enlace_externo.svg" %}</span>
+    </a>
+  </div>
+
+  {# Linktree: todos los enlaces de la óptica en una sola página #}
+  <a href="{{ datos.linktree_enlace }}" class="contacto__todos" target="_blank" rel="noopener">
+    Ver todos nuestros enlaces {% include "iconos/enlace_externo.svg" %}
+  </a>
+
+  <div class="contacto__grilla">
+    {# ===================================================================== #}
+    {# Teléfonos y horario                                                   #}
+    {# ===================================================================== #}
+    <div class="tarjeta-contacto">
+      <h2 class="tarjeta-contacto__titulo">
+        <span class="tarjeta-contacto__icono">{% include "iconos/telefono.svg" %}</span> Llámanos
+      </h2>
+      <ul class="lista-telefonos">
+        {% for telefono in datos.telefonos %}
+          <li><a href="tel:{{ telefono|cut:' ' }}" class="telefono">{{ telefono }}</a></li>
+        {% endfor %}
+      </ul>
+
+      <h2 class="tarjeta-contacto__titulo">
+        <span class="tarjeta-contacto__icono">{% include "iconos/reloj.svg" %}</span> Horario de atención
+      </h2>
+      <dl class="horario">
+        {% for dias, horas in datos.horario %}
+          <div class="horario__fila">
+            <dt>{{ dias }}</dt>
+            <dd{% if horas|lower == "cerrado" %} class="horario__cerrado"{% endif %}>{{ horas }}</dd>
+          </div>
+        {% endfor %}
+      </dl>
+    </div>
+
+    {# ===================================================================== #}
+    {# Dirección con mapa                                                    #}
+    {# ===================================================================== #}
+    <div class="tarjeta-contacto">
+      <h2 class="tarjeta-contacto__titulo">
+        <span class="tarjeta-contacto__icono">{% include "iconos/ubicacion.svg" %}</span> Dónde estamos
+      </h2>
+      <p class="direccion">{{ datos.direccion }}</p>
+      <div class="mapa">
+        <iframe title="Mapa con la ubicación de Óptica Amaru"
+                src="https://www.google.com/maps?q={{ datos.direccion|urlencode }}&output=embed"
+                loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+      </div>
+      <a href="https://www.google.com/maps/search/?api=1&query={{ datos.direccion|urlencode }}"
+         class="boton boton--naranja" target="_blank" rel="noopener">
+        {% include "iconos/ubicacion.svg" %} Cómo llegar
+      </a>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}

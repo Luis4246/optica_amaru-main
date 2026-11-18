@@ -1,0 +1,249 @@
+/* =============================================================================
+   MODO INVITADO · Óptica Amaru (HU32, HU39)
+   plantillas/invitado/inicio.html, estado.html y datos.html.
+   Los pasos 2 y 3 y el estado del pedido usan pedido.css (igual que el
+   cliente con cuenta).
+   ============================================================================= */
+
+/* ---------- Contenedor y textos ---------- */
+.invitado {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-medio);
+  padding-bottom: var(--espacio-grande);
+}
+
+.invitado__titulo {
+  margin: 0;
+  font-family: var(--fuente-titulos);
+  font-size: 1.5rem;
+}
+
+.invitado__intro {
+  margin: -0.5rem 0 0;
+  color: var(--color-texto-suave);
+}
+
+/* Ícono redondo arriba del título (estado.html) */
+.invitado__icono-grande {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  background: var(--color-naranja-suave);
+  color: var(--color-naranja-oscuro);
+}
+
+.invitado__icono-grande svg {
+  width: 1.7rem;
+  height: 1.7rem;
+}
+
+/* Invitación a crear la cuenta / contacto (al final) */
+.invitado__cuenta {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0.8rem 0.9rem;
+  border: 1px dashed var(--color-borde);
+  border-radius: var(--radio-campo);
+  color: var(--color-texto-suave);
+  font-size: 0.88rem;
+}
+
+.invitado__cuenta svg {
+  flex-shrink: 0;
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+.invitado__cuenta a,
+.invitado__ya-cuenta a {
+  color: var(--color-naranja-oscuro);
+  font-weight: 700;
+}
+
+.invitado__ya-cuenta {
+  margin: 0 0 var(--espacio-medio);
+  font-size: 0.9rem;
+  text-align: center;
+  color: var(--color-texto-suave);
+}
+
+/* ---------- Los dos caminos (inicio.html) ---------- */
+.caminos {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.camino {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 1.2rem 1rem;
+  border: 1px solid var(--color-borde);
+  border-left: 5px solid var(--color-texto);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+  box-shadow: var(--sombra-suave);
+  color: var(--color-texto);
+  text-decoration: none;
+  transition: transform 0.15s ease;
+}
+
+.camino:hover {
+  transform: translateY(-2px);
+}
+
+/* "Pedir mis lentes": el camino principal, en naranja */
+.camino--naranja {
+  border-left-color: var(--color-naranja-logo);
+  background: var(--color-naranja-suave);
+}
+
+.camino__icono {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: var(--color-texto);
+  color: #FFFFFF;
+}
+
+.camino--naranja .camino__icono {
+  background: var(--color-naranja-boton);
+}
+
+.camino__icono svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.camino__texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.camino__titulo {
+  font-family: var(--fuente-titulos);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.camino__detalle {
+  color: var(--color-texto-suave);
+  font-size: 0.88rem;
+}
+
+.camino__flecha svg {
+  width: 1.2rem;
+  height: 1.2rem;
+  color: var(--color-naranja-oscuro);
+}
+
+/* ---------- Tarjeta del formulario (estado.html) ---------- */
+.tarjeta-invitado {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-medio);
+  padding: 1.25rem;
+  border: 1px solid var(--color-borde);
+  border-top: 4px solid var(--color-naranja-logo);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+  box-shadow: var(--sombra-suave);
+}
+
+/* ---------- Paso 1: tus datos (datos.html) ---------- */
+.campos-invitado {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.9rem;
+}
+
+/* Pantallas medianas: dos columnas; el correo a todo el ancho */
+@media (min-width: 420px) {
+  .campos-invitado {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .campos-invitado__ancho {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Receta ya subida (al volver del paso 2) */
+.receta-invitado {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.7rem 0.9rem;
+  border-radius: var(--radio-campo);
+  background: var(--color-exito-fondo, #E6F4EA);
+  color: var(--color-exito, #1E7B3A);
+  font-size: 0.9rem;
+}
+
+.receta-invitado svg {
+  flex-shrink: 0;
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+/* Ley N° 21.719: el detalle se abre con <details> */
+.ley-invitado {
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-campo);
+  background: var(--color-pantalla);
+}
+
+.ley-invitado__resumen {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.8rem 0.9rem;
+  color: var(--color-naranja-oscuro);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ley-invitado__resumen svg {
+  flex-shrink: 0;
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+.ley-invitado__lista {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0 0.9rem 0.6rem 2.1rem;
+  font-size: 0.88rem;
+}
+
+.ley-invitado__enlace {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0 0.9rem 0.9rem;
+  color: var(--color-naranja-oscuro);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.ley-invitado__enlace svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+/* Casilla sin marcar al enviar: borde rojo */
+.casilla--error .casilla__caja {
+  border-color: var(--color-error);
+}

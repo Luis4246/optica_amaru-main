@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Verifica tu correo · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/cuenta.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-cuenta{% endblock %}
+
+{% block encabezado %}
+  {% url 'pedidos:invitado_pedido' as url_datos %}
+  {% include "parciales/_cabecera_cuenta.html" with titulo="Verifica tu correo" volver_url=url_datos %}
+{% endblock %}
+{% block pie %}{% endblock %}
+
+{% block contenido %}
+{# ========================================================================= #}
+{# MODO INVITADO: VERIFICAR EL CORREO CON CÓDIGO (HU32)                      #}
+{# Igual que al crear una cuenta (usuarios/verificar_correo.html): llega un  #}
+{# código de 6 dígitos que vence en 5 minutos, con 3 intentos.               #}
+{# correo_enmascarado: a dónde se envió. segundos_restantes y               #}
+{# segundos_reenvio: para la cuenta regresiva (js/codigo_verificacion.js).  #}
+{# accion = verificar | reenviar (apps/pedidos/views_invitado.py).          #}
+{# ========================================================================= #}
+<section class="cuenta">
+  <div class="cuenta__tarjeta">
+    <span class="cuenta__icono">{% include "iconos/sobre.svg" %}</span>
+    <h2 class="cuenta__titulo">Revisa tu correo</h2>
+    <p class="cuenta__texto">
+      Para seguir con tu pedido, escribe el código que enviamos a<br>
+      <strong class="cuenta__correo">{{ correo_enmascarado }}</strong>
+    </p>
+
+    <form method="post" class="cuenta__formulario" novalidate>
+      {% csrf_token %}
+
+      {% include "parciales/_codigo_verificacion.html" %}
+
+      <button type="submit" name="accion" value="verificar" class="boton boton--principal" data-boton-codigo disabled>
+        Verificar correo
+      </button>
+
+      <div class="cuenta__reenviar">
+        <span>¿No te llegó? Revisa también la carpeta de spam.</span>
+        <button type="submit" name="accion" value="reenviar" class="boton boton--enlace" formnovalidate data-reenviar data-espera-reenvio="{{ segundos_reenvio }}">
+          Reenviar código
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <p class="cuenta__pie">
+    ¿Escribiste mal tu correo? <a href="{% url 'pedidos:invitado_pedido' %}">Corrígelo aquí</a>
+  </p>
+</section>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/codigo_verificacion.js' %}?v={{ version }}"></script>
+{% endblock %}

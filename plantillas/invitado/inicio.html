@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Entrar como invitado · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/cuenta.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/pedido.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/invitado.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-pedido{% endblock %}
+
+{% block encabezado %}
+  {% url 'usuarios:ingresar' as url_ingresar %}
+  {% include "parciales/_cabecera_cuenta.html" with titulo="Sin cuenta" volver_url=url_ingresar %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# MODO INVITADO (HU32, HU39): dos caminos sin crear una cuenta            #}
+{#   - Revisar el estado de un pedido: N° del pedido y RUT.                #}
+{#   - Hacer un pedido: elige el armazón en el catálogo y sigue los pasos  #}
+{#     (apps/pedidos/views_invitado.py).                                   #}
+{# ======================================================================= #}
+<section class="invitado" aria-labelledby="titulo-invitado">
+  <h2 id="titulo-invitado" class="invitado__titulo">¿Qué quieres hacer?</h2>
+  <p class="invitado__intro">Puedes pedir tus lentes o ver cómo va tu pedido sin crear una cuenta.</p>
+
+  {# ===================================================================== #}
+  {# Los dos caminos                                                        #}
+  {# ===================================================================== #}
+  <nav class="caminos" aria-label="Opciones sin cuenta">
+    <a href="{% url 'pedidos:invitado_estado' %}" class="camino">
+      <span class="camino__icono">{% include "iconos/paquete.svg" %}</span>
+      <span class="camino__texto">
+        <span class="camino__titulo">Ver el estado de mi pedido</span>
+        <span class="camino__detalle">Con el N° de tu pedido (por ejemplo OA-0008) y tu RUT.</span>
+      </span>
+      <span class="camino__flecha" aria-hidden="true">{% include "iconos/flecha_derecha.svg" %}</span>
+    </a>
+
+    <a href="{% url 'catalogo:listado' %}" class="camino camino--naranja">
+      <span class="camino__icono">{% include "iconos/gafas.svg" %}</span>
+      <span class="camino__texto">
+        <span class="camino__titulo">Pedir mis lentes</span>
+        <span class="camino__detalle">Elige el armazón en el catálogo y sube tu receta.</span>
+      </span>
+      <span class="camino__flecha" aria-hidden="true">{% include "iconos/flecha_derecha.svg" %}</span>
+    </a>
+  </nav>
+
+  {# Invitación a crear la cuenta: guarda recetas y pedidos #}
+  <p class="invitado__cuenta">
+    {% include "iconos/usuario.svg" %}
+    <span>Con una cuenta guardas tus recetas y ves todos tus pedidos. <a href="{% url 'usuarios:registro' %}">Crear cuenta</a></span>
+  </p>
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}

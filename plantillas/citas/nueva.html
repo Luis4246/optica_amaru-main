@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Agendar cita · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/cuenta.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/pedido.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/citas.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-pedido{% endblock %}
+
+{% block encabezado %}
+  {% url 'pedidos:mis_citas' as url_citas %}
+  {% include "parciales/_cabecera_cuenta.html" with titulo="Agendar cita" volver_url=url_citas activa="citas" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# AGENDAR CITA (HU07) · views_citas.nueva_cita                            #}
+{#   dias: días hábiles con horas libres (valor, texto, corto, horas).     #}
+{#   cargas: las personas a cargo del cliente (Beneficiario).              #}
+{#   form: BeneficiarioForm de "Otra persona" (si hubo error, lo escrito). #}
+{#   es_empresa / trabajadores: empresa sin convenio, agenda para sus      #}
+{#     trabajadores (los de sus pedidos grupales u "Otro trabajador", con  #}
+{#     solo nombre y RUT: views_citas.TrabajadorForm).                     #}
+{# Campos (POST): dia, hora y para (titular, el id de la carga u "otra" con #}
+{# nombre_beneficiario, rut_beneficiario y parentesco).                    #}
+{#   calendario: los mismos días como calendario (views_citas.calendario).#}
+{# Al tocar un día se abre una ventana (<dialog>) con sus horas libres;   #}
+{# al elegir la hora se cierra y queda el resumen (js/citas.js).          #}
+{# ======================================================================= #}
+<section class="pedido" aria-labelledby="titulo-cita">
+  <h2 id="titulo-cita" class="solo-lector">Agendar cita</h2>
+
+  <form method="post" class="pedido__formulario agendar" novalidate data-agendar>
+    {% csrf_token %}
+
+    {% if errores %}
+      <div class="alerta-formulario" role="alert">
+        <span class="alerta-formulario__icono">{% include "iconos/alerta.svg" %}</span>
+        <div class="alerta-formulario__texto">
+          <p class="alerta-formulario__titulo">Revisa la cita</p>
+          <ul class="alerta-formulario__detalle citas__errores">{% for error in errores %}<li>{{ error }}</li>{% endfor %}</ul>
+        </div>
+      </div>
+    {% endif %}
+
+    {# ----- 1. Para quién ----- #}
+    <fieldset class="grupo-pedido">
+      <legend class="grupo-pedido__titulo">¿Para quién es el examen?</legend>
+      {% if es_empresa %}<p class="formulario__ayuda">Para ti o para uno de los trabajadores de tu empresa.</p>{% endif %}
+      <div class="fichas fichas--envolver">
+        <label class="ficha">
+          <input type="radio" name="para" value="titular" class="ficha__control" {% if not datos.para or datos.para == "titular" %}checked{% endif %}>
+          <span class="ficha__texto">Para mí</span>
+        </label>
+        {% for carga in cargas %}
+          <label class="ficha">
+            <input type="radio" name="para" value="{{ carga.pk }}" class="ficha__control" {% if datos.para == carga.pk|stringformat:"s" %}checked{% endif %}>
+            <span class="ficha__texto">{{ carga.nombre }}</span>
+          </label>
+        {% endfor %}
+        {# Empresa sin convenio: los trabajadores de sus pedidos grupales #}
+        {% for trabajador in trabajadores %}
+          <label class="ficha">
+            <input type="radio" name="para" value="trabajador:{{ trabajador.rut }}" class="ficha__control" {% if datos.para == "trabajador:"|add:trabajador.rut %}checked{% endif %}>
+            <span class="ficha__texto">{{ trabajador.nombre }}</span>
+          </label>
+        {% endfor %}
+        <label class="ficha">
+          <input type="radio" name="para" value="otra" id="beneficiario-otra" class="ficha__control" {% if datos.para == "otra" %}checked{% endif %}>
+          <span class="ficha__texto">{% include "iconos/mas.svg" %} {% if es_empresa %}Otro trabajador{% else %}Otra persona{% endif %}</span>
+        </label>
+      </div>
+
+      {# Datos de la otra persona: solo con "Otra persona" (pedido.css, :has). #}
+      {# Queda guardada como su carga, igual que al solicitar lentes (HU08).   #}
+      <div class="opcion-extra opcion-extra--beneficiario">
+        <div class="formulario__campo{% if form.nombre_beneficiario.errors %} formulario__campo--error{% endif %}">
+          <label for="campo-nombre-beneficiario" class="formulario__etiqueta">{% if es_empresa %}Nombre del trabajador{% else %}Nombre completo{% endif %}</label>
+          <input type="text" id="campo-nombre-beneficiario" name="nombre_beneficiario" class="formulario__control"{% if form.nombre_beneficiario.errors %} aria-invalid="true"{% endif %}
+                 placeholder="Ej.: Sofía Rojas Pérez" maxlength="150" autocomplete="off"
+                 value="{{ form.nombre_beneficiario.value|default_if_none:'' }}">
+          {% include "parciales/_error_campo.html" with campo=form.nombre_beneficiario %}
+        </div>
+        <div class="formulario__campo{% if form.rut_beneficiario.errors %} formulario__campo--error{% endif %}">
+          <label for="campo-rut-beneficiario" class="formulario__etiqueta">RUT</label>
+          <input type="text" id="campo-rut-beneficiario" name="rut_beneficiario" class="formulario__control"{% if form.rut_beneficiario.errors %} aria-invalid="true"{% endif %}
+                 placeholder="Ej.: 22.345.678-9" maxlength="12" autocomplete="off"
+                 value="{{ form.rut_beneficiario.value|default_if_none:'' }}">
+          {% include "parciales/_error_campo.html" with campo=form.rut_beneficiario %}
+        </div>
+        {% if not es_empresa %}
+        <div class="formulario__campo{% if form.parentesco.errors %} formulario__campo--error{% endif %}">
+          <label for="campo-parentesco" class="formulario__etiqueta">Parentesco</label>
+          <select id="campo-parentesco" name="parentesco" class="formulario__control"{% if form.parentesco.errors %} aria-invalid="true"{% endif %}>
+            <option value="">Elige una opción</option>
+            {% for valor, texto in parentescos %}
+              <option value="{{ valor }}"{% if form.parentesco.value == valor %} selected{% endif %}>{{ texto }}</option>
+            {% endfor %}
+          </select>
+          {% include "parciales/_error_campo.html" with campo=form.parentesco %}
+        </div>
+        {% endif %}
+        <p class="formulario__ayuda">{% if es_empresa %}El trabajador debe traer su cédula a la cita.{% else %}La guardamos como tu carga: la próxima vez solo la eliges.{% endif %}</p>
+      </div>
+    </fieldset>
+
+    {# ----- 2. Día: calendario de lunes a viernes (views_citas.calendario) ----- #}
+    {# Solo se pueden elegir los días con horas libres; los demás van en gris.  #}
+    <fieldset class="grupo-pedido">
+      <legend class="grupo-pedido__titulo">Día</legend>
+      <div class="calendario" role="radiogroup" aria-label="Elige el día">
+        {% for mes in calendario %}
+          <div class="calendario__mes">
+            <p class="calendario__titulo">{{ mes.nombre }}</p>
+            <div class="calendario__semana calendario__cabeza" aria-hidden="true">
+              <span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span>
+            </div>
+            {% for semana in mes.semanas %}
+              <div class="calendario__semana">
+                {% for celda in semana.dias %}
+                  {% if not celda %}
+                    <span class="calendario__vacio"></span>
+                  {% elif celda.libre %}
+                    <label class="calendario__dia">
+                      <input type="radio" name="dia" value="{{ celda.valor }}" class="ficha__control"
+                             aria-label="{{ celda.texto|capfirst }}" {% if datos.dia == celda.valor %}checked{% endif %} data-dia>
+                      <span class="calendario__numero">{{ celda.numero }}</span>
+                    </label>
+                  {% else %}
+                    <span class="calendario__numero calendario__numero--cerrado{% if celda.hoy %} calendario__numero--hoy{% endif %}"
+                          {% if celda.hoy %}title="Hoy"{% endif %}>{{ celda.numero }}</span>
+                  {% endif %}
+                {% endfor %}
+              </div>
+            {% endfor %}
+          </div>
+        {% endfor %}
+      </div>
+      <p class="formulario__ayuda">Atendemos de lunes a viernes. Se agenda desde mañana; los días en gris no tienen horas libres.</p>
+    </fieldset>
+
+    {# ----- 3. Hora: se elige en una ventana al tocar el día (js/citas.js) ----- #}
+    {# Aquí queda el resumen del día y la hora elegidos, con "Cambiar".         #}
+    <fieldset class="grupo-pedido">
+      <legend class="grupo-pedido__titulo">Hora</legend>
+      <div class="hora-elegida" data-hora-elegida>
+        <span class="hora-elegida__icono">{% include "iconos/reloj.svg" %}</span>
+        <p class="hora-elegida__texto" data-resumen-hora aria-live="polite">Elige un día en el calendario y luego la hora.</p>
+        <button type="button" class="boton boton--enlace hora-elegida__cambiar" data-cambiar-hora hidden>Cambiar</button>
+      </div>
+    </fieldset>
+
+    {# ----- Ventana emergente con las horas libres del día elegido ----- #}
+    {# Va dentro del formulario: la hora marcada se envía con lo demás.   #}
+    <dialog class="ventana-horas" aria-labelledby="titulo-horas" data-ventana-horas>
+      <div class="ventana-horas__cabeza">
+        <div>
+          <h2 id="titulo-horas" class="ventana-horas__titulo">Elige la hora</h2>
+          <p class="ventana-horas__dia" data-dia-elegido></p>
+        </div>
+        <button type="button" class="boton-icono" aria-label="Cerrar" data-cerrar-horas>{% include "iconos/cerrar.svg" %}</button>
+      </div>
+      {% for dia in dias %}
+        <div class="horas" data-horas-de="{{ dia.valor }}" data-texto="{{ dia.texto|capfirst }}" hidden>
+          <div class="fichas fichas--envolver">
+            {% for hora in dia.horas %}
+              <label class="ficha">
+                <input type="radio" name="hora" value="{{ hora }}" class="ficha__control" {% if datos.dia == dia.valor and datos.hora == hora %}checked{% endif %}>
+                <span class="ficha__texto">{{ hora }}</span>
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+      <p class="formulario__ayuda">Cada cita dura unos 30 minutos. Solo se muestran las horas libres.</p>
+    </dialog>
+
+    <p class="pedido__privacidad">
+      {% include "iconos/reloj.svg" %}
+      <span>El examen dura unos 30 minutos. Trae tu cédula y, si tienes, tus lentes actuales.</span>
+    </p>
+
+    <div class="barra-pedido">
+      <button type="submit" class="boton boton--principal">Agendar</button>
+    </div>
+  </form>
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/citas.js' %}?v={{ version }}"></script>
+{% endblock %}

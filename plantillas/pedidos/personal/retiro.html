@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Registrar retiro {{ pedido.numero }} · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/panel_personal.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/administracion.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/pedido.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/retiro.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-panel{% endblock %}
+
+{% block encabezado %}
+  {% include "parciales/_cabecera_panel.html" with panel=panel activa="pedidos" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# REGISTRAR EL RETIRO (HU16, HU25, HU26, HU30) · views_retiro.py          #}
+{#                                                                         #}
+{#   pedido: el pedido listo para retiro. titular: nombre, rut, correo.    #}
+{#   falta_saldo: si falta pagar el 50 % (se elige el medio).              #}
+{#   quien = titular | tercero. metodo = dibujo | codigo | qr.             #}
+{#   datos: lo que se escribió (si hubo errores). errores: lista.          #}
+{#   codigo_enviado, segundos_restantes, segundos_reenvio: del código.     #}
+{#                                                                         #}
+{# Campos que envía (POST): quien, tercero_nombre, tercero_rut,            #}
+{#   tercero_relacion, medio_saldo, metodo, firma (imagen), codigo,       #}
+{#   qr_cedula (texto del QR), cedula_revisada y accion (enviar_codigo).   #}
+{# Quién retira y las pestañas de la conformidad se muestran solo con CSS  #}
+{# (:has). La firma usa js/firma_presupuesto.js y el QR js/retiro.js.      #}
+{# ======================================================================= #}
+<section class="admin admin--formulario" aria-labelledby="titulo-retiro">
+
+  <div class="admin__cabecera">
+    <a href="{% url 'pedidos:personal_detalle' pedido.numero %}" class="admin__volver">
+      {% include "iconos/flecha_izquierda.svg" %} Pedido {{ pedido.numero }}
+    </a>
+    <h1 id="titulo-retiro" class="admin__titulo">Registrar retiro</h1>
+    <p class="admin__intro">{{ pedido.descripcion }} · Titular: <strong>{{ titular.nombre }}</strong> (RUT {{ titular.rut }})</p>
+  </div>
+
+  <form method="post" class="tarjeta-formulario formulario firma retiro" novalidate data-firma>
+    {% csrf_token %}
+
+    {% if errores %}
+      <div class="alerta-formulario" role="alert">
+        <span class="alerta-formulario__icono">{% include "iconos/alerta.svg" %}</span>
+        <div class="alerta-formulario__texto">
+          <p class="alerta-formulario__titulo">Revisa antes de registrar</p>
+          <ul class="alerta-formulario__detalle retiro__errores">{% for error in errores %}<li>{{ error }}</li>{% endfor %}</ul>
+        </div>
+      </div>
+    {% endif %}
+
+    {# ===================================================================== #}
+    {# 1. Quién retira (HU26)                                                #}
+    {# ===================================================================== #}
+    <fieldset class="tarjeta-formulario__grupo">
+      <legend class="tarjeta-formulario__subtitulo"><span class="tarjeta-formulario__paso">1</span> ¿Quién retira?</legend>
+      <div class="selector selector--dos">
+        <label class="selector__opcion">
+          <input type="radio" name="quien" value="titular" id="quien-titular" {% if quien != "tercero" %}checked{% endif %}>
+          {% include "iconos/usuario.svg" %} El titular
+        </label>
+        <label class="selector__opcion">
+          <input type="radio" name="quien" value="tercero" id="quien-tercero" {% if quien == "tercero" %}checked{% endif %}>
+          {% include "iconos/comunidad.svg" %} Otra persona
+        </label>
+      </div>
+
+      {# Datos de la otra persona: se ven solo si se elige "Otra persona" #}
+      <div class="retiro__tercero">
+        <div class="formulario__dos-columnas">
+          <div class="formulario__campo">
+            <label for="campo-tercero-nombre" class="formulario__etiqueta">Nombre completo</label>
+            <input id="campo-tercero-nombre" type="text" name="tercero_nombre" class="formulario__control" maxlength="80" value="{{ datos.tercero_nombre|default:'' }}">
+          </div>
+          <div class="formulario__campo">
+            <label for="campo-tercero-rut" class="formulario__etiqueta">RUT</label>
+            <input id="campo-tercero-rut" type="text" name="tercero_rut" class="formulario__control" maxlength="12" placeholder="15.234.678-9" value="{{ datos.tercero_rut|default:'' }}" data-rut-que-retira>
+          </div>
+        </div>
+        <div class="formulario__campo">
+          <label for="campo-tercero-relacion" class="formulario__etiqueta">Relación con el titular</label>
+          <select id="campo-tercero-relacion" name="tercero_relacion" class="formulario__control">
+            <option value="">Elige una opción</option>
+            {% for relacion in relaciones %}<option value="{{ relacion }}" {% if datos.tercero_relacion == relacion %}selected{% endif %}>{{ relacion }}</option>{% endfor %}
+          </select>
+        </div>
+        <p class="formulario__ayuda">Le avisaremos al titular por correo quién retiró sus lentes.</p>
+      </div>
+    </fieldset>
+
+    {# ===================================================================== #}
+    {# 2. Saldo del 50 % (si falta)                                          #}
+    {# ===================================================================== #}
+    {% if falta_saldo %}
+      <hr class="tarjeta-formulario__separador">
+      <fieldset class="tarjeta-formulario__grupo">
+        <legend class="tarjeta-formulario__subtitulo"><span class="tarjeta-formulario__paso">2</span> Cobrar el saldo</legend>
+        <p class="aviso-saldo">{% include "iconos/alerta.svg" %} Falta el saldo del 50 %: <strong>{{ pedido.pago.saldo_clp }}</strong></p>
+        <div class="formulario__campo">
+          <label for="campo-medio-saldo" class="formulario__etiqueta">Cómo pagó</label>
+          <select id="campo-medio-saldo" name="medio_saldo" class="formulario__control">
+            <option value="">Elige el medio de pago</option>
+            {% for medio in medios_pago %}<option value="{{ medio }}" {% if datos.medio_saldo == medio %}selected{% endif %}>{{ medio }}</option>{% endfor %}
+          </select>
+        </div>
+      </fieldset>
+    {% endif %}
+
+    <hr class="tarjeta-formulario__separador">
+
+    {# ===================================================================== #}
+    {# 3. Conformidad (HU25, HU30, RF31)                                     #}
+    {# ===================================================================== #}
+    <fieldset class="tarjeta-formulario__grupo">
+      <legend class="tarjeta-formulario__subtitulo"><span class="tarjeta-formulario__paso">{% if falta_saldo %}3{% else %}2{% endif %}</span> Conformidad de quien retira</legend>
+
+      <div class="selector selector--tres" role="radiogroup" aria-label="Cómo da su conformidad">
+        <label class="selector__opcion">
+          <input type="radio" name="metodo" value="dibujo" id="metodo-dibujo" {% if metodo == "dibujo" %}checked{% endif %} data-firma-metodo>
+          {% include "iconos/firma.svg" %} Firma
+        </label>
+        <label class="selector__opcion">
+          <input type="radio" name="metodo" value="codigo" id="metodo-codigo" {% if metodo == "codigo" %}checked{% endif %} data-firma-metodo>
+          {% include "iconos/sobre.svg" %} Código
+        </label>
+        <label class="selector__opcion">
+          <input type="radio" name="metodo" value="qr" id="metodo-qr" {% if metodo == "qr" %}checked{% endif %} data-firma-metodo>
+          {% include "iconos/camara.svg" %} QR cédula
+        </label>
+      </div>
+
+      {# ----- Firma dibujada (js/firma_presupuesto.js) ----- #}
+      <div class="firma__panel firma__panel--dibujo">
+        <p class="firma__instruccion">Quien retira firma con el dedo o el lápiz dentro del recuadro.</p>
+        <div class="firma__recuadro">
+          <canvas class="firma__lienzo" width="600" height="260" data-firma-lienzo aria-label="Recuadro para dibujar la firma" role="img"></canvas>
+          <span class="firma__linea" aria-hidden="true"></span>
+        </div>
+        <input type="hidden" name="firma" data-firma-imagen>
+        <div class="firma__pie">
+          <button type="button" class="boton boton--enlace" data-firma-borrar>Borrar firma</button>
+        </div>
+      </div>
+
+      {# ----- Código al correo del titular (sirve para autorizar a otra persona) ----- #}
+      <div class="firma__panel firma__panel--codigo">
+        {% if not correo_enmascarado %}
+          <p class="firma__instruccion">El titular no tiene correo registrado. Usa la firma o el QR de la cédula.</p>
+        {% elif codigo_enviado %}
+          <p class="firma__instruccion">Enviamos un código a <strong>{{ correo_enmascarado }}</strong> (correo del titular). Pídeselo y escríbelo aquí.</p>
+          {% include "parciales/_codigo_verificacion.html" %}
+          <button type="submit" name="accion" value="reenviar" class="boton boton--enlace" formnovalidate data-reenviar data-espera-reenvio="{{ segundos_reenvio }}">Reenviar código</button>
+        {% else %}
+          <p class="firma__instruccion">Se envía un código de 6 dígitos al correo del titular (<strong>{{ correo_enmascarado }}</strong>). Si retira otra persona, el titular se lo comparte para autorizarla.</p>
+          <button type="submit" name="accion" value="enviar_codigo" class="boton boton--secundario" formnovalidate>{% include "iconos/sobre.svg" %} Enviar código al titular</button>
+        {% endif %}
+      </div>
+
+      {# ----- QR de la cédula (HU30): cámara o lector (js/retiro.js) ----- #}
+      <div class="firma__panel firma__panel--qr" data-qr>
+        <p class="firma__instruccion">Escanea el QR de la parte de atrás de la cédula de quien retira. Su RUN debe coincidir con el de quien retira.</p>
+        <button type="button" class="boton boton--secundario" data-qr-camara hidden>{% include "iconos/camara.svg" %} Escanear con la cámara</button>
+        <video class="retiro__video" data-qr-video playsinline muted hidden></video>
+        <div class="formulario__campo">
+          <label for="campo-qr" class="formulario__etiqueta">Contenido del QR</label>
+          <input id="campo-qr" type="text" name="qr_cedula" class="formulario__control" autocomplete="off"
+                 placeholder="Usa la cámara o un lector de QR" value="{{ datos.qr_cedula|default:'' }}" data-qr-texto>
+          <p class="formulario__ayuda" data-qr-resultado>Con un lector de QR conectado, haz clic aquí y escanea.</p>
+        </div>
+      </div>
+    </fieldset>
+
+    {# ----- Cédula revisada y aceptación ----- #}
+    <label class="casilla firma__acepto">
+      <input type="checkbox" name="cedula_revisada" class="casilla__control" data-firma-acepto {% if datos.cedula_revisada %}checked{% endif %}>
+      <span class="casilla__caja" aria-hidden="true"></span>
+      <span class="casilla__texto">Revisé la cédula de identidad de quien retira y recibió los lentes conforme.</span>
+    </label>
+
+    <div class="tarjeta-formulario__botones">
+      <a href="{% url 'pedidos:personal_detalle' pedido.numero %}" class="boton boton--secundario">Cancelar</a>
+      <button type="submit" name="accion" value="registrar" class="boton boton--principal" disabled data-firma-enviar>{% include "iconos/usuario_check.svg" %} Registrar retiro</button>
+    </div>
+  </form>
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/menu_lateral.js' %}?v={{ version }}"></script>
+  <script src="{% static 'js/codigo_verificacion.js' %}?v={{ version }}"></script>
+  <script src="{% static 'js/firma_presupuesto.js' %}?v={{ version }}"></script>
+  <script src="{% static 'js/retiro.js' %}?v={{ version }}"></script>
+{% endblock %}

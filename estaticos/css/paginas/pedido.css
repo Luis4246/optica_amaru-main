@@ -1,0 +1,1995 @@
+/* =============================================================================
+   PÁGINAS DEL PEDIDO DEL CLIENTE (Ciclo 2)
+   plantillas/pedidos/: solicitar_para_quien, solicitar_lente,
+   solicitar_resumen, firmar_presupuesto, pedido_enviado, mis_pedidos y
+   detalle_pedido. También plantillas/recetas/mi_receta.html.
+   La cabecera (volver, título y Aa+) usa los estilos de cuenta.css.
+   ============================================================================= */
+
+/* ---------- Fondo y ancho ---------- */
+.pagina-pedido {
+  min-height: 100vh;
+  background: linear-gradient(180deg, var(--color-pantalla) 0%, var(--color-superficie) 100%);
+}
+
+.pagina-pedido .contenido-principal {
+  max-width: 440px;
+  padding-top: 0.25rem;
+  padding-bottom: 0;
+}
+
+.pedido__formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* =============================================================================
+   PASOS (parciales/_pasos_pedido.html): 1 Para quién · 2 Tu lente · 3 Resumen
+   ============================================================================= */
+.pasos-pedido {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+
+/* Barra de color arriba de cada paso */
+.pasos-pedido__paso {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding-top: 0.55rem;
+  border-top: 5px solid var(--color-borde);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-texto-suave);
+}
+
+.pasos-pedido__numero {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--color-borde);
+  color: var(--color-texto-suave);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.pasos-pedido__numero .icono {
+  width: 14px;
+  height: 14px;
+}
+
+/* Paso hecho: salmón con ✓ */
+.pasos-pedido__paso--hecho {
+  border-top-color: var(--color-acento);
+}
+
+.pasos-pedido__paso--hecho .pasos-pedido__numero {
+  background: var(--color-acento);
+  color: #1A1A1A;
+}
+
+/* Paso actual: coral */
+.pasos-pedido__paso--activo {
+  border-top-color: var(--color-coral);
+  color: var(--color-texto);
+}
+
+.pasos-pedido__paso--activo .pasos-pedido__numero {
+  background: var(--color-coral);
+  color: #FFFFFF;
+}
+
+/* =============================================================================
+   GRUPOS Y OPCIONES (tarjetas para elegir con radio o casilla)
+   ============================================================================= */
+.grupo-pedido {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.grupo-pedido__titulo {
+  margin: 0 0 0.15rem;
+  padding: 0;
+  font-family: var(--fuente-titulos);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.grupo-pedido__opcional {
+  font-family: var(--fuente-texto);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-texto-suave);
+}
+
+/* Tarjeta de opción: <label class="opcion-pedido"> con un input dentro */
+.opcion-pedido {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 0.9rem;
+  border: 1.5px solid var(--color-borde);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.opcion-pedido:hover {
+  border-color: var(--color-acento);
+}
+
+/* El input real queda invisible pero funciona con teclado */
+.opcion-pedido__control {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+/* Círculo (radio) dibujado con CSS */
+.opcion-pedido__marca {
+  display: grid;
+  place-items: center;
+  width: 1.3rem;
+  height: 1.3rem;
+  flex-shrink: 0;
+  border: 2px solid var(--color-texto-suave);
+  border-radius: 50%;
+  background: var(--color-pantalla);
+}
+
+.opcion-pedido__marca::after {
+  content: "";
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: #FFFFFF;
+  transform: scale(0);
+  transition: transform 0.15s ease;
+}
+
+/* Casilla (tratamientos): cuadrado con ✓ */
+.opcion-pedido--casilla .opcion-pedido__marca {
+  border-radius: 6px;
+}
+
+.opcion-pedido--casilla .opcion-pedido__marca::after {
+  width: 0.35rem;
+  height: 0.65rem;
+  margin-top: -0.15rem;
+  border: solid #FFFFFF;
+  border-width: 0 2.5px 2.5px 0;
+  border-radius: 0;
+  background: none;
+  transform: rotate(45deg) scale(0);
+}
+
+/* Elegida: borde coral y fondo salmón suave */
+.opcion-pedido:has(.opcion-pedido__control:checked) {
+  border-color: var(--color-coral);
+  background: var(--color-acento-suave);
+}
+
+.opcion-pedido__control:checked + .opcion-pedido__marca {
+  border-color: var(--color-coral);
+  background: var(--color-coral);
+}
+
+.opcion-pedido__control:checked + .opcion-pedido__marca::after {
+  transform: scale(1);
+}
+
+.opcion-pedido--casilla .opcion-pedido__control:checked + .opcion-pedido__marca::after {
+  transform: rotate(45deg) scale(1);
+}
+
+.opcion-pedido:has(.opcion-pedido__control:focus-visible) {
+  outline: 2px solid var(--color-naranja-logo);
+  outline-offset: 2px;
+}
+
+.opcion-pedido__texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.opcion-pedido__nombre {
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.opcion-pedido__detalle {
+  font-size: 0.85rem;
+  color: var(--color-texto-suave);
+}
+
+.opcion-pedido__precio {
+  flex-shrink: 0;
+  font-weight: 700;
+  color: var(--color-naranja-oscuro);
+}
+
+/* Tiempo de entrega del cristal (RF13) */
+.plazo-entrega {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.15rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-exito);
+}
+
+.plazo-entrega .icono {
+  width: 14px;
+  height: 14px;
+}
+
+/* ---------- Datos extra que aparecen al elegir una opción ---------- */
+/* Solo CSS: el formulario se fija en qué radio está marcado (:has). */
+.opcion-extra {
+  display: none;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.9rem;
+  border-left: 3px solid var(--color-coral);
+  border-radius: 0 var(--radio-campo) var(--radio-campo) 0;
+  background: var(--color-pantalla);
+}
+
+/* Sin receta: solo el aviso, sin el borde de los datos extra */
+.opcion-extra--sin-receta {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.pedido__formulario:has(#beneficiario-otra:checked) .opcion-extra--beneficiario,
+.pedido__formulario:has(#receta-subir:checked) .opcion-extra--receta,
+.pedido__formulario:has(#receta-sin:checked) .opcion-extra--sin-receta {
+  display: flex;
+}
+
+/* Estado de la receta: .estado-receta está en css/componentes.css */
+
+/* ---------- Subir la receta (foto o PDF) ---------- */
+.subir-archivo__campo {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.subir-archivo {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border: 1.5px dashed var(--color-naranja-logo);
+  border-radius: var(--radio-campo);
+  background: var(--color-naranja-suave);
+  color: var(--color-naranja-oscuro);
+  cursor: pointer;
+}
+
+.subir-archivo:hover {
+  border-style: solid;
+  background: var(--color-naranja-suave-hover);
+}
+
+.subir-archivo__campo:focus-visible + .subir-archivo {
+  outline: 2px solid var(--color-naranja-logo);
+  outline-offset: 2px;
+}
+
+.subir-archivo__texto {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.85rem;
+}
+
+.subir-archivo__texto span {
+  color: var(--color-texto-suave);
+}
+
+/* ---------- Avisos dentro del pedido ---------- */
+.aviso-pedido {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0.8rem 0.9rem;
+  border-radius: var(--radio-campo);
+  background: var(--color-naranja-suave);
+  color: var(--color-texto);
+  font-size: 0.88rem;
+}
+
+.aviso-pedido p {
+  margin: 0;
+}
+
+.aviso-pedido a {
+  color: var(--color-naranja-oscuro);
+  font-weight: 700;
+}
+
+/* Aviso rojo (receta vencida) */
+.aviso-pedido--error {
+  background: var(--color-error-fondo);
+}
+
+.aviso-pedido--error .icono {
+  color: var(--color-error);
+}
+
+.aviso-pedido .icono {
+  width: 20px;
+  height: 20px;
+  color: var(--color-naranja-oscuro);
+}
+
+/* Notas con ícono (privacidad, duración de la cita...): mismo tamaño y
+   peso que los textos de ayuda, con el ícono en naranja */
+.pedido__privacidad {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--color-texto-suave);
+}
+
+.pedido__privacidad .icono {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  color: var(--color-naranja-oscuro);
+}
+
+/* =============================================================================
+   PASO 2: armazón elegido, fichas de color y talla
+   ============================================================================= */
+.armazon-elegido {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr auto;
+  align-items: center;
+  gap: 0.85rem;
+  margin-top: -0.6rem;
+  padding: 0.75rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-borde);
+  background: linear-gradient(180deg, var(--color-pantalla) 40%, var(--color-acento-suave) 100%);
+  box-shadow: 0 2px 8px rgba(26, 26, 26, 0.04);
+}
+
+.armazon-elegido__foto {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--radio-campo);
+  background: var(--color-naranja-suave);
+  color: var(--color-coral);
+}
+
+.armazon-elegido__foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #FFFFFF;
+}
+
+.armazon-elegido__datos {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.armazon-elegido__tipo {
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: var(--color-coral);
+  color: #FFFFFF;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.armazon-elegido__modelo {
+  font-family: var(--fuente-titulos);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.armazon-elegido__certificacion {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-exito);
+}
+
+.armazon-elegido__certificacion .icono {
+  width: 14px;
+  height: 14px;
+}
+
+.armazon-elegido__precio {
+  font-weight: 700;
+  color: var(--color-naranja-oscuro);
+}
+
+.armazon-elegido__cambiar {
+  align-self: start;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--color-naranja-oscuro);
+}
+
+/* Todavía no eligió armazón: invitación a ir al catálogo */
+.sin-armazon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: -0.6rem;
+  padding: 1.25rem 1rem;
+  border: 1.5px dashed var(--color-acento);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+  text-align: center;
+}
+
+.sin-armazon__icono {
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 50%;
+  background: var(--color-naranja-suave);
+  color: var(--color-coral);
+}
+
+.sin-armazon__texto {
+  margin: 0;
+  color: var(--color-texto-suave);
+}
+
+/* Fichas: botones redondos para elegir una sola opción */
+.fichas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.ficha {
+  position: relative;
+  cursor: pointer;
+}
+
+.ficha__control {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.ficha__texto {
+  display: inline-block;
+  min-width: 3.5rem;
+  padding: 0.55rem 1rem;
+  border: 1.5px solid var(--color-borde);
+  border-radius: 999px;
+  background: var(--color-pantalla);
+  font-weight: 700;
+  text-align: center;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.ficha:hover .ficha__texto {
+  border-color: var(--color-acento);
+}
+
+.ficha__control:checked + .ficha__texto {
+  border-color: var(--color-coral);
+  background: var(--color-coral);
+  color: #FFFFFF;
+}
+
+.ficha__control:focus-visible + .ficha__texto {
+  outline: 2px solid var(--color-naranja-logo);
+  outline-offset: 2px;
+}
+
+/* =============================================================================
+   PASO 3: datos del pedido, montos y cuotas
+   ============================================================================= */
+.ficha-pedido {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.9rem 1rem;
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+  box-shadow: 0 2px 8px rgba(26, 26, 26, 0.05);
+}
+
+.ficha-pedido div {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.ficha-pedido dt {
+  font-weight: 700;
+  color: var(--color-texto-suave);
+}
+
+.ficha-pedido dd {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0;
+}
+
+.ficha-pedido .icono {
+  width: 16px;
+  height: 16px;
+  color: var(--color-exito);
+}
+
+/* Desglose de montos */
+.montos {
+  overflow: hidden;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+}
+
+.montos__lineas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 1rem;
+  list-style: none;
+}
+
+.montos__linea {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.92rem;
+}
+
+.montos__linea span:last-child {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.montos__linea--total {
+  padding-top: 0.45rem;
+  border-top: 1px dashed var(--color-borde);
+  font-weight: 700;
+}
+
+/* Lo que cubre la empresa, en verde */
+.montos__linea--cobertura {
+  font-weight: 700;
+  color: var(--color-exito);
+}
+
+/* "Tú pagas": franja coral destacada */
+.montos__paga {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0;
+  padding: 0.9rem 1rem;
+  background: linear-gradient(135deg, var(--color-coral) 0%, var(--color-naranja-logo) 100%);
+  color: #FFFFFF;
+  font-weight: 700;
+}
+
+.montos__paga strong {
+  font-family: var(--fuente-titulos);
+  font-size: 1.5rem;
+}
+
+/* Cuotas del descuento por planilla */
+.cuotas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid var(--color-borde);
+  border-top: 4px solid var(--color-naranja-logo);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+}
+
+.cuotas__titulo {
+  float: left;                       /* que el título quede dentro del borde */
+  width: 100%;
+  margin-bottom: 0.25rem;
+  padding: 0;
+  font-family: var(--fuente-titulos);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.cuotas__campos {
+  grid-template-columns: 1fr 1fr;
+  clear: both;
+}
+
+.cuotas__valor {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0;
+  padding: 0.65rem 0.8rem;
+  border-radius: var(--radio-campo);
+  background: var(--color-naranja-suave);
+  font-weight: 700;
+}
+
+.cuotas__valor strong {
+  font-family: var(--fuente-titulos);
+  font-size: 1.25rem;
+  color: var(--color-naranja-oscuro);
+}
+
+/* =============================================================================
+   BARRA DE ABAJO con el botón principal (queda fija al hacer scroll)
+   ============================================================================= */
+.barra-pedido {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 calc(var(--espacio-medio) * -1);
+  padding: 0.75rem var(--espacio-medio) calc(0.75rem + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--color-borde);
+  background: var(--color-pantalla);
+  box-shadow: 0 -6px 18px rgba(26, 26, 26, 0.06);
+}
+
+/* Con el monto a la izquierda y el botón a la derecha */
+.barra-pedido--monto .boton {
+  flex: 1;
+}
+
+.barra-pedido__monto {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  line-height: 1.15;
+  font-size: 0.78rem;
+  color: var(--color-texto-suave);
+}
+
+.barra-pedido__monto strong {
+  font-family: var(--fuente-titulos);
+  font-size: 1.2rem;
+  color: var(--color-texto);
+}
+
+/* =============================================================================
+   FIRMAR EL PRESUPUESTO
+   ============================================================================= */
+.firma__resumen {
+  padding: 0.9rem 1rem;
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+  box-shadow: 0 2px 8px rgba(26, 26, 26, 0.05);
+}
+
+.firma__resumen p {
+  margin: 0;
+}
+
+.firma__numero {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--color-texto-suave);
+}
+
+.firma__monto {
+  font-size: 1.05rem;
+}
+
+.firma__monto strong {
+  font-family: var(--fuente-titulos);
+  font-size: 1.35rem;
+  color: var(--color-naranja-oscuro);
+}
+
+.firma__cubre {
+  margin-top: 0.35rem !important;
+  font-size: 0.85rem;
+  color: var(--color-texto-suave);
+}
+
+/* Pestañas de dos opciones (usa el componente .selector) */
+.selector--dos {
+  grid-template-columns: 1fr 1fr;
+}
+
+.selector--dos .selector__opcion {
+  display: flex;
+  justify-content: center;
+  gap: 0.4rem;
+  font-size: 0.88rem;
+}
+
+.selector--dos .icono {
+  width: 18px;
+  height: 18px;
+}
+
+/* Paneles: se ve el del método elegido (solo CSS) */
+.firma__panel {
+  display: none;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.firma:has(#metodo-dibujo:checked) .firma__panel--dibujo,
+.firma:has(#metodo-codigo:checked) .firma__panel--codigo {
+  display: flex;
+}
+
+.firma__instruccion {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-texto-suave);
+}
+
+/* Recuadro punteado para dibujar */
+.firma__recuadro {
+  position: relative;
+  border: 2px dashed var(--color-acento);
+  border-radius: var(--radio-borde);
+  background: #FFFFFF;
+}
+
+.firma__lienzo {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 600 / 260;
+  touch-action: none;                /* que el dedo dibuje y no mueva la página */
+  cursor: crosshair;
+}
+
+/* Línea donde se firma */
+.firma__linea {
+  position: absolute;
+  right: 8%;
+  bottom: 22%;
+  left: 8%;
+  border-bottom: 1.5px solid var(--color-borde);
+  pointer-events: none;
+}
+
+.firma__pie {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.firma__rut {
+  font-size: 0.85rem;
+  color: var(--color-texto-suave);
+}
+
+.firma__panel--codigo .boton--enlace {
+  align-self: flex-start;
+}
+
+.firma__acepto {
+  padding: 0.85rem;
+  border-radius: var(--radio-campo);
+  background: var(--color-pantalla);
+}
+
+/* =============================================================================
+   PEDIDO ENVIADO
+   ============================================================================= */
+.enviado {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding-bottom: var(--espacio-grande);
+}
+
+.enviado__tarjeta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1.75rem 1.25rem;
+  border-radius: 20px;
+  background: var(--color-pantalla);
+  box-shadow: var(--sombra-suave);
+  text-align: center;
+}
+
+.enviado__icono {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  margin-bottom: 0.25rem;
+  border-radius: 50%;
+  background: var(--color-exito-fondo);
+  color: var(--color-exito);
+}
+
+.enviado__icono .icono {
+  width: 32px;
+  height: 32px;
+}
+
+.enviado__titulo {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.enviado__numero {
+  margin: 0;
+  font-family: var(--fuente-titulos);
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--color-naranja-oscuro);
+}
+
+.enviado__texto {
+  margin: 0;
+  color: var(--color-texto-suave);
+}
+
+.enviado__plazo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0.25rem 0 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--color-exito);
+}
+
+.enviado__plazo .icono {
+  width: 16px;
+  height: 16px;
+}
+
+/* Próximos pasos numerados con círculos coral */
+.proximos-pasos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: paso;
+}
+
+.proximos-pasos li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  counter-increment: paso;
+}
+
+.proximos-pasos li::before {
+  content: counter(paso);
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--color-coral);
+  color: #FFFFFF;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.enviado__botones {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+/* Estados del pedido: .estado-pedido está en css/componentes.css */
+
+/* =============================================================================
+   MIS PEDIDOS: lista de tarjetas y estado vacío
+   ============================================================================= */
+.mis-pedidos,
+.detalle-pedido,
+.receta {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding-bottom: var(--espacio-grande);
+}
+
+.lista-pedidos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Tarjeta de cada pedido, con un borde de color según el estado */
+.tarjeta-pedido {
+  --color-estado: var(--color-naranja-logo);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.95rem 1rem;
+  border: 1px solid var(--color-borde);
+  border-left: 5px solid var(--color-estado);
+  border-radius: var(--radio-borde);
+  background: linear-gradient(180deg, var(--color-pantalla) 50%, var(--color-acento-suave) 100%);
+  color: var(--color-texto);
+  text-decoration: none;
+  box-shadow: 0 2px 8px rgba(26, 26, 26, 0.04);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.tarjeta-pedido:hover {
+  box-shadow: var(--sombra-suave);
+  transform: translateY(-2px);
+}
+
+.tarjeta-pedido--por_autorizar { --color-estado: var(--color-aviso); }
+.tarjeta-pedido--listo,
+.tarjeta-pedido--retirado      { --color-estado: var(--color-exito); }
+.tarjeta-pedido--rechazado,
+.tarjeta-pedido--cancelado     { --color-estado: var(--color-error); }
+
+.tarjeta-pedido__fila {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.tarjeta-pedido__numero {
+  font-family: var(--fuente-titulos);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.tarjeta-pedido__detalle {
+  font-size: 0.9rem;
+  color: var(--color-texto-suave);
+}
+
+.tarjeta-pedido__fila--pie {
+  margin-top: 0.2rem;
+  font-size: 0.82rem;
+}
+
+.tarjeta-pedido__fecha,
+.tarjeta-pedido__ver {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.tarjeta-pedido__fecha {
+  color: var(--color-texto-suave);
+}
+
+.tarjeta-pedido__ver {
+  font-weight: 700;
+  color: var(--color-naranja-oscuro);
+}
+
+.tarjeta-pedido .icono {
+  width: 16px;
+  height: 16px;
+}
+
+.tarjeta-pedido:hover .tarjeta-pedido__ver .icono {
+  transform: translateX(3px);
+}
+
+/* Sin pedidos (o sin receta): ícono, texto y botón */
+.sin-pedidos {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 1.75rem 1.25rem;
+  border-radius: 20px;
+  background: var(--color-pantalla);
+  box-shadow: var(--sombra-suave);
+  text-align: center;
+}
+
+.sin-pedidos__icono {
+  display: grid;
+  place-items: center;
+  width: 3.75rem;
+  height: 3.75rem;
+  margin-bottom: 0.25rem;
+  border-radius: 50%;
+  background: var(--color-naranja-suave);
+  color: var(--color-coral);
+}
+
+.sin-pedidos__titulo {
+  margin: 0;
+  font-family: var(--fuente-titulos);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.sin-pedidos__texto {
+  margin: 0 0 0.5rem;
+  color: var(--color-texto-suave);
+}
+
+/* =============================================================================
+   DETALLE DEL PEDIDO: estado actual, línea de tiempo y decisión
+   ============================================================================= */
+.estado-actual {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+  padding: 1.1rem 1rem;
+  border-radius: var(--radio-borde);
+  background: linear-gradient(135deg, var(--color-acento-suave) 0%, var(--color-pantalla) 100%);
+  box-shadow: var(--sombra-suave);
+}
+
+/* Círculo decorativo (::before para que quede detrás del texto) */
+.estado-actual::before {
+  content: "";
+  position: absolute;
+  top: -45px;
+  right: -35px;
+  width: 120px;
+  height: 120px;
+  border: 18px solid var(--color-naranja-suave-hover);
+  border-radius: 50%;
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.estado-actual--rechazado,
+.estado-actual--cancelado {
+  background: linear-gradient(135deg, var(--color-error-fondo) 0%, var(--color-pantalla) 100%);
+}
+
+.estado-actual--listo,
+.estado-actual--retirado {
+  background: linear-gradient(135deg, var(--color-exito-fondo) 0%, var(--color-pantalla) 100%);
+}
+
+.estado-actual__titulo {
+  position: relative;
+  margin: 0;
+  font-size: 1.3rem;
+  line-height: 1.2;
+}
+
+.estado-actual__texto {
+  position: relative;
+  margin: 0;
+  color: var(--color-texto-suave);
+}
+
+/* "Pedir garantía" en un pedido retirado (views_garantia.py) */
+.estado-actual__boton {
+  position: relative;
+  align-self: flex-start;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+}
+
+.estado-actual__boton svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+/* Línea de tiempo: puntos unidos por una línea vertical */
+.linea-tiempo {
+  margin: 0;
+  padding: 0.25rem 0 0;
+  list-style: none;
+}
+
+.linea-tiempo__etapa {
+  position: relative;
+  display: flex;
+  gap: 0.85rem;
+  padding-bottom: 1.1rem;
+}
+
+/* Línea que une cada punto con el siguiente */
+.linea-tiempo__etapa:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 1.8rem;
+  bottom: 0;
+  left: calc(0.9rem - 1.5px);
+  width: 3px;
+  border-radius: 2px;
+  background: var(--color-borde);
+}
+
+.linea-tiempo__etapa--hecha:not(:last-child)::before {
+  background: var(--color-coral);
+}
+
+.linea-tiempo__punto {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  flex-shrink: 0;
+  border: 2px solid var(--color-borde);
+  border-radius: 50%;
+  background: var(--color-pantalla);
+  color: #FFFFFF;
+}
+
+.linea-tiempo__punto .icono {
+  width: 15px;
+  height: 15px;
+}
+
+.linea-tiempo__etapa--hecha .linea-tiempo__punto {
+  border-color: var(--color-coral);
+  background: var(--color-coral);
+}
+
+/* Etapa actual: punto salmón que "late" */
+.linea-tiempo__etapa--actual .linea-tiempo__punto {
+  border-color: var(--color-coral);
+  background: var(--color-acento);
+  box-shadow: 0 0 0 0 rgba(212, 74, 40, 0.4);
+  animation: punto-actual 1.8s ease-out infinite;
+}
+
+@keyframes punto-actual {
+  to { box-shadow: 0 0 0 10px rgba(212, 74, 40, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .linea-tiempo__etapa--actual .linea-tiempo__punto {
+    animation: none;
+  }
+}
+
+/* La empresa no autorizó: punto rojo con × y texto en rojo */
+.linea-tiempo__etapa--no_autorizada .linea-tiempo__punto {
+  border-color: var(--color-error);
+  background: var(--color-error);
+  color: #FFFFFF;
+}
+
+.linea-tiempo__etapa--no_autorizada .linea-tiempo__nombre {
+  color: var(--color-error);
+}
+
+.linea-tiempo__texto {
+  display: flex;
+  flex-direction: column;
+  padding-top: 0.15rem;
+}
+
+.linea-tiempo__nombre {
+  font-weight: 700;
+}
+
+.linea-tiempo__etapa--pendiente .linea-tiempo__nombre {
+  color: var(--color-texto-suave);
+  font-weight: 600;
+}
+
+.linea-tiempo__fecha {
+  font-size: 0.82rem;
+  color: var(--color-texto-suave);
+}
+
+.linea-tiempo__etapa--actual .linea-tiempo__fecha {
+  font-weight: 700;
+  color: var(--color-naranja-oscuro);
+}
+
+/* Rechazado: pagar el 100 % o cancelar */
+.decidir {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+/* Detalle desplegable con los montos */
+.resumen-pedido {
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+  box-shadow: var(--sombra-suave);
+  overflow: hidden;
+}
+
+/* Cabecera: ícono, título con N° y fecha, y el total a la derecha */
+.resumen-pedido__titulo {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  background: var(--color-naranja-suave);
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.resumen-pedido__titulo::-webkit-details-marker {
+  display: none;
+}
+
+.resumen-pedido__icono {
+  display: grid;
+  place-items: center;
+  width: 2.3rem;
+  height: 2.3rem;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: var(--color-coral);
+  color: #FFFFFF;
+}
+
+.resumen-pedido__icono .icono {
+  width: 18px;
+  height: 18px;
+}
+
+.resumen-pedido__textos {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.resumen-pedido__sub {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--color-texto-suave);
+}
+
+.resumen-pedido__total {
+  font-family: var(--fuente-titulos);
+  color: var(--color-naranja-oscuro);
+}
+
+/* ---------- Cuerpo con forma de comprobante (ticket) ---------- */
+.ticket {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem 1rem 1.6rem;
+  border-top: 2px dashed var(--color-naranja-suave-hover);
+}
+
+/* Borde de abajo "cortado" como un ticket de papel */
+.ticket::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 10px;
+  background:
+    linear-gradient(-45deg, var(--color-fondo, #FFF7F2) 5px, transparent 0) 0 5px,
+    linear-gradient(45deg, var(--color-fondo, #FFF7F2) 5px, transparent 0) 0 5px;
+  background-size: 10px 10px;
+  background-repeat: repeat-x;
+}
+
+.ticket__datos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0;
+  font-size: 0.88rem;
+}
+
+.ticket__datos div {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr;
+  gap: 0.5rem;
+}
+
+.ticket__datos dt {
+  font-weight: 700;
+  color: var(--color-texto-suave);
+}
+
+.ticket__datos dd {
+  margin: 0;
+}
+
+.ticket__lineas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.75rem 0 0;
+  border-top: 1px dashed var(--color-borde);
+  list-style: none;
+  font-size: 0.9rem;
+}
+
+.ticket__lineas li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.ticket__lineas li span:last-child,
+.ticket__lineas li strong:last-child {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Seña, saldo y convenio: en un recuadro naranja suave */
+.ticket__lineas--pago {
+  padding: 0.7rem 0.8rem;
+  border: 0;
+  border-radius: var(--radio-campo);
+  background: var(--color-naranja-suave);
+}
+
+.ticket__cubre {
+  font-weight: 700;
+  color: var(--color-exito);
+}
+
+/* Total: grande, entre dos líneas punteadas */
+.ticket__total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0;
+  padding: 0.6rem 0;
+  border-top: 2px dashed var(--color-borde);
+  border-bottom: 2px dashed var(--color-borde);
+  font-weight: 700;
+}
+
+.ticket__total strong {
+  font-family: var(--fuente-titulos);
+  font-size: 1.35rem;
+  color: var(--color-naranja-oscuro);
+}
+
+.ticket__descargar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+/* Ícono de "subir" girado: flecha hacia abajo (descargar) */
+.ticket__descargar .icono {
+  width: 18px;
+  height: 18px;
+  transform: rotate(180deg);
+}
+
+.ticket__nota {
+  margin: 0;
+  font-size: 0.78rem;
+  text-align: center;
+  color: var(--color-texto-suave);
+}
+
+/* =============================================================================
+   MI RECETA
+   ============================================================================= */
+.tarjeta-receta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--color-borde);
+  border-top: 5px solid var(--color-aviso);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+  box-shadow: var(--sombra-suave);
+}
+
+.tarjeta-receta--revisada { border-top-color: var(--color-exito); }
+.tarjeta-receta--vencida { border-top-color: var(--color-error); }
+
+.tarjeta-receta__cabecera {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.tarjeta-receta__cabecera > div {
+  flex: 1;
+}
+
+.tarjeta-receta__icono {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: var(--color-coral);
+  color: #FFFFFF;
+}
+
+.tarjeta-receta__titulo {
+  margin: 0;
+  font-family: var(--fuente-titulos);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.tarjeta-receta__fechas,
+.tarjeta-receta__nota {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--color-texto-suave);
+}
+
+/* Nombre del archivo en un recuadro punteado */
+.tarjeta-receta__archivo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.7rem 0.85rem;
+  border: 1.5px dashed var(--color-borde);
+  border-radius: var(--radio-campo);
+  font-size: 0.9rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.tarjeta-receta__archivo .icono {
+  width: 18px;
+  height: 18px;
+  color: var(--color-naranja-oscuro);
+}
+
+/* Enlace al archivo: naranja como los enlaces de la app (no el azul) */
+.tarjeta-receta__archivo a,
+.receta-carga__archivo {
+  color: var(--color-naranja-oscuro);
+}
+
+.tarjeta-receta__archivo a:hover,
+.receta-carga__archivo:hover {
+  color: var(--color-naranja-logo);
+}
+
+/* Recetas de las cargas familiares: una fila por persona con su etiqueta */
+.recetas-cargas__titulo {
+  margin: 0.5rem 0 0;
+  font-family: var(--fuente-titulos);
+  font-size: 1rem;
+}
+
+.recetas-cargas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.receta-carga {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--color-borde);
+  border-left: 5px solid var(--color-aviso);
+  border-radius: var(--radio-campo);
+  background: var(--color-pantalla);
+}
+
+/* La vencida se marca en rojo para que no pase desapercibida */
+.receta-carga--vencida {
+  border-left-color: var(--color-error);
+}
+
+.receta-carga__texto {
+  flex: 1;
+  min-width: 0;
+}
+
+.receta-carga__nombre {
+  margin: 0;
+  font-weight: 700;
+}
+
+.receta-carga__fechas {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--color-texto-suave);
+}
+
+.receta-carga__archivo {
+  font-size: 0.85rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* Formulario para subir otra receta */
+.subir-receta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1.5px dashed var(--color-acento);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+}
+
+.subir-receta__titulo {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.subir-receta__texto {
+  margin: -0.4rem 0 0;
+  font-size: 0.85rem;
+  color: var(--color-texto-suave);
+}
+
+/* =============================================================================
+   PAGO 50 % / 50 % (particular y empresa sin convenio)
+   Forma de pago (antes de aceptar) y "Por pagar" (después de enviar)
+   ============================================================================= */
+.forma-pago,
+.por-pagar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--color-borde);
+  border-top: 4px solid var(--color-naranja-logo);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+}
+
+.forma-pago__titulo,
+.por-pagar__titulo {
+  margin: 0;
+  font-family: var(--fuente-titulos);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.forma-pago__pasos,
+.por-pagar__lineas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.forma-pago__paso,
+.por-pagar__linea {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Número de cada pago (1 y 2); al pagarse cambia por un ✓ verde */
+.forma-pago__numero,
+.por-pagar__marca {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--color-naranja-suave);
+  color: var(--color-naranja-oscuro);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.por-pagar__linea--pagada .por-pagar__marca {
+  background: var(--color-exito);
+  color: #FFFFFF;
+}
+
+.por-pagar__marca .icono {
+  width: 14px;
+  height: 14px;
+}
+
+.forma-pago__texto,
+.por-pagar__texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  font-size: 0.85rem;
+  line-height: 1.3;
+  color: var(--color-texto-suave);
+}
+
+.forma-pago__texto strong,
+.por-pagar__texto strong {
+  font-size: 0.95rem;
+  color: var(--color-texto);
+}
+
+.forma-pago__monto,
+.por-pagar__monto {
+  flex-shrink: 0;
+  font-family: var(--fuente-titulos);
+  font-size: 1.1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Ya pagado: monto tachado suave */
+.por-pagar__linea--pagada .por-pagar__monto {
+  color: var(--color-texto-suave);
+  text-decoration: line-through;
+}
+
+.por-pagar__cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Datos de transferencia de la óptica */
+.transferencia {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.9rem;
+  border-radius: var(--radio-campo);
+  background: var(--color-naranja-suave);
+}
+
+.transferencia__titulo {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-weight: 700;
+  color: var(--color-naranja-oscuro);
+}
+
+.transferencia__titulo .icono {
+  width: 18px;
+  height: 18px;
+}
+
+.transferencia__datos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+}
+
+.transferencia__datos div {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.transferencia__datos dt {
+  font-weight: 700;
+  color: var(--color-texto-suave);
+}
+
+.transferencia__datos dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.transferencia__nota {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--color-texto-suave);
+}
+
+
+/* ---------- Seña: plazo y opciones para pagarla ---------- */
+.por-pagar__aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--color-texto-suave);
+}
+
+.por-pagar__aviso .icono {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+  color: var(--color-naranja-oscuro);
+}
+
+.opciones-pago {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.opciones-pago form {
+  margin: 0;
+}
+
+/* Cada opción es un botón grande con ícono y dos líneas de texto */
+.opcion-pago,
+.opcion-pago__resumen {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.75rem 0.9rem;
+  border: 1.5px solid var(--color-naranja-oscuro);
+  border-radius: var(--radio-campo);
+  background: var(--color-pantalla);
+  color: var(--color-texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.opcion-pago:hover,
+.opcion-pago__resumen:hover {
+  background: var(--color-naranja-suave);
+}
+
+.opcion-pago > .icono,
+.opcion-pago__resumen > .icono {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  color: var(--color-naranja-oscuro);
+}
+
+.opcion-pago__texto {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.82rem;
+  color: var(--color-texto-suave);
+}
+
+.opcion-pago__texto strong {
+  font-size: 0.95rem;
+  color: var(--color-texto);
+}
+
+/* Transferencia: <details> que al abrirse muestra los datos y el comprobante */
+.opcion-pago--desplegable {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.opcion-pago--desplegable:hover {
+  background: none;
+}
+
+.opcion-pago__resumen {
+  list-style: none;
+}
+
+.opcion-pago__resumen::-webkit-details-marker {
+  display: none;
+}
+
+.opcion-pago--desplegable[open] .opcion-pago__resumen {
+  border-radius: var(--radio-campo) var(--radio-campo) 0 0;
+  background: var(--color-naranja-suave);
+}
+
+.opcion-pago--desplegable .transferencia {
+  border: 1.5px solid var(--color-naranja-oscuro);
+  border-top: 0;
+  border-radius: 0 0 var(--radio-campo) var(--radio-campo);
+}
+
+.transferencia__formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.opciones-pago__despues {
+  align-self: center;
+  padding: 0.35rem;
+  color: var(--color-naranja-oscuro);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* Recordatorio en "Mis pedidos" */
+.tarjeta-pedido__pendiente {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  align-self: flex-start;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  background: var(--color-naranja-suave);
+  color: var(--color-naranja-oscuro);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.tarjeta-pedido__pendiente .icono {
+  width: 14px;
+  height: 14px;
+}
+
+
+/* Botones al final del estado del pedido */
+.detalle-pedido__botones {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+
+/* Cuentas de la óptica para transferir: una tarjeta naranja por cuenta
+   más suave que la franja "Tú pagas", con borde blanco */
+.transferencia__monto {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.tarjeta-banco {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radio-campo);
+  border: 3px solid #FFFFFF;               /* borde blanco alrededor */
+  background: linear-gradient(135deg, #E2622C 0%, #EE7E45 100%);   /* naranja medio: ni muy fuerte ni pálido */
+  color: #FFFFFF;
+  /* Sombra suave en la letra: sobre naranja claro se lee mejor */
+  text-shadow: 0 1px 2px rgba(120, 40, 10, 0.25);
+  box-shadow: 0 4px 12px rgba(212, 74, 40, 0.18);
+}
+
+.tarjeta-banco p {
+  margin: 0;
+}
+
+.tarjeta-banco__banco {
+  font-family: var(--fuente-titulos);
+  font-weight: 700;
+}
+
+.tarjeta-banco__numero {
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.tarjeta-banco__dato {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+
+/* =========================================================================
+   ÁREA DEL SINDICATO EN EL RESUMEN (pedidos/solicitar_resumen.html · HU43)
+   Mientras falta elegirla, el bloque se marca en naranja para que se note.
+   ========================================================================= */
+.area-pedido {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid var(--color-borde);
+  border-top: 4px solid var(--color-naranja-logo);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+}
+
+.area-pedido--falta {
+  border-color: var(--color-naranja-logo);
+  background: var(--color-naranja-suave);
+}
+
+.area-pedido__titulo {
+  float: left;                       /* que el título quede dentro del borde */
+  width: 100%;
+  padding: 0;
+  font-family: var(--fuente-titulos);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.area-pedido__fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  clear: both;
+}
+
+.area-pedido__fila .formulario__control {
+  flex: 1 1 14rem;
+}
+
+/* Con JS se oculta: el área se aplica sola al elegirla (js/area_pedido.js) */
+.area-pedido__boton[hidden] {
+  display: none;
+}
+
+/* "Cubre la empresa: Elige tu área" mientras falta el área */
+.montos__linea--pendiente {
+  font-weight: 700;
+  color: var(--color-naranja-oscuro);
+}
+
+
+
+/* =========================================================================
+   N° DE SEGUIMIENTO DEL INVITADO (pedidos/pedido_enviado.html · HU32)
+   Sin cuenta, el N° del pedido y el RUT son la forma de revisar el estado.
+   ========================================================================= */
+.aviso-pedido--seguimiento {
+  border-left: 4px solid var(--color-naranja-logo);
+}

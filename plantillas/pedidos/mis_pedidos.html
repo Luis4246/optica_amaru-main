@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Mis pedidos · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/cuenta.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/pedido.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-pedido{% endblock %}
+
+{% block encabezado %}
+  {% url 'usuarios:inicio_cliente' as url_inicio %}
+  {% include "parciales/_cabecera_cuenta.html" with titulo="Mis pedidos" volver_url=url_inicio activa="pedidos" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# MIS PEDIDOS (HU13)                                                      #}
+{#                                                                         #}
+{# Lo que necesita esta plantilla (PENDIENTE backend · Jorge):             #}
+{#   pedidos: los del cliente, del más nuevo al más antiguo. Cada uno con  #}
+{#     numero, estado (recibido, por_autorizar, en_laboratorio, listo,     #}
+{#     retirado, rechazado, cancelado), estado_texto, descripcion, fecha   #}
+{#     y paga_clp.                                                         #}
+{# El color de la píldora sale de estado-pedido--<estado> (pedido.css).    #}
+{# ======================================================================= #}
+<section class="mis-pedidos" aria-labelledby="titulo-mis-pedidos">
+  <h2 id="titulo-mis-pedidos" class="solo-lector">Mis pedidos</h2>
+
+  {% if pedidos %}
+    <ul class="lista-pedidos">
+      {% for pedido in pedidos %}
+        <li>
+          <a href="{% url 'pedidos:detalle' pedido.numero %}" class="tarjeta-pedido tarjeta-pedido--{{ pedido.estado }}">
+            <span class="tarjeta-pedido__fila">
+              <span class="tarjeta-pedido__numero">{{ pedido.numero }}</span>
+              <span class="estado-pedido estado-pedido--{{ pedido.estado }}">{{ pedido.estado_texto }}</span>
+            </span>
+            {# Seña del 50 % pendiente: recordatorio que no se quita hasta pagarla #}
+            {% if pedido.pago.estado == "falta_adelanto" and pedido.estado == "recibido" %}
+              <span class="tarjeta-pedido__pendiente">{% include "iconos/reloj.svg" %} Seña pendiente · hasta el {{ pedido.pago.limite }}</span>
+            {% endif %}
+            <span class="tarjeta-pedido__detalle">{{ pedido.descripcion }}</span>
+            <span class="tarjeta-pedido__fila tarjeta-pedido__fila--pie">
+              <span class="tarjeta-pedido__fecha">{% include "iconos/calendario.svg" %} {{ pedido.fecha }}</span>
+              <span class="tarjeta-pedido__ver">
+                {% if pedido.estado == "rechazado" %}Decide cómo seguir{% elif pedido.pago.estado == "falta_adelanto" and pedido.estado == "recibido" %}Paga la seña{% else %}Ver estado{% endif %}
+                {% include "iconos/flecha_derecha.svg" %}
+              </span>
+            </span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    {# Todavía no tiene pedidos #}
+    <div class="sin-pedidos">
+      <span class="sin-pedidos__icono">{% include "iconos/paquete.svg" %}</span>
+      <p class="sin-pedidos__titulo">Aún no tienes pedidos</p>
+      <p class="sin-pedidos__texto">Cuando pidas tus lentes, aquí verás en qué etapa van.</p>
+      <a href="{% url 'pedidos:solicitar' %}" class="boton boton--naranja">Solicitar lentes</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}

@@ -1,0 +1,96 @@
+/* =============================================================================
+   PÁGINAS DE ERROR (plantillas/403.html, 404.html y 500.html)
+   Número grande, ícono en círculo coral, mensaje claro y botón para volver.
+   ============================================================================= */
+
+/* ---------- Fondo ---------- */
+.pagina-error {
+  min-height: 100vh;
+  background: linear-gradient(180deg, var(--color-pantalla) 0%, var(--color-acento-suave) 100%);
+}
+
+/* ---------- Cabecera: logo al centro y Aa+ a la derecha ---------- */
+.cabecera-error {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 0.75rem var(--espacio-medio) 0;
+}
+
+.cabecera-error__logo {
+  grid-column: 2;
+  width: 110px;
+  height: auto;
+}
+
+.cabecera-error .boton-letra {
+  grid-column: 3;
+  justify-self: end;
+}
+
+/* ---------- Contenido centrado ---------- */
+.error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: var(--espacio-grande) 0;
+  text-align: center;
+}
+
+/* Número grande con el ícono encima, en un círculo coral */
+.error__figura {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.error__codigo {
+  font-family: var(--fuente-titulos);
+  font-size: 6.5rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--color-naranja-suave-hover);
+}
+
+.error__icono {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  border: 4px solid var(--color-pantalla);
+  border-radius: 50%;
+  background: var(--color-coral);
+  color: #FFFFFF;
+  box-shadow: 0 10px 24px rgba(212, 74, 40, 0.3);
+}
+
+.error__icono .icono {
+  width: 34px;
+  height: 34px;
+}
+
+.error__titulo {
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+.error__texto {
+  max-width: 34ch;
+  margin: 0;
+  color: var(--color-texto-suave);
+}
+
+.error__botones {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  width: 100%;
+  margin-top: 0.75rem;
+}

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Verificar correo · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/cuenta.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-cuenta{% endblock %}
+
+{% block encabezado %}
+  {% url 'usuarios:registro' as url_registro %}
+  {% include "parciales/_cabecera_cuenta.html" with titulo="Verificar correo" volver_url=url_registro %}
+{% endblock %}
+{% block pie %}{% endblock %}
+
+{% block contenido %}
+{# ========================================================================= #}
+{# VERIFICAR CORREO CON CÓDIGO (RF01 · HU01, V2.6)                           #}
+{# Después de crear la cuenta llega un código de 6 dígitos al correo.        #}
+{# PENDIENTE (backend): enviar el código, validarlo (vence en 5 minutos,     #}
+{# máximo 3 intentos) y reenviarlo cuando accion == "reenviar".              #}
+{# ========================================================================= #}
+<section class="cuenta">
+  <div class="cuenta__tarjeta">
+    <span class="cuenta__icono">{% include "iconos/sobre.svg" %}</span>
+    <h2 class="cuenta__titulo">Revisa tu correo</h2>
+    <p class="cuenta__texto">
+      Para verificar tu cuenta, introduce el último código enviado a<br>
+      <strong class="cuenta__correo">{{ correo_enmascarado }}</strong>
+    </p>
+    {% if aviso %}
+      <p role="alert">{{ aviso }}</p>
+    {% endif %}
+    <form method="post" class="cuenta__formulario" novalidate>
+      {% csrf_token %}
+
+      {% if formulario.non_field_errors %}
+        <div class="formulario__errores" role="alert">
+          {% for error in formulario.non_field_errors %}
+            <p>{{ error }}</p>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {% include "parciales/_codigo_verificacion.html" %}
+
+      {% if formulario.codigo.errors %}
+        <div class="formulario__errores" role="alert">
+          {% for error in formulario.codigo.errors %}
+            <p>{{ error }}</p>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <button type="submit" name="accion" value="verificar" class="boton boton--principal" data-boton-codigo disabled>
+        Verificar correo
+      </button>
+
+      <div class="cuenta__reenviar">
+        <span>¿No te llegó? Revisa también la carpeta de spam.</span>
+        <button type="submit" name="accion" value="reenviar" class="boton boton--enlace" formnovalidate data-reenviar data-espera-reenvio="{{ segundos_reenvio }}">
+          Reenviar código
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <p class="cuenta__pie">
+    ¿Quieres continuar después? <a href="{% url 'usuarios:ingresar' %}">Volver al ingreso</a>
+  </p>
+</section>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/codigo_verificacion.js' %}?v={{ version }}"></script>
+{% endblock %}

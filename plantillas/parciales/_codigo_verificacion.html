@@ -1,0 +1,26 @@
+{# ========================================================================= #}
+{# CÓDIGO DE VERIFICACIÓN DE 6 DÍGITOS (js/codigo_verificacion.js)          #}
+{# Se ven 6 casillas, pero se envía un solo campo oculto: name="codigo".     #}
+{# Se puede pegar el código completo y avanza solo al escribir cada número.  #}
+{# ========================================================================= #}
+<fieldset class="codigo" data-codigo>
+  <legend class="codigo__titulo">Código de 6 dígitos</legend>
+  <input type="hidden" name="codigo" data-codigo-valor>
+  <div class="codigo__casillas">
+    {% for numero in "123456" %}
+      <input type="text" class="codigo__casilla" inputmode="numeric" maxlength="1"
+             pattern="[0-9]" aria-label="Dígito {{ numero }} de 6"
+             {% if forloop.first %}autocomplete="one-time-code" autofocus{% else %}autocomplete="off"{% endif %}
+             data-codigo-casilla>
+    {% endfor %}
+  </div>
+</fieldset>
+
+{# Tiempo restante calculado por el backend. #}
+{% if not ocultar_tiempo %}
+  <p class="codigo__tiempo"
+     data-cuenta-regresiva="{{ segundos_restantes|default_if_none:'300' }}"
+     aria-live="polite">
+    El código vence en <strong data-tiempo>--:--</strong>
+  </p>
+{% endif %}

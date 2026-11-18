@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Lote {{ lote.numero }} · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/panel_personal.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/administracion.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/atencion.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-panel{% endblock %}
+
+{% block encabezado %}
+  {% include "parciales/_cabecera_panel.html" with panel=panel activa="lotes" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# DETALLE DEL LOTE (HU28, HU37)                                           #}
+{#                                                                         #}
+{# Lo que necesita esta plantilla (PENDIENTE backend):                     #}
+{#   lote: numero, empresa, sindicato, estado, estado_texto, creado,       #}
+{#     creado_por, enviado, enviado_por, respondido, cantidad,             #}
+{#     total_cubre_clp, sin_respuesta.                                     #}
+{#   pedidos: los del lote (numero, cliente, beneficiario, cubre_clp,      #}
+{#     cuotas, valor_cuota_clp, mes_inicio, boleta, folio,                 #}
+{#     respuesta_empresa).                                                 #}
+{#   es_gerente: solo la gerente marca el lote como enviado.               #}
+{# Acciones: POST a lotes:accion con accion = enviar | quitar | responder. #}
+{# ======================================================================= #}
+<section class="admin atencion" aria-labelledby="titulo-lote">
+
+  <div class="admin__cabecera">
+    <a href="{% url 'lotes:lista' %}" class="admin__volver">
+      {% include "iconos/flecha_izquierda.svg" %} Lotes
+    </a>
+    <div class="titulo-pedido">
+      <h1 id="titulo-lote" class="admin__titulo">Lote {{ lote.numero }}</h1>
+      <span class="estado-lote estado-lote--{{ lote.estado }}">{{ lote.estado_texto }}</span>
+    </div>
+    <p class="admin__intro">{{ lote.empresa }} · {{ lote.sindicato }}</p>
+  </div>
+
+  {# ===================================================================== #}
+  {# Avance del lote: armado -> enviado -> respondido                       #}
+  {# ===================================================================== #}
+  <ol class="avance-lote" aria-label="Avance del lote">
+    <li class="avance-lote__paso avance-lote__paso--hecho">
+      <span class="avance-lote__punto">{% include "iconos/check.svg" %}</span>
+      <span class="avance-lote__texto">Armado<small>{{ lote.creado }} · {{ lote.creado_por }}</small></span>
+    </li>
+    <li class="avance-lote__paso{% if lote.enviado %} avance-lote__paso--hecho{% else %} avance-lote__paso--actual{% endif %}">
+      <span class="avance-lote__punto">{% if lote.enviado %}{% include "iconos/check.svg" %}{% else %}2{% endif %}</span>
+      <span class="avance-lote__texto">Revisado y enviado<small>{% if lote.enviado %}{{ lote.enviado }} · {{ lote.enviado_por }}{% else %}Gerencia{% endif %}</small></span>
+    </li>
+    <li class="avance-lote__paso{% if lote.respondido %} avance-lote__paso--hecho{% elif lote.enviado %} avance-lote__paso--actual{% endif %}">
+      <span class="avance-lote__punto">{% if lote.respondido %}{% include "iconos/check.svg" %}{% else %}3{% endif %}</span>
+      <span class="avance-lote__texto">Respondido<small>{% if lote.respondido %}{{ lote.respondido }}{% else %}{{ lote.empresa }}{% endif %}</small></span>
+    </li>
+  </ol>
+
+  {# ===================================================================== #}
+  {# Resumen y acciones                                                     #}
+  {# ===================================================================== #}
+  <div class="resumen-lote">
+    <div class="resumen-lote__dato">
+      <span class="resumen-lote__numero">{{ lote.cantidad }}</span>
+      <span class="resumen-lote__texto">pedido{{ lote.cantidad|pluralize }}</span>
+    </div>
+    <div class="resumen-lote__dato">
+      <span class="resumen-lote__numero">{{ lote.total_cubre_clp }}</span>
+      <span class="resumen-lote__texto">cubre {{ lote.empresa }}</span>
+    </div>
+
+    <div class="resumen-lote__acciones">
+      <a href="{% url 'lotes:imprimir' lote.numero %}" class="boton boton--secundario">{% include "iconos/documento.svg" %} Ver PDF del lote</a>
+
+      {% if lote.estado == "por_revisar" %}
+        {% if es_gerente %}
+          <form method="post" action="{% url 'lotes:accion' lote.numero %}">
+            {% csrf_token %}
+            <input type="hidden" name="accion" value="enviar">
+            <button type="submit" class="boton boton--principal">{% include "iconos/sobre.svg" %} Revisado: marcar como enviado</button>
+          </form>
+        {% else %}
+          <p class="aviso-lote">{% include "iconos/reloj.svg" %} La gerente debe revisarlo y enviarlo a {{ lote.empresa }}.</p>
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+
+  {# ===================================================================== #}
+  {# Pedidos del lote                                                       #}
+  {# ===================================================================== #}
+  <h2 class="atencion__subtitulo">Pedidos del lote</h2>
+  {% if lote.estado == "enviado" %}
+    <p class="admin__intro">Cuando {{ lote.empresa }} responda, registra si autorizó o no cada pedido.</p>
+  {% endif %}
+
+  <ul class="lista-lote">
+    {% for pedido in pedidos %}
+      <li class="pedido-del-lote{% if pedido.respuesta_empresa %} pedido-del-lote--{{ pedido.respuesta_empresa }}{% endif %}">
+        <div class="pedido-del-lote__datos">
+          <a href="{% url 'pedidos:personal_detalle' pedido.numero %}" class="pedido-del-lote__numero">{{ pedido.numero }}</a>
+          <p class="pedido-del-lote__cliente">{{ pedido.cliente.nombre }} · {{ pedido.cliente.rut }}</p>
+          <p class="pedido-del-lote__detalle">Para {{ pedido.beneficiario }}</p>
+          <dl class="pedido-del-lote__montos">
+            <div><dt>Cubre</dt><dd>{{ pedido.cubre_clp }}</dd></div>
+            <div><dt>Cuotas</dt><dd>{{ pedido.cuotas }} × {{ pedido.valor_cuota_clp }}</dd></div>
+            <div><dt>Boleta</dt><dd>{{ pedido.boleta|default:"Falta" }}</dd></div>
+            <div><dt>Folio</dt><dd>{{ pedido.folio|default:"—" }}</dd></div>
+          </dl>
+        </div>
+
+        <div class="pedido-del-lote__acciones">
+          <a href="{% url 'lotes:autorizacion' pedido.numero %}" class="boton-pequeno">{% include "iconos/documento.svg" %} Autorización</a>
+
+          {% if lote.estado == "por_revisar" %}
+            <form method="post" action="{% url 'lotes:accion' lote.numero %}">
+              {% csrf_token %}
+              <input type="hidden" name="accion" value="quitar">
+              <input type="hidden" name="pedido" value="{{ pedido.numero }}">
+              <button type="submit" class="boton-pequeno boton-pequeno--peligro">Quitar</button>
+            </form>
+          {% elif pedido.respuesta_empresa == "autorizado" %}
+            <span class="respuesta respuesta--autorizado">{% include "iconos/check.svg" %} Autorizado</span>
+          {% elif pedido.respuesta_empresa == "rechazado" %}
+            <span class="respuesta respuesta--rechazado">{% include "iconos/cerrar.svg" %} No autorizado</span>
+          {% elif lote.estado == "enviado" %}
+            <form method="post" action="{% url 'lotes:accion' lote.numero %}" class="responder">
+              {% csrf_token %}
+              <input type="hidden" name="accion" value="responder">
+              <input type="hidden" name="pedido" value="{{ pedido.numero }}">
+              <button type="submit" name="respuesta" value="autorizado" class="boton-pequeno boton-pequeno--exito">Autorizó</button>
+              <button type="submit" name="respuesta" value="rechazado" class="boton-pequeno boton-pequeno--peligro">No autorizó</button>
+            </form>
+          {% endif %}
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/menu_lateral.js' %}?v={{ version }}"></script>
+{% endblock %}

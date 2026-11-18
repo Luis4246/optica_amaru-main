@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Acceso del personal · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/ingresar_personal.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-personal{% endblock %}
+
+{# ========================================================================= #}
+{# Cabecera clara: volver (flecha), logo y Aa+; debajo el título.          #}
+{# ========================================================================= #}
+{% block encabezado %}
+<header class="cabecera-personal">
+  <div class="cabecera-personal__barra">
+    <a href="{% url 'usuarios:ingresar' %}" class="boton-icono" aria-label="Volver a la app de clientes" title="Volver a la app de clientes">
+      {% include "iconos/flecha_izquierda.svg" %}
+    </a>
+    <img src="{% static 'imagenes/logo_optica_amaru_horizontal.png' %}" alt="Óptica Amaru"
+         class="cabecera-personal__logo logo-diurno" width="100" height="44">
+    <img src="{% static 'imagenes/logo_optica_amaru_horizontal_nocturno.png' %}" alt=""
+         class="cabecera-personal__logo logo-nocturno" width="100" height="44">
+    <button type="button" class="boton-letra" data-agrandar-letra aria-pressed="false" aria-label="Agrandar letra">Aa+</button>
+  </div>
+  <h1 class="cabecera-personal__titulo">Acceso del personal</h1>
+  <p class="cabecera-personal__texto">Para trabajadores y gerencia de la óptica. Cada rol ve solo las funciones que le corresponden.</p>
+</header>
+{% endblock %}
+{% block pie %}{% endblock %}
+
+{% block contenido %}
+{# ========================================================================= #}
+{# INGRESO DEL PERSONAL (RF02 · HU02, V2.6)                                  #}
+{# Tarjeta negra con campos salmón. Un solo botón: el rol (trabajador o     #}
+{# gerente) lo define la cuenta.                                             #}
+{# Las cuentas del personal las crea la gerente (RF21), por eso no hay       #}
+{# "Crear cuenta" ni recuperación por correo aquí.                           #}
+{# Ingreso mediante IngresoPersonalForm: RUT, contraseña y cuenta activa.    #}
+{# El rol guardado en la cuenta determina el panel de destino.               #}
+{# ========================================================================= #}
+<section class="personal">
+  <form method="post" class="personal__tarjeta formulario" novalidate>
+    {% csrf_token %}
+
+    {# Aviso arriba del formulario (parciales/_alerta_formulario.html) #}
+    {% include "parciales/_alerta_formulario.html" with formulario=formulario %}
+
+    <div class="formulario__campo{% if formulario.username.errors %} formulario__campo--error{% endif %}">
+      <label for="campo-rut" class="formulario__etiqueta">RUT</label>
+      <input id="campo-rut"
+       type="text"
+       name="username"
+       class="formulario__control"{% if formulario.username.errors %} aria-invalid="true"{% endif %}
+       value="{{ formulario.username.value|default_if_none:'' }}"
+       autocomplete="username"
+       placeholder="12.345.678-5"
+       maxlength="12"
+       required>
+      {% include "parciales/_error_campo.html" with campo=formulario.username %}
+    </div>
+
+    <div class="formulario__campo{% if formulario.password.errors %} formulario__campo--error{% endif %}">
+      <label for="campo-contrasena" class="formulario__etiqueta">Contraseña</label>
+      <div class="campo-con-boton">
+        <input id="campo-contrasena"
+        type="password"
+        name="password"
+        class="formulario__control"{% if formulario.password.errors %} aria-invalid="true"{% endif %}
+        autocomplete="current-password"
+        required>
+        <button type="button" class="campo-con-boton__boton" data-mostrar-contrasena="campo-contrasena"
+                aria-label="Mostrar contraseña" aria-pressed="false">
+          {% include "iconos/ojo.svg" %}
+        </button>
+      </div>
+      {% include "parciales/_error_campo.html" with campo=formulario.password %}
+    </div>
+
+    <button type="submit" class="boton personal__ingresar">Ingresar</button>
+
+    {# Las cuentas del personal las administra la gerente (RF21, RF22) #}
+    <p class="personal__ayuda">
+      {% include "iconos/candado.svg" %}
+      <span>¿Olvidaste tu contraseña o tu cuenta está desactivada? Pídele a la gerente que la restablezca.</span>
+    </p>
+  </form>
+
+</section>
+{% endblock %}

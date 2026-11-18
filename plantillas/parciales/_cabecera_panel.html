@@ -1,0 +1,21 @@
+{% load static %}
+{# ========================================================================= #}
+{# CABECERA DEL PERSONAL: botón ☰ (menú lateral), logo y botón Aa+          #}
+{# Incluye el menú lateral del personal.                                     #}
+{# Uso:  {% include "parciales/_cabecera_panel.html" with panel="gerencia" activa="cuentas" %} #}
+{# Necesita js/menu_lateral.js en el bloque scripts de la página.          #}
+{# ========================================================================= #}
+<header class="cabecera-panel">
+  <button type="button" id="boton-abrir-menu" class="boton-icono boton-icono--naranja"
+          aria-controls="menu-lateral" aria-expanded="false" aria-label="Abrir menú">
+    {% include "iconos/menu.svg" %}
+  </button>
+  {# Dos versiones del logo: la normal y la de letras claras para modo nocturno #}
+  <img src="{% static 'imagenes/logo_optica_amaru_horizontal.png' %}" alt="Óptica Amaru"
+       class="cabecera-panel__logo logo-diurno" width="110" height="48">
+  <img src="{% static 'imagenes/logo_optica_amaru_horizontal_nocturno.png' %}" alt=""
+       class="cabecera-panel__logo logo-nocturno" width="110" height="48">
+  <button type="button" class="boton-letra" data-agrandar-letra aria-pressed="false" aria-label="Agrandar letra">Aa+</button>
+</header>
+
+{% include "parciales/_menu_lateral_personal.html" with panel=panel activa=activa %}

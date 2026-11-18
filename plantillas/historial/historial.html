@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Historial de pedidos · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/panel_personal.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/administracion.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/atencion.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/historial.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-panel{% endblock %}
+
+{% block encabezado %}
+  {% include "parciales/_cabecera_panel.html" with panel="gerencia" activa="historial" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# HISTORIAL DE TODOS LOS PEDIDOS (HU29) · views_historial.historial       #}
+{#   pedidos: ya filtrados, del más nuevo al más antiguo (con tipo_texto). #}
+{#   totales: cantidad, monto_clp, retirados y por_tipo.                   #}
+{#   estados y tipos: para las listas. filtros: lo elegido (method="get"). #}
+{# ======================================================================= #}
+<section class="admin" aria-labelledby="titulo-historial">
+  <div class="admin__cabecera">
+    <a href="{% url 'usuarios:inicio_gerencia' %}" class="admin__volver">
+      {% include "iconos/flecha_izquierda.svg" %} Panel de gerencia
+    </a>
+    <h1 id="titulo-historial" class="admin__titulo">Historial de pedidos</h1>
+    <p class="admin__intro">Todos los pedidos de la óptica. Filtra por fechas, estado o tipo de cliente, e imprime el informe del último año (la normativa pide guardar al menos un año).</p>
+    <a href="{% url 'pedidos:informe_anual' %}" class="boton boton--principal admin__accion">{% include "iconos/documento.svg" %} Informe anual</a>
+  </div>
+
+  {# ===================================================================== #}
+  {# Filtros · method="get"                                                 #}
+  {# ===================================================================== #}
+  <form method="get" class="filtros filtros--historial" aria-label="Filtrar pedidos">
+    <div class="formulario__campo">
+      <label for="filtro-desde" class="formulario__etiqueta">Desde</label>
+      <input type="date" id="filtro-desde" name="desde" value="{{ filtros.desde }}" class="formulario__control">
+    </div>
+    <div class="formulario__campo">
+      <label for="filtro-hasta" class="formulario__etiqueta">Hasta</label>
+      <input type="date" id="filtro-hasta" name="hasta" value="{{ filtros.hasta }}" class="formulario__control">
+    </div>
+    <div class="formulario__campo">
+      <label for="filtro-estado" class="formulario__etiqueta">Estado</label>
+      <select id="filtro-estado" name="estado" class="formulario__control">
+        <option value="">Todos</option>
+        {% for valor, texto in estados %}<option value="{{ valor }}" {% if filtros.estado == valor %}selected{% endif %}>{{ texto }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="formulario__campo">
+      <label for="filtro-tipo" class="formulario__etiqueta">Tipo de cliente</label>
+      <select id="filtro-tipo" name="tipo" class="formulario__control">
+        <option value="">Todos</option>
+        {% for valor, texto in tipos %}<option value="{{ valor }}" {% if filtros.tipo == valor %}selected{% endif %}>{{ texto }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="formulario__campo filtros__buscar">
+      <label for="filtro-q" class="formulario__etiqueta">Buscar</label>
+      <input type="search" id="filtro-q" name="q" value="{{ filtros.q }}" class="formulario__control" placeholder="N°, nombre, RUT o empresa">
+    </div>
+    <div class="filtros__botones">
+      <button type="submit" class="boton boton--secundario">Filtrar</button>
+      {% if hay_filtros %}<a href="{% url 'pedidos:historial' %}" class="boton boton--neutro">Quitar filtros</a>{% endif %}
+    </div>
+  </form>
+
+  {# ===================================================================== #}
+  {# Totales de lo filtrado                                                 #}
+  {# ===================================================================== #}
+  <div class="resumen" aria-label="Totales">
+    <div class="resumen__dato">
+      <span class="resumen__numero">{{ totales.cantidad }}</span>
+      <span class="resumen__texto">Pedidos</span>
+    </div>
+    <div class="resumen__dato">
+      <span class="resumen__numero">{{ totales.monto_clp }}</span>
+      <span class="resumen__texto">Monto total</span>
+    </div>
+    <div class="resumen__dato">
+      <span class="resumen__numero">{{ totales.retirados }}</span>
+      <span class="resumen__texto">Entregados</span>
+    </div>
+  </div>
+  {% if totales.por_tipo %}
+    <ul class="por-tipo" aria-label="Por tipo de cliente">
+      {% for tipo in totales.por_tipo %}
+        <li><strong>{{ tipo.texto }}</strong> {{ tipo.cantidad }} · {{ tipo.monto_clp }}</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  {# ===================================================================== #}
+  {# Lista de pedidos                                                       #}
+  {# ===================================================================== #}
+  {% if pedidos %}
+    <ul class="lista-pedidos">
+      {% for pedido in pedidos %}
+        <li>
+          <a href="{% url 'pedidos:personal_detalle' pedido.numero %}" class="fila-pedido">
+            <div class="fila-pedido__cabecera">
+              <span class="fila-pedido__numero">{{ pedido.numero }}</span>
+              <span class="estado-pedido estado-pedido--{{ pedido.estado }}">{{ pedido.estado_texto }}</span>
+            </div>
+            <p class="fila-pedido__cliente">{{ pedido.cliente.nombre }} <span>· {{ pedido.cliente.rut }}</span></p>
+            <p class="fila-pedido__detalle">{{ pedido.descripcion }}</p>
+            <div class="fila-pedido__pie">
+              <span>{% include "iconos/calendario.svg" %} {{ pedido.fecha }}</span>
+              <span>{% include "iconos/usuario.svg" %} {{ pedido.tipo_texto }}{% if pedido.empresa %} · {{ pedido.empresa }}{% endif %}</span>
+              <span class="fila-pedido__monto">{{ pedido.total_clp }}</span>
+            </div>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="vacio">
+      <span class="vacio__icono">{% include "iconos/reloj.svg" %}</span>
+      <p class="vacio__titulo">No hay pedidos con esos filtros</p>
+      <p class="vacio__detalle">Prueba con otras fechas o quita los filtros.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/menu_lateral.js' %}?v={{ version }}"></script>
+{% endblock %}

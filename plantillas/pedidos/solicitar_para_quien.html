@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Solicitar lentes · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/cuenta.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/pedido.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-pedido{% endblock %}
+
+{% block encabezado %}
+  {% url 'usuarios:inicio_cliente' as url_inicio %}
+  {% include "parciales/_cabecera_cuenta.html" with titulo="Solicitar lentes" volver_url=url_inicio %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# SOLICITAR LENTES · PASO 1: para quién y receta (HU08, HU05, HU09)       #}
+{#                                                                         #}
+{# Lo que necesita esta plantilla (PENDIENTE backend · Jorge y Guido):     #}
+{#   titular: nombre y rut del cliente con sesión.                         #}
+{#   receta: la última receta del cliente (emitida, vence, estado) o None. #}
+{#   parentescos: pares (valor, texto) para la carga familiar.             #}
+{#   seleccion: lo que ya eligió (para volver atrás sin perderlo).         #}
+{#   form (opcional): BeneficiarioForm, con lo escrito y sus errores.     #}
+{#                                                                         #}
+{# Campos que envía (POST, con enctype para el archivo):                   #}
+{#   beneficiario = titular | otra                                         #}
+{#   nombre_beneficiario, rut_beneficiario, parentesco (si es "otra")      #}
+{#   receta = guardada | subir | sin_receta                                #}
+{#   archivo_receta (imagen o PDF) y fecha_emision (si es "subir")         #}
+{# Los datos extra aparecen solo al elegir esa opción (pedido.css, :has).  #}
+{# ======================================================================= #}
+<section class="pedido" aria-labelledby="titulo-paso">
+  {% include "parciales/_pasos_pedido.html" with paso=1 %}
+
+  <form method="post" enctype="multipart/form-data" class="pedido__formulario" novalidate>
+    {% csrf_token %}
+
+    {% if form %}{% include "parciales/_alerta_formulario.html" with formulario=form %}{% endif %}
+
+    {# ===================================================================== #}
+    {# ¿Para quién son los lentes? (HU08)                                    #}
+    {# ===================================================================== #}
+    <fieldset class="grupo-pedido">
+      <legend id="titulo-paso" class="grupo-pedido__titulo">¿Para quién son los lentes?</legend>
+
+      <label class="opcion-pedido">
+        <input type="radio" name="beneficiario" value="titular" class="opcion-pedido__control" {% if seleccion.beneficiario != "otra" %}checked{% endif %}>
+        <span class="opcion-pedido__marca" aria-hidden="true"></span>
+        <span class="opcion-pedido__texto">
+          <span class="opcion-pedido__nombre">Para mí</span>
+          <span class="opcion-pedido__detalle">{{ titular.nombre }} · {{ titular.rut }}</span>
+        </span>
+      </label>
+
+      <label class="opcion-pedido">
+        <input type="radio" name="beneficiario" value="otra" class="opcion-pedido__control" id="beneficiario-otra" {% if seleccion.beneficiario == "otra" %}checked{% endif %}>
+        <span class="opcion-pedido__marca" aria-hidden="true"></span>
+        <span class="opcion-pedido__texto">
+          <span class="opcion-pedido__nombre">Para una carga familiar u otra persona</span>
+          <span class="opcion-pedido__detalle">Ingresarás sus datos</span>
+        </span>
+      </label>
+
+      {# Datos de la otra persona: solo si eligió "otra" #}
+      {# form (BeneficiarioForm): lo escrito si hubo un error, o la persona ya elegida al volver del paso 2 #}
+      <div class="opcion-extra opcion-extra--beneficiario">
+        <div class="formulario__campo{% if form.nombre_beneficiario.errors %} formulario__campo--error{% endif %}">
+          <label for="campo-nombre-beneficiario" class="formulario__etiqueta">Nombre completo</label>
+          <input type="text" id="campo-nombre-beneficiario" name="nombre_beneficiario" class="formulario__control"{% if form.nombre_beneficiario.errors %} aria-invalid="true"{% endif %}
+                 placeholder="Ej.: Sofía Rojas Pérez" maxlength="150" autocomplete="off"
+                 value="{{ form.nombre_beneficiario.value|default_if_none:'' }}">
+          {% include "parciales/_error_campo.html" with campo=form.nombre_beneficiario %}
+        </div>
+        <div class="formulario__campo{% if form.rut_beneficiario.errors %} formulario__campo--error{% endif %}">
+          <label for="campo-rut-beneficiario" class="formulario__etiqueta">RUT</label>
+          <input type="text" id="campo-rut-beneficiario" name="rut_beneficiario" class="formulario__control"{% if form.rut_beneficiario.errors %} aria-invalid="true"{% endif %}
+                 placeholder="Ej.: 22.345.678-9" maxlength="12" autocomplete="off"
+                 value="{{ form.rut_beneficiario.value|default_if_none:'' }}">
+          {% include "parciales/_error_campo.html" with campo=form.rut_beneficiario %}
+        </div>
+        <div class="formulario__campo{% if form.parentesco.errors %} formulario__campo--error{% endif %}">
+          <label for="campo-parentesco" class="formulario__etiqueta">Parentesco</label>
+          <select id="campo-parentesco" name="parentesco" class="formulario__control"{% if form.parentesco.errors %} aria-invalid="true"{% endif %}>
+            <option value="">Elige una opción</option>
+            {% for valor, texto in parentescos %}
+              <option value="{{ valor }}"{% if form.parentesco.value == valor %} selected{% endif %}>{{ texto }}</option>
+            {% endfor %}
+          </select>
+          {% include "parciales/_error_campo.html" with campo=form.parentesco %}
+        </div>
+      </div>
+    </fieldset>
+
+    {# ===================================================================== #}
+    {# Receta (HU05)                                                          #}
+    {# ===================================================================== #}
+    <fieldset class="grupo-pedido">
+      <legend class="grupo-pedido__titulo">Receta</legend>
+
+      {# Una receta vencida (más de un año) no se puede usar #}
+      {% if receta and receta.estado != "vencida" %}
+        <label class="opcion-pedido">
+          <input type="radio" name="receta" value="guardada" class="opcion-pedido__control" checked>
+          <span class="opcion-pedido__marca" aria-hidden="true"></span>
+          <span class="opcion-pedido__texto">
+            <span class="opcion-pedido__nombre">Usar mi receta cargada</span>
+            <span class="opcion-pedido__detalle">Emitida {{ receta.emitida }} · vence {{ receta.vence }}</span>
+          </span>
+          <span class="estado-receta estado-receta--{{ receta.estado }}">
+            {% if receta.estado == "revisada" %}Revisada{% elif receta.estado == "vencida" %}Vencida{% else %}Por revisar{% endif %}
+          </span>
+        </label>
+      {% endif %}
+
+      <label class="opcion-pedido">
+        <input type="radio" name="receta" value="subir" class="opcion-pedido__control" id="receta-subir" {% if not receta or receta.estado == "vencida" %}checked{% endif %}>
+        <span class="opcion-pedido__marca" aria-hidden="true"></span>
+        <span class="opcion-pedido__texto">
+          <span class="opcion-pedido__nombre">Subir una receta de otro profesional</span>
+          <span class="opcion-pedido__detalle">Foto o PDF, con firma y timbre</span>
+        </span>
+      </label>
+
+      {# Archivo y fecha de emisión: solo si eligió "subir" #}
+      <div class="opcion-extra opcion-extra--receta">
+        <input type="file" id="campo-archivo-receta" name="archivo_receta" class="subir-archivo__campo" accept="image/*,.pdf">
+        <label for="campo-archivo-receta" class="subir-archivo">
+          {% include "iconos/subir.svg" %}
+          <span class="subir-archivo__texto">
+            <strong>Elegir foto o PDF</strong>
+            <span>Que se vean la graduación, la firma y el timbre</span>
+          </span>
+        </label>
+        <div class="formulario__campo">
+          <label for="campo-fecha-emision" class="formulario__etiqueta">Fecha de emisión de la receta</label>
+          <input type="date" id="campo-fecha-emision" name="fecha_emision" class="formulario__control">
+          <p class="formulario__ayuda">La óptica revisa que no tenga más de un año.</p>
+        </div>
+      </div>
+
+      <label class="opcion-pedido">
+        <input type="radio" name="receta" value="sin_receta" class="opcion-pedido__control" id="receta-sin">
+        <span class="opcion-pedido__marca" aria-hidden="true"></span>
+        <span class="opcion-pedido__texto">
+          <span class="opcion-pedido__nombre">No tengo receta</span>
+          <span class="opcion-pedido__detalle">Necesitas un examen visual antes de pedir</span>
+        </span>
+      </label>
+
+      {# Sin receta: agenda su examen visual en la app (HU07, views_citas.py) #}
+      <div class="opcion-extra opcion-extra--sin-receta">
+        <div class="aviso-pedido">
+          {% include "iconos/calendario.svg" %}
+          <p>Primero necesitas un examen visual. <a href="{% url 'pedidos:nueva_cita' %}">Agenda tu cita aquí</a> y, con tu receta nueva, vuelves a solicitar tus lentes.</p>
+        </div>
+      </div>
+    </fieldset>
+
+    <p class="pedido__privacidad">
+      {% include "iconos/candado.svg" %}
+      <span>Tu receta es un dato de salud: solo la ve el personal de la óptica que atiende tu pedido.</span>
+    </p>
+
+
+    {# Botón fijo abajo #}
+    <div class="barra-pedido">
+      <button type="submit" class="boton boton--principal">Continuar</button>
+    </div>
+  </form>
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/archivo_elegido.js' %}?v={{ version }}"></script>
+{% endblock %}

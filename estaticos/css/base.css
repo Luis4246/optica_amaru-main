@@ -1,0 +1,69 @@
+/* =============================================================================
+   ESTILOS BASE
+   Reglas generales para todo el sitio (diseño mobile-first).
+   ============================================================================= */
+
+/* ---------- Reinicio básico ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-fondo);
+  color: var(--color-texto);
+  font-family: var(--fuente-texto);
+  font-size: var(--tamano-texto);
+  line-height: 1.45;
+}
+
+/* ---------- Tamaño de letra (botón Aa+) ---------- */
+/* --escala-letra la pone js/modo_vista.js (al cargar) y js/principal.js
+   (al mover la barra). Va de 100 % a 150 %; sin elegir, queda en 100 %. */
+html {
+  font-size: var(--escala-letra, 100%);
+}
+
+/* ---------- Títulos ---------- */
+h1,
+h2,
+h3 {
+  font-family: var(--fuente-titulos);
+  margin: 0 0 var(--espacio-medio);
+}
+
+/* ---------- Enlaces de texto ----------
+   Los enlaces sueltos (sin clase propia, como el nombre de un archivo o
+   "agenda por WhatsApp") usan el naranja de la app en vez del azul del
+   navegador. Los que tienen clase (botones, menú) mantienen su estilo. */
+a:not([class]) {
+  color: var(--color-naranja-oscuro);
+  text-underline-offset: 2px;
+}
+
+a:not([class]):hover {
+  color: var(--color-naranja-logo);
+}
+
+/* ---------- Contenido principal ---------- */
+.contenido-principal {
+  max-width: 440px;               /* ancho de celular; se ajusta en escritorio */
+  margin: 0 auto;
+  padding: var(--espacio-medio);
+}
+
+/* ---------- Accesibilidad: foco visible con teclado ---------- */
+:focus-visible {
+  outline: 2px solid var(--color-marca);
+  outline-offset: 2px;
+}
+
+/* ---------- Respetar a quienes prefieren menos animación ---------- */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

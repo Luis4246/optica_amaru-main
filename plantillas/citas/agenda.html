@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Agenda de citas · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/panel_personal.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/administracion.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/citas.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-panel{% endblock %}
+
+{% block encabezado %}
+  {% include "parciales/_cabecera_panel.html" with panel=panel activa="citas" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# AGENDA DE CITAS DEL PERSONAL (HU07) · views_citas.agenda                #}
+{#   por_dia: [{texto, hoy, citas}] las próximas citas agendadas.          #}
+{# Marcar (POST): cita = numero y estado = atendida | no_asistio.          #}
+{# ======================================================================= #}
+<section class="admin" aria-labelledby="titulo-agenda">
+  <div class="admin__cabecera">
+    <a href="{% if panel == 'gerencia' %}{% url 'usuarios:inicio_gerencia' %}{% else %}{% url 'usuarios:inicio_trabajador' %}{% endif %}" class="admin__volver">
+      {% include "iconos/flecha_izquierda.svg" %} Panel
+    </a>
+    <h1 id="titulo-agenda" class="admin__titulo">Agenda de citas</h1>
+    <p class="admin__intro">Los exámenes visuales que agendaron los clientes desde la app.</p>
+  </div>
+
+  {% for grupo in por_dia %}
+    <h2 class="agenda__dia{% if grupo.hoy %} agenda__dia--hoy{% endif %}">{% if grupo.hoy %}Hoy · {% endif %}{{ grupo.texto|capfirst }}</h2>
+    <ul class="lista-admin">
+      {% for cita in grupo.citas %}
+        <li class="fila-admin">
+          <span class="fila-admin__avatar agenda__hora" aria-hidden="true">{{ cita.hora }}</span>
+          <div class="fila-admin__datos">
+            <p class="fila-admin__nombre">{{ cita.para }}</p>
+            <p class="fila-admin__detalle">{{ cita.motivo }} · agendó {{ cita.cliente.nombre }} ({{ cita.cliente.rut }}){% if cita.cliente.telefono %} · {{ cita.cliente.telefono }}{% endif %}</p>
+          </div>
+          <form method="post" class="fila-admin__acciones">
+            {% csrf_token %}
+            <input type="hidden" name="cita" value="{{ cita.numero }}">
+            <button type="submit" name="estado" value="atendida" class="boton-pequeno boton-pequeno--exito">Atendida</button>
+            <button type="submit" name="estado" value="no_asistio" class="boton-pequeno boton-pequeno--peligro">No asistió</button>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+  {% empty %}
+    <div class="vacio">
+      <span class="vacio__icono">{% include "iconos/calendario.svg" %}</span>
+      <p class="vacio__titulo">No hay citas agendadas</p>
+      <p class="vacio__detalle">Cuando un cliente agende su examen visual aparecerá aquí.</p>
+    </div>
+  {% endfor %}
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/menu_lateral.js' %}?v={{ version }}"></script>
+{% endblock %}

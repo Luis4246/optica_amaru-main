@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% load static panel_temporal %}
+
+{% block titulo %}Panel del trabajador · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/panel_personal.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-panel{% endblock %}
+
+{# Encabezado (☰, logo y Aa+) y menú lateral del personal #}
+{% block encabezado %}
+  {% include "parciales/_cabecera_panel.html" with panel="trabajador" activa="inicio" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# Panel del trabajador de la óptica                                       #}
+{# Mismo diseño que el panel de gerencia (css/paginas/panel_personal.css). #}
+{# Los módulos del Ciclo 2 ya son enlaces y muestran cuántos pendientes   #}
+{# hay (etiqueta pendientes_personal, TEMPORAL). "Registrar retiro" lleva #}
+{# a los pedidos listos (Ciclo 3, views_retiro.py).                        #}
+{# ======================================================================= #}
+{% pendientes_personal as pendientes %}
+<section class="panel-inicio" aria-labelledby="saludo-panel">
+
+  {# ===================================================================== #}
+  {# Saludo y fecha de hoy                                                  #}
+  {# ===================================================================== #}
+  <div class="panel-inicio__cabecera">
+    <div class="panel-inicio__saludo">
+      <p class="panel-inicio__hola">Hola,</p>
+      <h1 id="saludo-panel" class="panel-inicio__nombre">{{ user.first_name|default:"Trabajador" }}</h1>
+    </div>
+    <p class="panel-inicio__fecha">
+      {% include "iconos/calendario.svg" %}
+      <span>{% now "l j \d\e F" %}</span>
+    </p>
+  </div>
+
+  {# ===================================================================== #}
+  {# Tarjeta negra: panel del trabajador y accesos rápidos                 #}
+  {# ===================================================================== #}
+  <div class="tarjeta-rol">
+    <div class="tarjeta-rol__texto">
+      <span class="tarjeta-rol__etiqueta">Personal de la óptica</span>
+      <p class="tarjeta-rol__titulo">Panel del trabajador</p>
+      <p class="tarjeta-rol__detalle">Atiende los pedidos, revisa las recetas y registra los retiros de los clientes.</p>
+    </div>
+
+    <div class="tarjeta-rol__acciones">
+      <a href="{% url 'pedidos:personal_lista' %}" class="accion-rapida">
+        {% include "iconos/paquete.svg" %} Ver pedidos
+      </a>
+      <a href="{% url 'catalogo:listado' %}" class="accion-rapida accion-rapida--borde">
+        {% include "iconos/gafas.svg" %} Ver catálogo
+      </a>
+    </div>
+  </div>
+
+  {# ===================================================================== #}
+  {# Módulos del trabajador                                                 #}
+  {# ===================================================================== #}
+  <h2 class="panel-inicio__subtitulo">Atención</h2>
+  <nav class="modulos modulos--cuatro" aria-label="Módulos del trabajador">
+    <a href="{% url 'pedidos:personal_lista' %}" class="modulo">            {# HU10-HU12 · Ciclo 2 #}
+      <span class="modulo__icono">{% include "iconos/paquete.svg" %}</span>
+      {% if pendientes.por_atender %}<span class="modulo__contador">{{ pendientes.por_atender }} por atender</span>{% endif %}
+      <span class="modulo__titulo">Pedidos</span>
+      <span class="modulo__detalle">Cambia el estado de los pedidos y gestiona sus órdenes de trabajo.</span>
+      <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
+    </a>
+
+    <a href="{% url 'recetas:por_revisar' %}" class="modulo">               {# HU06 · Ciclo 2 #}
+      <span class="modulo__icono">{% include "iconos/receta.svg" %}</span>
+      {% if pendientes.recetas %}<span class="modulo__contador">{{ pendientes.recetas }} por revisar</span>{% endif %}
+      <span class="modulo__titulo">Recetas por revisar</span>
+      <span class="modulo__detalle">Revisa la fecha de las recetas cargadas y márcalas como revisadas.</span>
+      <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
+    </a>
+
+    <a href="{% url 'lotes:lista' %}" class="modulo">                       {# HU28, HU37 · Ciclo 2 #}
+      <span class="modulo__icono">{% include "iconos/sobre.svg" %}</span>
+      {% if pendientes.sin_lote %}<span class="modulo__contador">{{ pendientes.sin_lote }} por agrupar</span>{% endif %}
+      <span class="modulo__titulo">Lotes de autorización</span>
+      <span class="modulo__detalle">Agrupa los pedidos con convenio y registra la respuesta de la empresa.</span>
+      <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
+    </a>
+
+    <a href="{% url 'pedidos:personal_garantias' %}" class="modulo">          {# HU17, HU38 · Ciclo 3 #}
+      <span class="modulo__icono">{% include "iconos/escudo.svg" %}</span>
+      {% if pendientes.garantias %}<span class="modulo__contador">{{ pendientes.garantias }} abierta{{ pendientes.garantias|pluralize }}</span>{% endif %}
+      <span class="modulo__titulo">Garantías</span>
+      <span class="modulo__detalle">Reclamos de los clientes y su seguimiento con el laboratorio.</span>
+      <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
+    </a>
+
+    <a href="{% url 'pedidos:agenda' %}" class="modulo">                     {# HU07 · Ciclo 3 #}
+      <span class="modulo__icono">{% include "iconos/calendario.svg" %}</span>
+      {% citas_de_hoy as citas_hoy %}
+      {% if citas_hoy %}<span class="modulo__contador">{{ citas_hoy }} hoy</span>{% endif %}
+      <span class="modulo__titulo">Agenda de citas</span>
+      <span class="modulo__detalle">Exámenes visuales que agendaron los clientes desde la app.</span>
+      <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
+    </a>
+
+    {# Los pedidos listos: al abrir uno, "Registrar retiro" (views_retiro.py) #}
+    <a href="{% url 'pedidos:personal_lista' %}?estado=listo" class="modulo">  {# HU16, HU25, HU26, HU30 · Ciclo 3 #}
+      <span class="modulo__icono">{% include "iconos/usuario_check.svg" %}</span>
+      {% if pendientes.listos %}<span class="modulo__contador">{{ pendientes.listos }} por entregar</span>{% endif %}
+      <span class="modulo__titulo">Registrar retiro</span>
+      <span class="modulo__detalle">Entrega los lentes con la conformidad del titular o de otra persona.</span>
+      <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
+    </a>
+  </nav>
+</section>
+{% endblock %}
+
+{# Sin pie de página: basta con el menú lateral #}
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/menu_lateral.js' %}?v={{ version }}"></script>
+{% endblock %}

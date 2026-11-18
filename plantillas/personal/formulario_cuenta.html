@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}{% if cuenta %}Editar cuenta{% else %}Nueva cuenta{% endif %} · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/panel_personal.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/administracion.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-panel{% endblock %}
+
+{# Encabezado (☰, logo y Aa+) y menú lateral del personal #}
+{% block encabezado %}
+  {% include "parciales/_cabecera_panel.html" with panel="gerencia" activa="cuentas" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# Crear o editar una cuenta del personal (HU20, HU21)                     #}
+{#                                                                         #}
+{# cuenta: la cuenta que se edita; viene vacía al crear.                   #}
+{# form: first_name, last_name, email, telefono y rol. Al crear trae       #}
+{#   además username (RUT), password1 y password2.                         #}
+{# El RUT no se edita: al editar se muestra como texto.                    #}
+{# form_clave (solo al editar, HU42): new_password1 y new_password2 con    #}
+{#   prefijo "clave". Van dentro de un <details> cerrado; si se dejan      #}
+{#   vacíos, la contraseña no cambia. cambia_clave: se escribió una nueva  #}
+{#   (si hubo errores, el <details> vuelve abierto).                       #}
+{# Cada campo usa parciales/_campo_formulario.html (etiqueta, ayuda y      #}
+{# errores).                                                               #}
+{# ======================================================================= #}
+<section class="admin admin--formulario" aria-labelledby="titulo-cuenta">
+
+  <div class="admin__cabecera">
+    <a href="{% url 'personal:listado' %}" class="admin__volver">
+      {% include "iconos/flecha_izquierda.svg" %} Cuentas del personal
+    </a>
+    <h1 id="titulo-cuenta" class="admin__titulo">{% if cuenta %}Editar cuenta{% else %}Nueva cuenta del personal{% endif %}</h1>
+    {% if cuenta %}
+      <p class="admin__intro">{{ cuenta.get_full_name|default:cuenta.username }} · RUT {{ cuenta.username }}</p>
+    {% else %}
+      <p class="admin__intro">La persona entra con su RUT y esta contraseña desde "Acceso del personal".</p>
+    {% endif %}
+  </div>
+
+  <form method="post" class="tarjeta-formulario formulario" novalidate>
+    {% csrf_token %}
+
+    {# Errores que no son de un campo en particular #}
+    {# Aviso arriba del formulario (parciales/_alerta_formulario.html) #}
+    {% include "parciales/_alerta_formulario.html" with formulario=form %}
+
+    {# ===================================================================== #}
+    {# 1. Datos personales                                                   #}
+    {# ===================================================================== #}
+    <fieldset class="tarjeta-formulario__grupo">
+      <legend class="tarjeta-formulario__subtitulo"><span class="tarjeta-formulario__paso">1</span> Datos personales</legend>
+      <div class="formulario__dos-columnas">
+        {% include "parciales/_campo_formulario.html" with campo=form.first_name %}
+        {% include "parciales/_campo_formulario.html" with campo=form.last_name %}
+      </div>
+      <div class="formulario__dos-columnas">
+        {% include "parciales/_campo_formulario.html" with campo=form.email %}
+        {% include "parciales/_campo_formulario.html" with campo=form.telefono %}
+      </div>
+    </fieldset>
+
+    <hr class="tarjeta-formulario__separador">
+
+    {# ===================================================================== #}
+    {# 2. Acceso: RUT (solo al crear), rol y contraseña (solo al crear)      #}
+    {# ===================================================================== #}
+    <fieldset class="tarjeta-formulario__grupo">
+      <legend class="tarjeta-formulario__subtitulo"><span class="tarjeta-formulario__paso">2</span> Acceso</legend>
+
+      {% if form.username %}
+        {% include "parciales/_campo_formulario.html" with campo=form.username %}
+      {% else %}
+        <div class="formulario__campo">
+          <span class="formulario__etiqueta">RUT</span>
+          <p class="dato-fijo">{{ cuenta.username }}</p>
+          <p class="formulario__ayuda">El RUT identifica la cuenta y no se puede cambiar.</p>
+        </div>
+      {% endif %}
+
+      {% include "parciales/_campo_formulario.html" with campo=form.rol %}
+
+      {% if form.password1 %}
+        {% include "parciales/_campo_formulario.html" with campo=form.password1 %}
+        {% include "parciales/_campo_formulario.html" with campo=form.password2 %}
+      {% endif %}
+    </fieldset>
+
+    {# ===================================================================== #}
+    {# 3. Contraseña (solo al editar, HU42)                                  #}
+    {# El personal no la recupera por correo: se la pide a la gerente.       #}
+    {# ===================================================================== #}
+    {% if form_clave %}
+      <hr class="tarjeta-formulario__separador">
+
+      <fieldset class="tarjeta-formulario__grupo">
+        <legend class="tarjeta-formulario__subtitulo"><span class="tarjeta-formulario__paso">3</span> Contraseña</legend>
+
+        <details class="cambiar-clave"{% if cambia_clave %} open{% endif %}>
+          <summary class="cambiar-clave__boton">
+            {% include "iconos/candado.svg" %}
+            <span>Cambiar contraseña</span>
+          </summary>
+
+          <div class="cambiar-clave__campos">
+            {% include "parciales/_campo_formulario.html" with campo=form_clave.new_password1 %}
+            {% include "parciales/_campo_formulario.html" with campo=form_clave.new_password2 %}
+            <p class="formulario__ayuda">
+              {% if cuenta == user %}
+                Tu sesión sigue abierta. La próxima vez entra con la nueva contraseña.
+              {% else %}
+                Si la cuenta tiene una sesión abierta, se cerrará. Entrégale la nueva contraseña en persona.
+              {% endif %}
+            </p>
+          </div>
+        </details>
+
+        <p class="formulario__ayuda">Déjalo cerrado si no quieres cambiarla.</p>
+      </fieldset>
+    {% endif %}
+
+    <div class="tarjeta-formulario__botones">
+      <a href="{% url 'personal:listado' %}" class="boton boton--secundario">Cancelar</a>
+      <button type="submit" class="boton boton--principal">{% if cuenta %}Guardar cambios{% else %}Crear cuenta{% endif %}</button>
+    </div>
+  </form>
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/menu_lateral.js' %}?v={{ version }}"></script>
+{% endblock %}

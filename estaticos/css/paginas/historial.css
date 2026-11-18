@@ -1,0 +1,60 @@
+/* =============================================================================
+   HISTORIAL DE PEDIDOS · Óptica Amaru (plantillas/historial/historial.html)
+   Usa la lista y las pestañas de atencion.css y los filtros de
+   administracion.css. Aquí: los cinco filtros y los totales por tipo.
+   El informe para imprimir usa css/documento.css.
+   ============================================================================= */
+
+/* ---------- Filtros: fechas, estado, tipo y buscar ---------- */
+.filtros--historial {
+  grid-template-columns: 1fr 1fr;
+}
+
+.filtros--historial .filtros__buscar,
+.filtros--historial .filtros__botones {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 900px) {
+  .filtros--historial {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .filtros--historial .filtros__buscar {
+    grid-column: span 3;
+  }
+
+  .filtros--historial .filtros__botones {
+    grid-column: auto;
+    align-self: end;
+  }
+}
+
+/* ---------- Totales por tipo de cliente ---------- */
+.por-tipo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.por-tipo li {
+  padding: 0.35rem 0.8rem;
+  border: 1px solid var(--color-borde);
+  border-radius: 999px;
+  background: var(--color-pantalla);
+  font-size: 0.85rem;
+}
+
+.por-tipo strong {
+  margin-right: 0.3rem;
+}
+
+/* Monto de cada pedido, a la derecha */
+.fila-pedido__monto {
+  margin-left: auto;
+  font-weight: 700;
+  color: var(--color-texto);
+}

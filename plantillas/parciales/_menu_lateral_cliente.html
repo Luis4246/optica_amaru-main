@@ -1,0 +1,115 @@
+{% load static panel_temporal %}
+{# ========================================================================= #}
+{# MENÚ LATERAL DEL CLIENTE                                                   #}
+{# Se abre con el botón ☰ del encabezado (js/menu_lateral.js).               #}
+{# Uso:  {% include "parciales/_menu_lateral_cliente.html" with activa="inicio" %} #}
+{# Valores de "activa": inicio, receta, garantia, cuenta                    #}
+{# ========================================================================= #}
+
+{# Fondo oscuro: al tocarlo se cierra el menú #}
+<div id="fondo-menu" class="menu-lateral__fondo"></div>
+
+<aside id="menu-lateral" class="menu-lateral" aria-label="Menú">
+
+  {# ----- Cabecera: logo, nombre y botón cerrar ----- #}
+  <div class="menu-lateral__cabecera">
+    <img src="{% static 'imagenes/logo_optica_amaru.png' %}" alt="" class="menu-lateral__logo logo-marca" width="40" height="40">
+    <div class="menu-lateral__usuario">
+      <span class="menu-lateral__nombre">{{ user.first_name|default:"Cliente" }}</span>
+      <span class="menu-lateral__rol">Óptica Amaru</span>
+    </div>
+    <button type="button" id="boton-cerrar-menu" class="boton-icono" aria-label="Cerrar menú">
+      {% include "iconos/cerrar.svg" %}
+    </button>
+  </div>
+
+  {# ----- Opciones ----- #}
+  <nav aria-label="Opciones de la cuenta">
+    <ul class="menu-lateral__lista">
+      <li>
+        <a href="{% url 'usuarios:inicio_cliente' %}" class="menu-lateral__enlace"
+           {% if activa == "inicio" %}aria-current="page"{% endif %}>
+          {% include "iconos/inicio.svg" %} Inicio
+        </a>
+      </li>
+      <li>
+        <a href="{% url 'pedidos:mis_pedidos' %}" class="menu-lateral__enlace"
+           {% if activa == "pedidos" %}aria-current="page"{% endif %}>                {# HU13 · Ciclo 2 #}
+          {% include "iconos/paquete.svg" %} Mis pedidos
+          {# Seña del 50 % pendiente #}
+          {% senas_pendientes user as senas %}
+          {% if senas %}<span class="menu-lateral__contador">{{ senas }}</span>{% endif %}
+        </a>
+      </li>
+      <li>
+        <a href="{% url 'recetas:mi_receta' %}" class="menu-lateral__enlace"
+           {% if activa == "receta" %}aria-current="page"{% endif %}>                 {# HU05 · Ciclo 2 #}
+          {% include "iconos/receta.svg" %} Mi receta
+        </a>
+      </li>
+      <li>
+        <a href="{% url 'pedidos:mis_citas' %}" class="menu-lateral__enlace"
+           {% if activa == "citas" %}aria-current="page"{% endif %}>                  {# HU07 · Ciclo 3 #}
+          {% include "iconos/calendario.svg" %} Mis citas
+        </a>
+      </li>
+      <li>
+        <a href="{% url 'pedidos:historial_cliente' %}" class="menu-lateral__enlace"
+           {% if activa == "historial" %}aria-current="page"{% endif %}>              {# HU18 · Ciclo 3 #}
+          {% include "iconos/reloj.svg" %} Mi historial
+        </a>
+      </li>
+      <li>
+        <a href="{% url 'pedidos:notificaciones' %}" class="menu-lateral__enlace"
+           {% if activa == "notificaciones" %}aria-current="page"{% endif %}>         {# HU19 · Ciclo 3 #}
+          {% include "iconos/campana.svg" %} Notificaciones
+        </a>
+      </li>
+      <li>
+        <a href="{% url 'pedidos:mis_garantias' %}" class="menu-lateral__enlace"
+           {% if activa == "garantia" %}aria-current="page"{% endif %}>               {# HU17 · Ciclo 3 #}
+          {% include "iconos/escudo.svg" %} Garantía
+        </a>
+      </li>
+      <li>
+        <a href="{% url 'usuarios:mi_cuenta' %}" class="menu-lateral__enlace"
+           {% if activa == "cuenta" %}aria-current="page"{% endif %}>                 {# Datos del cliente #}
+          {% include "iconos/usuario.svg" %} Mi cuenta
+        </a>
+      </li>
+    </ul>
+  </nav>
+
+  {# ----- Protección de la vista (js/modo_vista.js) ----- #}
+  <section class="menu-lateral__seccion" aria-labelledby="titulo-proteccion-vista">
+    <h2 id="titulo-proteccion-vista" class="menu-lateral__subtitulo">Protección de la vista</h2>
+
+    <label class="interruptor">
+      {% include "iconos/ojo.svg" %}
+      <span class="interruptor__texto">
+        Filtro de luz azul
+        <span class="interruptor__detalle">Colores más cálidos y suaves</span>
+      </span>
+      <input type="checkbox" role="switch" class="interruptor__control" id="interruptor-filtro">
+      <span class="interruptor__pista" aria-hidden="true"></span>
+    </label>
+
+    <label class="interruptor">
+      {% include "iconos/luna.svg" %}
+      <span class="interruptor__texto">
+        Modo nocturno
+        <span class="interruptor__detalle">Fondo oscuro para la noche</span>
+      </span>
+      <input type="checkbox" role="switch" class="interruptor__control" id="interruptor-nocturno">
+      <span class="interruptor__pista" aria-hidden="true"></span>
+    </label>
+  </section>
+
+  {# ----- Cerrar sesión (POST por seguridad) ----- #}
+  <form method="post" action="{% url 'usuarios:salir' %}" class="menu-lateral__salir">
+    {% csrf_token %}
+    <button type="submit" class="menu-lateral__enlace">
+      {% include "iconos/salir.svg" %} Cerrar sesión
+    </button>
+  </form>
+</aside>

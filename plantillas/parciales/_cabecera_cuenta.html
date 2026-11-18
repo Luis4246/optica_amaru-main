@@ -1,0 +1,36 @@
+{# ========================================================================= #}
+{# CABECERA DE LAS PÁGINAS INTERNAS                                          #}
+{# Uso: {% include "parciales/_cabecera_cuenta.html" with titulo="..." volver_url=url activa="..." %} #}
+{#                                                                           #}
+{# Con sesión (cliente o personal): arriba la cabecera fija de siempre (☰,  #}
+{# logo, campana y Aa+) y debajo una fila con el botón volver y el título.  #}
+{# "activa" (opcional) marca la opción del menú lateral.                     #}
+{# Sin sesión (invitado, recuperar contraseña): solo volver, título y Aa+.   #}
+{# ========================================================================= #}
+{% load static %}
+{% if user.is_authenticated %}
+  {% if user.rol == "cliente" %}
+    {% include "parciales/_cabecera_cliente.html" with activa=activa %}
+  {% elif user.rol == "gerente" %}
+    {% include "parciales/_cabecera_panel.html" with panel="gerencia" activa=activa %}
+  {% else %}
+    {% include "parciales/_cabecera_panel.html" with panel="trabajador" activa=activa %}
+  {% endif %}
+  {# Estas páginas no cargan el script del menú por su cuenta #}
+  <script src="{% static 'js/menu_lateral.js' %}?v={{ version }}" defer></script>
+
+  <div class="cabecera-cuenta cabecera-cuenta--fila">
+    <a href="{{ volver_url }}" class="boton-icono" aria-label="Volver">
+      {% include "iconos/flecha_izquierda.svg" %}
+    </a>
+    <h1 class="cabecera-cuenta__titulo">{{ titulo }}</h1>
+  </div>
+{% else %}
+  <header class="cabecera-cuenta">
+    <a href="{{ volver_url }}" class="boton-icono" aria-label="Volver">
+      {% include "iconos/flecha_izquierda.svg" %}
+    </a>
+    <h1 class="cabecera-cuenta__titulo">{{ titulo }}</h1>
+    <button type="button" class="boton-letra" data-agrandar-letra aria-pressed="false" aria-label="Agrandar letra">Aa+</button>
+  </header>
+{% endif %}

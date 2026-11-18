@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Resumen del pedido de la empresa · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/cuenta.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/pedido.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/pedido_empresa.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-pedido pagina-pedido-empresa{% endblock %}
+
+{% block encabezado %}
+  {% include "parciales/_cabecera_cuenta.html" with titulo="Resumen" volver_url=paso_anterior %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# PEDIDO DE EMPRESA SIN CONVENIO · PASO 2: resumen, factura y aceptar     #}
+{#                                                                         #}
+{# Lo que necesita esta plantilla (views_empresa.resumen_empresa):         #}
+{#   pedido: trabajadores [{nombre, rut, detalle, graduacion, receta,      #}
+{#     monto_clp}], cantidad, total_clp, neto_clp, iva_clp y plazo.       #}
+{#   factura: rut, razon_social, giro, direccion, encargado, cargo, correo.#}
+{#   paso_anterior: dirección del paso 1 (para corregir la lista).         #}
+{#                                                                         #}
+{# Campo que envía (POST): acepto (casilla obligatoria).                   #}
+{# ======================================================================= #}
+<section class="pedido" aria-labelledby="titulo-resumen">
+  {% include "pedidos/_pasos_empresa.html" with paso=2 %}
+
+  <form method="post" class="pedido__formulario" novalidate>
+    {% csrf_token %}
+    <h2 id="titulo-resumen" class="solo-lector">Resumen del pedido de la empresa</h2>
+
+    {# ===================================================================== #}
+    {# Trabajadores y su lente                                               #}
+    {# ===================================================================== #}
+    <div class="grupo-pedido">
+      <h3 class="grupo-pedido__titulo">{{ pedido.cantidad }} lente{{ pedido.cantidad|pluralize }}</h3>
+      <ul class="resumen-trabajadores">
+        {% for trabajador in pedido.trabajadores %}
+          <li class="resumen-trabajador">
+            <div class="resumen-trabajador__texto">
+              <p class="resumen-trabajador__nombre">{{ trabajador.nombre }} <span>· {{ trabajador.rut }}</span></p>
+              <p class="resumen-trabajador__detalle">{{ trabajador.detalle }}</p>
+              {% if trabajador.graduacion %}<p class="resumen-trabajador__receta">{% include "iconos/receta.svg" %} {{ trabajador.receta }}</p>{% endif %}
+            </div>
+            <span class="resumen-trabajador__monto">{{ trabajador.monto_clp }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+      <a href="{{ paso_anterior }}" class="enlace-corregir">Corregir la lista</a>
+    </div>
+
+    {# ===================================================================== #}
+    {# Montos de la factura: los precios incluyen IVA                         #}
+    {# ===================================================================== #}
+    <div class="montos">
+      <ul class="montos__lineas">
+        <li class="montos__linea"><span>Neto</span><span>{{ pedido.neto_clp }}</span></li>
+        <li class="montos__linea"><span>IVA (19 %)</span><span>{{ pedido.iva_clp }}</span></li>
+      </ul>
+      <p class="montos__paga">
+        <span>Total a facturar</span>
+        <strong>{{ pedido.total_clp }}</strong>
+      </p>
+    </div>
+
+    {# ===================================================================== #}
+    {# Datos de la factura y del encargado                                    #}
+    {# ===================================================================== #}
+    {% if factura %}
+      <dl class="ficha-pedido ficha-pedido--factura">
+        <div><dt>Empresa</dt><dd>{{ factura.razon_social }}</dd></div>
+        <div><dt>RUT</dt><dd>{{ factura.rut }}</dd></div>
+        <div><dt>Giro</dt><dd>{{ factura.giro }}</dd></div>
+        <div><dt>Dirección</dt><dd>{{ factura.direccion }}</dd></div>
+        <div><dt>Encargado</dt><dd>{{ factura.encargado }} ({{ factura.cargo }})</dd></div>
+        <div><dt>Entrega</dt><dd>{% include "iconos/reloj.svg" %} Listo en {{ pedido.plazo }} desde que se aprueba</dd></div>
+      </dl>
+    {% endif %}
+
+    {# 50 % de adelanto y 50 % al retirar #}
+    {% include "pedidos/_forma_pago.html" with adelanto=pedido.adelanto_clp saldo=pedido.saldo_clp %}
+
+    <p class="aviso-pedido">
+      {% include "iconos/sobre.svg" %}
+      <span>Te enviaremos la factura a {{ factura.correo|default:"tu correo" }}.</span>
+    </p>
+
+    <label class="casilla">
+      <input type="checkbox" name="acepto" value="1" class="casilla__control">
+      <span class="casilla__caja" aria-hidden="true"></span>
+      <span class="casilla__texto">Acepto el presupuesto en nombre de {{ factura.razon_social|default:"la empresa" }}.</span>
+    </label>
+
+    <div class="barra-pedido barra-pedido--monto">
+      <p class="barra-pedido__monto">
+        Total
+        <strong>{{ pedido.total_clp }}</strong>
+      </p>
+      <button type="submit" class="boton boton--principal">Enviar pedido</button>
+    </div>
+  </form>
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}

@@ -1,0 +1,7 @@
+{# ========================================================================= #}
+{# ERRORES DE UN CAMPO: texto rojo con ícono, debajo del campo               #}
+{# Uso:  {% include "parciales/_error_campo.html" with campo=formulario.email %} #}
+{# ========================================================================= #}
+{% for error in campo.errors %}
+  <p class="formulario__error">{% include "iconos/alerta.svg" %} <span>{{ error }}</span></p>
+{% endfor %}

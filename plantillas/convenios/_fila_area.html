@@ -1,0 +1,37 @@
+{# ========================================================================= #}
+{# UNA FILA DE ÁREA en el formulario del convenio (HU43)                    #}
+{# Uso: {% include "convenios/_fila_area.html" with area=area %}            #}
+{# area: nombre, tipo_descuento, valor_descuento y cuotas_maximo; o None    #}
+{# para la fila vacía del <template>. Necesita tipos_descuento.             #}
+{# Los campos van dentro de su <label> porque la fila se copia con JS y     #}
+{# no puede llevar un id fijo.                                              #}
+{# ========================================================================= #}
+<li class="area" data-area>
+  <label class="formulario__campo area__nombre">
+    <span class="formulario__etiqueta">Nombre del área</span>
+    <input type="text" name="area_nombre" value="{{ area.nombre|default:'' }}" maxlength="60" class="formulario__control" placeholder="Ej.: Mantención">
+  </label>
+
+  <label class="formulario__campo">
+    <span class="formulario__etiqueta">Tipo de descuento</span>
+    <select name="area_tipo" class="formulario__control">
+      {% for valor, texto in tipos_descuento %}
+        <option value="{{ valor }}" {% if area.tipo_descuento == valor %}selected{% endif %}>{{ texto }}</option>
+      {% endfor %}
+    </select>
+  </label>
+
+  <label class="formulario__campo">
+    <span class="formulario__etiqueta">Descuento</span>
+    <input type="number" name="area_valor" value="{{ area.valor_descuento|default_if_none:'' }}" min="0" class="formulario__control" placeholder="Ej.: 60">
+  </label>
+
+  <label class="formulario__campo">
+    <span class="formulario__etiqueta">Máximo de cuotas</span>
+    <input type="number" name="area_cuotas" value="{{ area.cuotas_maximo|default_if_none:'' }}" min="1" max="12" class="formulario__control" placeholder="1 a 12">
+  </label>
+
+  <button type="button" class="area__quitar" data-area-quitar aria-label="Quitar esta área">
+    {% include "iconos/cerrar.svg" %} Quitar
+  </button>
+</li>

@@ -1,0 +1,40 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Error del sistema · Óptica Amaru</title>
+  <link rel="icon" type="image/png" href="{% static 'imagenes/logo_optica_amaru.png' %}">
+  {# ======================================================================= #}
+  {# Error del servidor (500), solo con MODO_DEPURACION=0.                   #}
+  {# Va sola, sin base.html: cuando falla el servidor, Django la muestra sin #}
+  {# datos de la sesión, así que no se puede saber el rol de la persona.     #}
+  {# ======================================================================= #}
+  <link rel="stylesheet" href="{% static 'css/variables.css' %}">
+  <link rel="stylesheet" href="{% static 'css/base.css' %}">
+  <link rel="stylesheet" href="{% static 'css/componentes.css' %}">
+  <link rel="stylesheet" href="{% static 'css/paginas/error.css' %}">
+</head>
+<body class="pagina-error">
+  <header class="cabecera-error">
+    <img src="{% static 'imagenes/logo_optica_amaru_horizontal.png' %}" alt="Óptica Amaru"
+         class="cabecera-error__logo" width="110" height="48">
+  </header>
+
+  <main class="contenido-principal">
+    <section class="error" aria-labelledby="titulo-error">
+      <div class="error__figura" aria-hidden="true">
+        <span class="error__codigo">500</span>
+        <span class="error__icono">{% include "iconos/reloj.svg" %}</span>
+      </div>
+      <h1 id="titulo-error" class="error__titulo">Algo salió mal de nuestro lado</h1>
+      <p class="error__texto">No es tu culpa. Espera un momento y vuelve a intentarlo. Si sigue pasando, avísanos.</p>
+      <div class="error__botones">
+        <a href="/" class="boton boton--principal">Volver a intentar</a>
+        <a href="/contacto/" class="boton boton--secundario">Contáctanos</a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
