@@ -1,0 +1,708 @@
+[
+  {
+    "tabla": "convenios_convenio",
+    "campos": {
+      "id": 1,
+      "empresa": "Empresa Vigente",
+      "codigo": "PRUEBA-VIGENTE",
+      "vigente_hasta": "2027-10-30",
+      "cuotas_maximo": 6,
+      "valor_descuento": 50,
+      "tipo_descuento": "porcentaje"
+    }
+  },
+  {
+    "tabla": "convenios_convenio",
+    "campos": {
+      "id": 2,
+      "empresa": "Empresa Vencida",
+      "codigo": "PRUEBA-VENCIDO",
+      "vigente_hasta": "2026-09-30",
+      "cuotas_maximo": 6,
+      "valor_descuento": 50,
+      "tipo_descuento": "porcentaje"
+    }
+  },
+  {
+    "tabla": "convenios_convenio",
+    "campos": {
+      "id": 3,
+      "empresa": "Minera Ejemplo",
+      "codigo": "PRUEBA-AREAS",
+      "vigente_hasta": "2027-12-31",
+      "cuotas_maximo": 6,
+      "valor_descuento": 30000,
+      "tipo_descuento": "monto"
+    }
+  },
+  {
+    "tabla": "convenios_areaconvenio",
+    "campos": {
+      "id": 1,
+      "convenio_id": 3,
+      "nombre": "Operaciones mina",
+      "tipo_descuento": "porcentaje",
+      "valor_descuento": 70,
+      "cuotas_maximo": 6
+    }
+  },
+  {
+    "tabla": "convenios_areaconvenio",
+    "campos": {
+      "id": 2,
+      "convenio_id": 3,
+      "nombre": "Planta",
+      "tipo_descuento": "monto",
+      "valor_descuento": 40000,
+      "cuotas_maximo": 4
+    }
+  },
+  {
+    "tabla": "convenios_areaconvenio",
+    "campos": {
+      "id": 3,
+      "convenio_id": 3,
+      "nombre": "Administración",
+      "tipo_descuento": "porcentaje",
+      "valor_descuento": 40,
+      "cuotas_maximo": 3
+    }
+  },
+  {
+    "tabla": "usuarios_usuario",
+    "campos": {
+      "id": 1,
+      "password": "!cuenta-de-muestra-sin-acceso",
+      "last_login": "2026-11-14 22:18:57.623794",
+      "is_superuser": 0,
+      "first_name": "Gerente",
+      "last_name": "Prueba",
+      "is_staff": 0,
+      "is_active": 1,
+      "date_joined": "2026-10-30 23:12:24.553367",
+      "username": "11.111.111-1",
+      "email": "prueba.amaru+gerente@gmail.com",
+      "telefono": "900000001",
+      "domicilio": "Calle Ficticia 101",
+      "rol": "gerente",
+      "tipo_cliente": "",
+      "convenio_id": null,
+      "datos_personales_leidos_en": null,
+      "datos_personales_version": "",
+      "correo_verificado_en": null
+    }
+  },
+  {
+    "tabla": "usuarios_usuario",
+    "campos": {
+      "id": 2,
+      "password": "!cuenta-de-muestra-sin-acceso",
+      "last_login": "2026-11-14 21:50:46.018065",
+      "is_superuser": 0,
+      "first_name": "Trabajador",
+      "last_name": "Prueba",
+      "is_staff": 0,
+      "is_active": 1,
+      "date_joined": "2026-10-30 23:12:24.553367",
+      "username": "22.222.222-2",
+      "email": "prueba.amaru+trabajador@gmail.com",
+      "telefono": "900000002",
+      "domicilio": "Calle Ficticia 102",
+      "rol": "trabajador",
+      "tipo_cliente": "",
+      "convenio_id": null,
+      "datos_personales_leidos_en": null,
+      "datos_personales_version": "",
+      "correo_verificado_en": null
+    }
+  },
+  {
+    "tabla": "usuarios_usuario",
+    "campos": {
+      "id": 3,
+      "password": "!cuenta-de-muestra-sin-acceso",
+      "last_login": "2026-11-14 22:01:29.438187",
+      "is_superuser": 0,
+      "first_name": "Cliente",
+      "last_name": "Particular",
+      "is_staff": 0,
+      "is_active": 1,
+      "date_joined": "2026-10-30 23:12:24.553367",
+      "username": "33.333.333-3",
+      "email": "prueba.amaru+particular@gmail.com",
+      "telefono": "900000003",
+      "domicilio": "Calle Ficticia 103",
+      "rol": "cliente",
+      "tipo_cliente": "particular",
+      "convenio_id": null,
+      "datos_personales_leidos_en": "2026-11-14 20:03:37.034281",
+      "datos_personales_version": "1",
+      "correo_verificado_en": "2026-11-14 20:00:48.335274"
+    }
+  },
+  {
+    "tabla": "usuarios_usuario",
+    "campos": {
+      "id": 4,
+      "password": "!cuenta-de-muestra-sin-acceso",
+      "last_login": "2026-11-14 21:47:03.484650",
+      "is_superuser": 0,
+      "first_name": "Cliente",
+      "last_name": "Empresa",
+      "is_staff": 0,
+      "is_active": 1,
+      "date_joined": "2026-10-30 23:12:24.553367",
+      "username": "44.444.444-4",
+      "email": "prueba.amaru+empresa@gmail.com",
+      "telefono": "900000004",
+      "domicilio": "Calle Ficticia 104",
+      "rol": "cliente",
+      "tipo_cliente": "empresa",
+      "convenio_id": null,
+      "datos_personales_leidos_en": null,
+      "datos_personales_version": "",
+      "correo_verificado_en": "2026-11-14 20:00:48.335274"
+    }
+  },
+  {
+    "tabla": "usuarios_usuario",
+    "campos": {
+      "id": 5,
+      "password": "!cuenta-de-muestra-sin-acceso",
+      "last_login": "2026-11-14 20:23:19.571238",
+      "is_superuser": 0,
+      "first_name": "Cliente",
+      "last_name": "Convenio",
+      "is_staff": 0,
+      "is_active": 1,
+      "date_joined": "2026-10-30 23:12:24.553367",
+      "username": "55.555.555-5",
+      "email": "prueba.amaru+convenio@gmail.com",
+      "telefono": "900000005",
+      "domicilio": "Calle Ficticia 105",
+      "rol": "cliente",
+      "tipo_cliente": "convenio",
+      "convenio_id": 1,
+      "datos_personales_leidos_en": "2026-11-14 20:22:01.905872",
+      "datos_personales_version": "1",
+      "correo_verificado_en": "2026-11-14 20:00:48.335274"
+    }
+  },
+  {
+    "tabla": "usuarios_usuario",
+    "campos": {
+      "id": 6,
+      "password": "!cuenta-de-muestra-sin-acceso",
+      "last_login": "2026-11-14 21:05:51.134579",
+      "is_superuser": 1,
+      "first_name": "Administrador",
+      "last_name": "Sistema",
+      "is_staff": 1,
+      "is_active": 1,
+      "date_joined": "2026-10-30 23:22:16.691830",
+      "username": "66.666.666-6",
+      "email": "prueba.amaru+admin@gmail.com",
+      "telefono": "",
+      "domicilio": "",
+      "rol": "gerente",
+      "tipo_cliente": "",
+      "convenio_id": null,
+      "datos_personales_leidos_en": null,
+      "datos_personales_version": "",
+      "correo_verificado_en": null
+    }
+  },
+  {
+    "tabla": "usuarios_usuario",
+    "campos": {
+      "id": 7,
+      "password": "!cuenta-de-muestra-sin-acceso",
+      "last_login": null,
+      "is_superuser": 0,
+      "first_name": "Cliente",
+      "last_name": "Áreas",
+      "is_staff": 0,
+      "is_active": 1,
+      "date_joined": "2026-11-16 18:00:00.000000",
+      "username": "77.777.777-7",
+      "email": "prueba.amaru+areas@gmail.com",
+      "telefono": "900000007",
+      "domicilio": "Calle Ficticia 107",
+      "rol": "cliente",
+      "tipo_cliente": "convenio",
+      "convenio_id": 3,
+      "datos_personales_leidos_en": "2026-11-16 18:00:00.000000",
+      "datos_personales_version": "1",
+      "correo_verificado_en": "2026-11-16 18:00:00.000000"
+    }
+  },
+  {
+    "tabla": "usuarios_datosempresa",
+    "campos": {
+      "id": 1,
+      "usuario_id": 4,
+      "rut": "76.123.456-0",
+      "razon_social": "Constructora Ejemplo SpA",
+      "giro": "Construcción de obras civiles",
+      "direccion": "Av. Ficticia 2040, Calama",
+      "cargo": "Encargada de prevención de riesgos"
+    }
+  },
+  {
+    "tabla": "catalogo_armazon",
+    "campos": {
+      "id": 1,
+      "modelo": "Andes",
+      "tipo_uso": "seguridad",
+      "certificacion": "ANSI Z87.1",
+      "precio": 32990,
+      "foto": "",
+      "activo": 1
+    }
+  },
+  {
+    "tabla": "catalogo_armazon",
+    "campos": {
+      "id": 2,
+      "modelo": "Atacama",
+      "tipo_uso": "seguridad",
+      "certificacion": "ANSI Z87.1",
+      "precio": 28990,
+      "foto": "",
+      "activo": 1
+    }
+  },
+  {
+    "tabla": "catalogo_armazon",
+    "campos": {
+      "id": 3,
+      "modelo": "Pacífico",
+      "tipo_uso": "optico",
+      "certificacion": "",
+      "precio": 45990,
+      "foto": "",
+      "activo": 1
+    }
+  },
+  {
+    "tabla": "catalogo_armazon",
+    "campos": {
+      "id": 4,
+      "modelo": "Austral",
+      "tipo_uso": "optico",
+      "certificacion": "",
+      "precio": 39990,
+      "foto": "",
+      "activo": 1
+    }
+  },
+  {
+    "tabla": "catalogo_armazon",
+    "campos": {
+      "id": 5,
+      "modelo": "Patagonia",
+      "tipo_uso": "optico",
+      "certificacion": "",
+      "precio": 52990,
+      "foto": "",
+      "activo": 0
+    }
+  },
+  {
+    "tabla": "catalogo_armazon",
+    "campos": {
+      "id": 6,
+      "modelo": "XAZ",
+      "tipo_uso": "seguridad",
+      "certificacion": "Nose",
+      "precio": 20000,
+      "foto": "",
+      "activo": 1
+    }
+  },
+  {
+    "tabla": "catalogo_armazonvariante",
+    "campos": {
+      "id": 1,
+      "color": "Negro",
+      "talla": "M",
+      "stock": 10,
+      "armazon_id": 1
+    }
+  },
+  {
+    "tabla": "catalogo_armazonvariante",
+    "campos": {
+      "id": 2,
+      "color": "Negro",
+      "talla": "L",
+      "stock": 6,
+      "armazon_id": 1
+    }
+  },
+  {
+    "tabla": "catalogo_armazonvariante",
+    "campos": {
+      "id": 3,
+      "color": "Gris",
+      "talla": "M",
+      "stock": 4,
+      "armazon_id": 1
+    }
+  },
+  {
+    "tabla": "catalogo_armazonvariante",
+    "campos": {
+      "id": 4,
+      "color": "Azul",
+      "talla": "S",
+      "stock": 5,
+      "armazon_id": 2
+    }
+  },
+  {
+    "tabla": "catalogo_armazonvariante",
+    "campos": {
+      "id": 5,
+      "color": "Azul",
+      "talla": "M",
+      "stock": 0,
+      "armazon_id": 2
+    }
+  },
+  {
+    "tabla": "catalogo_armazonvariante",
+    "campos": {
+      "id": 6,
+      "color": "Café",
+      "talla": "M",
+      "stock": 8,
+      "armazon_id": 3
+    }
+  },
+  {
+    "tabla": "catalogo_armazonvariante",
+    "campos": {
+      "id": 7,
+      "color": "Negro",
+      "talla": "S",
+      "stock": 3,
+      "armazon_id": 3
+    }
+  },
+  {
+    "tabla": "catalogo_armazonvariante",
+    "campos": {
+      "id": 8,
+      "color": "Rojo",
+      "talla": "M",
+      "stock": 0,
+      "armazon_id": 4
+    }
+  },
+  {
+    "tabla": "catalogo_armazonvariante",
+    "campos": {
+      "id": 9,
+      "color": "Negro",
+      "talla": "L",
+      "stock": 7,
+      "armazon_id": 5
+    }
+  },
+  {
+    "tabla": "catalogo_armazonvariante",
+    "campos": {
+      "id": 10,
+      "color": "Azul",
+      "talla": "M",
+      "stock": 20,
+      "armazon_id": 6
+    }
+  },
+  {
+    "tabla": "contacto_datoscontacto",
+    "campos": {
+      "id": 1,
+      "whatsapp": "+56 9 9876 1823",
+      "telefono": "+56 9 9876 1823",
+      "telefono_2": "+56 55 212 3456",
+      "instagram_usuario": "opticaamaru",
+      "facebook_nombre": "Óptica Amaru",
+      "facebook_enlace": "https://www.facebook.com/share/19gta8rFZ4/",
+      "linktree_enlace": "https://linktr.ee/amaruoptica",
+      "direccion": "Calle Ficticia 500, Calama, Región de Antofagasta",
+      "horario_semana": "10:00 a 19:00",
+      "horario_sabado": "10:00 a 14:00",
+      "horario_domingo": "Cerrado",
+      "actualizado_en": "2026-11-16 18:00:00.000000"
+    }
+  },
+  {
+    "tabla": "pagos_datostransferencia",
+    "campos": {
+      "id": 1,
+      "titular": "Óptica Amaru SpA",
+      "rut": "76.086.428-5",
+      "banco": "BancoEstado",
+      "tipo_cuenta": "Cuenta corriente",
+      "numero_cuenta": "00012345678",
+      "correo": "prueba.amaru+pagos@gmail.com",
+      "activa": 1,
+      "actualizado_en": "2026-11-16 18:00:00.000000"
+    }
+  },
+  {
+    "tabla": "pagos_datostransferencia",
+    "campos": {
+      "id": 2,
+      "titular": "Óptica Amaru SpA",
+      "rut": "76.086.428-5",
+      "banco": "Banco de ejemplo",
+      "tipo_cuenta": "Cuenta vista",
+      "numero_cuenta": "00087654321",
+      "correo": "prueba.amaru+pagos@gmail.com",
+      "activa": 0,
+      "actualizado_en": "2026-11-16 18:00:00.000000"
+    }
+  },
+  {
+    "tabla": "recetas_beneficiario",
+    "campos": {
+      "id": 1,
+      "nombre": "Sofía Rojas Pérez",
+      "rut": "22.345.678-2",
+      "parentesco": "hijo",
+      "titular_id": 3
+    }
+  },
+  {
+    "tabla": "recetas_beneficiario",
+    "campos": {
+      "id": 2,
+      "nombre": "Martín Soto Díaz",
+      "rut": "21.111.111-9",
+      "parentesco": "hijo",
+      "titular_id": 3
+    }
+  },
+  {
+    "tabla": "recetas_beneficiario",
+    "campos": {
+      "id": 3,
+      "nombre": "Carla Vega Muñoz",
+      "rut": "18.222.222-4",
+      "parentesco": "conyuge",
+      "titular_id": 4
+    }
+  },
+  {
+    "tabla": "recetas_beneficiario",
+    "campos": {
+      "id": 4,
+      "nombre": "Rosa Pinto Lagos",
+      "rut": "9.333.333-0",
+      "parentesco": "padre",
+      "titular_id": 5
+    }
+  },
+  {
+    "tabla": "recetas_clienteinvitado",
+    "campos": {
+      "id": 1,
+      "nombres": "Rosa",
+      "apellidos": "Mamani Quispe",
+      "rut": "18.765.432-7",
+      "correo": "prueba.amaru+invitada@gmail.com",
+      "telefono": "+56912345678",
+      "correo_verificado_en": "2026-11-16 18:00:00.000000",
+      "datos_personales_version": "1",
+      "datos_personales_leidos_en": "2026-11-16 18:00:00.000000",
+      "creado_en": "2026-11-16 18:00:00.000000"
+    }
+  },
+  {
+    "tabla": "recetas_receta",
+    "campos": {
+      "id": 1,
+      "archivo": "recetas/13b0dbd280904d558e10388feb543c0e.pdf",
+      "nombre_original": "receta_prueba_hu05.pdf",
+      "fecha_emision": "2026-10-15",
+      "subida_en": "2026-11-14 21:37:59.166128",
+      "estado": "revisada",
+      "revisada_en": "2026-11-14 21:37:59.235133",
+      "beneficiario_id": null,
+      "revisada_por_id": 2,
+      "titular_id": 3,
+      "invitado_id": null,
+      "od_esfera": -1.75,
+      "od_cilindro": -0.5,
+      "od_eje": 90,
+      "oi_esfera": -1.25,
+      "oi_cilindro": -0.75,
+      "oi_eje": 85,
+      "distancia_pupilar": 62.0
+    }
+  },
+  {
+    "tabla": "recetas_receta",
+    "campos": {
+      "id": 2,
+      "archivo": "recetas/88f4d6dbf81648b09c0cfbe31ecb00c9.pdf",
+      "nombre_original": "receta_dra_morales.pdf",
+      "fecha_emision": "2026-10-05",
+      "subida_en": "2026-11-14 21:50:35.973370",
+      "estado": "por_revisar",
+      "revisada_en": null,
+      "beneficiario_id": null,
+      "revisada_por_id": null,
+      "titular_id": 4,
+      "invitado_id": null,
+      "od_esfera": null,
+      "od_cilindro": null,
+      "od_eje": null,
+      "oi_esfera": null,
+      "oi_cilindro": null,
+      "oi_eje": null,
+      "distancia_pupilar": null
+    }
+  },
+  {
+    "tabla": "recetas_receta",
+    "campos": {
+      "id": 3,
+      "archivo": "recetas/c90a70041d9d4d12b40d5b72382aa200.pdf",
+      "nombre_original": "receta_dr_vargas.pdf",
+      "fecha_emision": "2025-12-19",
+      "subida_en": "2026-11-14 21:50:35.978471",
+      "estado": "por_revisar",
+      "revisada_en": null,
+      "beneficiario_id": null,
+      "revisada_por_id": null,
+      "titular_id": 5,
+      "invitado_id": null,
+      "od_esfera": null,
+      "od_cilindro": null,
+      "od_eje": null,
+      "oi_esfera": null,
+      "oi_cilindro": null,
+      "oi_eje": null,
+      "distancia_pupilar": null
+    }
+  },
+  {
+    "tabla": "recetas_receta",
+    "campos": {
+      "id": 4,
+      "archivo": "recetas/6c5f1b12b00c4eb8a36b4ea7eba64a76.pdf",
+      "nombre_original": "receta_carla_vega.pdf",
+      "fecha_emision": "2026-07-17",
+      "subida_en": "2026-11-14 21:50:35.984232",
+      "estado": "por_revisar",
+      "revisada_en": null,
+      "beneficiario_id": 3,
+      "revisada_por_id": null,
+      "titular_id": 4,
+      "invitado_id": null,
+      "od_esfera": null,
+      "od_cilindro": null,
+      "od_eje": null,
+      "oi_esfera": null,
+      "oi_cilindro": null,
+      "oi_eje": null,
+      "distancia_pupilar": null
+    }
+  },
+  {
+    "tabla": "recetas_receta",
+    "campos": {
+      "id": 5,
+      "archivo": "recetas/6d2d64a5f3d14b3286687f2c7cbd4f3f.pdf",
+      "nombre_original": "receta_martin_soto.pdf",
+      "fecha_emision": "2025-10-10",
+      "subida_en": "2026-11-14 21:50:35.990745",
+      "estado": "por_revisar",
+      "revisada_en": null,
+      "beneficiario_id": 2,
+      "revisada_por_id": null,
+      "titular_id": 3,
+      "invitado_id": null,
+      "od_esfera": null,
+      "od_cilindro": null,
+      "od_eje": null,
+      "oi_esfera": null,
+      "oi_cilindro": null,
+      "oi_eje": null,
+      "distancia_pupilar": null
+    }
+  },
+  {
+    "tabla": "recetas_receta",
+    "campos": {
+      "id": 6,
+      "archivo": "recetas/705baff5d9e34e0d915c05d5d12a27af.pdf",
+      "nombre_original": "receta_rosa_pinto_2024.pdf",
+      "fecha_emision": "2025-07-02",
+      "subida_en": "2026-11-14 21:50:35.998414",
+      "estado": "vencida",
+      "revisada_en": null,
+      "beneficiario_id": 4,
+      "revisada_por_id": null,
+      "titular_id": 5,
+      "invitado_id": null,
+      "od_esfera": null,
+      "od_cilindro": null,
+      "od_eje": null,
+      "oi_esfera": null,
+      "oi_cilindro": null,
+      "oi_eje": null,
+      "distancia_pupilar": null
+    }
+  },
+  {
+    "tabla": "recetas_receta",
+    "campos": {
+      "id": 7,
+      "archivo": "recetas/4e1f0a9c7b2d4c6e8a3f5d7b9c1e2a40.pdf",
+      "nombre_original": "receta_rosa_mamani.pdf",
+      "fecha_emision": "2026-09-20",
+      "subida_en": "2026-11-16 18:00:00.000000",
+      "estado": "por_revisar",
+      "revisada_en": null,
+      "beneficiario_id": null,
+      "revisada_por_id": null,
+      "titular_id": null,
+      "invitado_id": 1,
+      "od_esfera": null,
+      "od_cilindro": null,
+      "od_eje": null,
+      "oi_esfera": null,
+      "oi_cilindro": null,
+      "oi_eje": null,
+      "distancia_pupilar": null
+    }
+  },
+  {
+    "tabla": "recetas_receta",
+    "campos": {
+      "id": 8,
+      "archivo": "recetas/8a3c5e7f9b1d4f2a6c8e0b2d4f6a8c11.pdf",
+      "nombre_original": "receta_cliente_areas.pdf",
+      "fecha_emision": "2026-04-10",
+      "subida_en": "2026-11-16 18:00:00.000000",
+      "estado": "revisada",
+      "revisada_en": "2026-11-16 18:00:00.000000",
+      "beneficiario_id": null,
+      "revisada_por_id": 2,
+      "titular_id": 7,
+      "invitado_id": null,
+      "od_esfera": -0.75,
+      "od_cilindro": -0.25,
+      "od_eje": 180,
+      "oi_esfera": -1.0,
+      "oi_cilindro": null,
+      "oi_eje": null,
+      "distancia_pupilar": 64.0
+    }
+  }
+]

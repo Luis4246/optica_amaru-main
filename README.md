@@ -13,6 +13,10 @@ Proyecto Integrado · INACAP Calama · Equipo: Elizabeth Conde, Guido Cortes y J
 
 Para la instancia AWS con IP elástica y MariaDB RDS, ver [Despliegue en EC2](DESPLIEGUE_EC2.md) y crear `.env` con el formato guardado por el equipo.
 
+Para almacenar recetas en S3 y agregar datos ficticios conservando los existentes,
+ver [S3 y datos de muestra](S3_Y_DATOS_DE_MUESTRA.md). No importar el SQL original
+sobre una base con datos que deban conservarse.
+
 1. **Python 3.12 o 3.13** (al instalar, marcar "Add Python to PATH").
 2. **XAMPP** con MariaDB **10.5 o superior** encendido (en phpMyAdmin → "Servidor de base de datos" se ve la versión; el XAMPP original trae 10.4 y hay que actualizarlo).
 3. **Git** y **Visual Studio Code**.

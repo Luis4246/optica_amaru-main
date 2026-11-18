@@ -81,9 +81,8 @@ def por_revisar(request):
 # VER EL ARCHIVO DE LA RECETA (dato de salud)
 # Solo el titular que la subió y el personal de la óptica. A cualquier otro
 # se le responde "no existe", para no revelar que la receta está ahí.
-# ponytail: el archivo también vive en MEDIA_ROOT; con DEBUG lo sirve
-# /multimedia/ a quien tenga su URL (nombre al azar, nunca se muestra).
-# Si se publica el sitio, guardar las recetas fuera de MEDIA_ROOT.
+# En EC2 el archivo vive en S3 privado y se abre después de comprobar permisos.
+# En desarrollo sin S3, no usar recetas reales: DEBUG sirve MEDIA_ROOT.
 # =============================================================================
 @never_cache
 @login_required(login_url="usuarios:ingresar")

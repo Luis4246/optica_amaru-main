@@ -188,6 +188,31 @@ STATIC_ROOT = BASE_DIR / "estaticos_produccion"
 MEDIA_URL = "multimedia/"
 MEDIA_ROOT = BASE_DIR / "multimedia"
 
+# S3 es opcional en desarrollo. En EC2 se autentica con el rol IAM de la instancia.
+USAR_S3 = os.getenv("USAR_S3", "0") == "1"
+if USAR_S3:
+    bucket_multimedia = os.getenv("S3_BUCKET_MULTIMEDIA", "").strip()
+    if not bucket_multimedia:
+        raise ImproperlyConfigured("Configura S3_BUCKET_MULTIMEDIA al activar USAR_S3.")
+    STORAGES = {
+        "default": {
+            "BACKEND": "storages.backends.s3.S3Storage",
+            "OPTIONS": {
+                "bucket_name": bucket_multimedia,
+                "region_name": os.getenv("S3_REGION", "us-east-2"),
+                "default_acl": None,
+                "querystring_auth": True,
+                "querystring_expire": 300,
+                "file_overwrite": False,
+                "signature_version": "s3v4",
+                "object_parameters": {"ServerSideEncryption": "AES256"},
+            },
+        },
+        "staticfiles": {
+            "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+        },
+    }
+
 
 # =============================================================================
 # VERSIÓN DE LOS ARCHIVOS CSS Y JS

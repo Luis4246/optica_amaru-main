@@ -23,5 +23,5 @@ urlpatterns = [
 ]
 
 # En desarrollo, Django sirve los archivos subidos (recetas, fotos, etc.)
-if settings.DEBUG:
+if settings.DEBUG and not settings.USAR_S3:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
