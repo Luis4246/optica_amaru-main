@@ -41,6 +41,31 @@
     </a>
   </div>
 
+  {# Números de todo el personal (views.listado_cuentas, cifras)            #}
+  {# Estilo del reverso de las tarjetas que giran, con otro color por cifra #}
+  {% with total=cifras.activas|add:cifras.inactivas %}
+  <div class="cifras" aria-label="Personal en números">
+    <div class="cifra cifra--verde">
+      <span class="cifra__marca" aria-hidden="true">{% include "iconos/usuario_check.svg" %}</span>
+      <span class="cifra__texto"><strong class="cifra__numero">{{ cifras.activas }}</strong><span class="cifra__nombre">Activas</span></span>
+      <meter class="cifra__barra" min="0" max="{{ total }}" value="{{ cifras.activas }}"></meter>
+    </div>
+    <div class="cifra cifra--gris">
+      <span class="cifra__marca" aria-hidden="true">{% include "iconos/candado.svg" %}</span>
+      <span class="cifra__texto"><strong class="cifra__numero">{{ cifras.inactivas }}</strong><span class="cifra__nombre">Inactivas</span></span>
+      <meter class="cifra__barra" min="0" max="{{ total }}" value="{{ cifras.inactivas }}"></meter>
+    </div>
+    <div class="cifra cifra--naranja">
+      <span class="cifra__marca" aria-hidden="true">{% include "iconos/usuario.svg" %}</span>
+      <span class="cifra__texto"><strong class="cifra__numero">{{ cifras.trabajadores }}</strong><span class="cifra__nombre">Trabajadores</span></span>
+    </div>
+    <div class="cifra cifra--azul">
+      <span class="cifra__marca" aria-hidden="true">{% include "iconos/escudo.svg" %}</span>
+      <span class="cifra__texto"><strong class="cifra__numero">{{ cifras.gerentes }}</strong><span class="cifra__nombre">Gerencia</span></span>
+    </div>
+  </div>
+  {% endwith %}
+
   {# ===================================================================== #}
   {# Filtros por rol y estado (HU23) · method="get"                        #}
   {# ===================================================================== #}
@@ -76,7 +101,11 @@
   {# Listado: una tarjeta por cuenta                                       #}
   {# ===================================================================== #}
   {% if cuentas %}
-    <p class="admin__conteo">{{ cuentas|length }} cuenta{{ cuentas|length|pluralize }}</p>
+    {# Sin filtros, los totales ya están en las cifras de arriba: el conteo #}
+    {# solo aparece al filtrar, para saber cuántas quedaron.               #}
+    {% if rol or estado %}
+      <p class="resultado-filtro">{% include "iconos/buscar.svg" %} Mostrando {{ cuentas|length }} de {{ cifras.activas|add:cifras.inactivas }} cuentas</p>
+    {% endif %}
 
     <ul class="lista-admin">
       {% for cuenta in cuentas %}
@@ -109,6 +138,8 @@
 
           <div class="fila-admin__acciones">
             <a href="{% url 'personal:editar' cuenta.pk %}" class="boton-pequeno">Editar</a>
+            {# Lo que hizo esta persona (Registro de actividad, ya filtrado) #}
+            <a href="{% url 'pedidos:registro_actividad' %}?persona={{ cuenta.get_full_name|default:cuenta.username|urlencode }}" class="boton-pequeno">Actividad</a>
 
             {% if cuenta != user %}
               <form method="post" action="{% url 'personal:estado' cuenta.pk %}">

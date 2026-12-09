@@ -12,13 +12,13 @@
 }
 
 .pagina-personal .contenido-principal {
-  max-width: 440px;
+  max-width: var(--ancho-pagina);
   padding-top: 0;
 }
 
 /* ---------- Cabecera clara ---------- */
 .cabecera-personal {
-  max-width: 440px;
+  max-width: var(--ancho-pagina);
   margin: 0 auto;
   padding: 0.75rem var(--espacio-medio) var(--espacio-medio);
 }

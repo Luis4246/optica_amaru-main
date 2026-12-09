@@ -39,9 +39,36 @@
       <a href="{% url 'catalogo:nuevo' %}" class="boton boton--principal admin__accion">
         {% include "iconos/mas.svg" %} Nuevo armazón
       </a>
+      <a href="{% url 'catalogo:certificaciones' %}" class="boton boton--secundario admin__accion">
+        {% include "iconos/escudo.svg" %} Certificaciones
+      </a>
       <a href="{% url 'catalogo:listado' %}" class="admin__enlace">
         Ver como cliente {% include "iconos/enlace_externo.svg" %}
       </a>
+    </div>
+  </div>
+
+  {# Números del catálogo completo (views.administrar, cifras)             #}
+  {# Estilo del reverso de las tarjetas que giran, con otro color por cifra #}
+  <div class="cifras" aria-label="Catálogo en números">
+    <div class="cifra cifra--naranja">
+      <span class="cifra__marca" aria-hidden="true">{% include "iconos/gafas.svg" %}</span>
+      <span class="cifra__texto"><strong class="cifra__numero">{{ cifras.productos }}</strong><span class="cifra__nombre">Productos</span></span>
+    </div>
+    <div class="cifra cifra--azul">
+      <span class="cifra__marca" aria-hidden="true">{% include "iconos/ojo.svg" %}</span>
+      <span class="cifra__texto"><strong class="cifra__numero">{{ cifras.a_la_venta }}</strong><span class="cifra__nombre">A la venta</span></span>
+      <meter class="cifra__barra" min="0" max="{{ cifras.productos }}" value="{{ cifras.a_la_venta }}"></meter>
+    </div>
+    <div class="cifra cifra--verde">
+      <span class="cifra__marca" aria-hidden="true">{% include "iconos/paquete.svg" %}</span>
+      <span class="cifra__texto"><strong class="cifra__numero">{{ cifras.con_stock }}</strong><span class="cifra__nombre">Con stock</span></span>
+      <meter class="cifra__barra" min="0" max="{{ cifras.productos }}" value="{{ cifras.con_stock }}"></meter>
+    </div>
+    <div class="cifra cifra--{% if cifras.sin_stock %}ambar{% else %}gris{% endif %}">
+      <span class="cifra__marca" aria-hidden="true">{% include "iconos/alerta.svg" %}</span>
+      <span class="cifra__texto"><strong class="cifra__numero">{{ cifras.sin_stock }}</strong><span class="cifra__nombre">Sin stock</span></span>
+      <meter class="cifra__barra" min="0" max="{{ cifras.productos }}" value="{{ cifras.sin_stock }}"></meter>
     </div>
   </div>
 
@@ -92,7 +119,11 @@
   </form>
 
   {% if armazones %}
-    <p class="admin__conteo">{% if armazones|length == 1 %}1 armazón{% else %}{{ armazones|length }} armazones{% endif %}</p>
+    {# Sin filtros, el total ya está en las cifras de arriba: el conteo solo #}
+    {# aparece al filtrar, para saber cuántos quedaron.                     #}
+    {% if q or tipo or estado or stock %}
+      <p class="resultado-filtro">{% include "iconos/buscar.svg" %} Mostrando {{ armazones|length }} de {{ cifras.productos }} armazones</p>
+    {% endif %}
 
     <ul class="lista-admin lista-admin--fotos">
       {% for armazon in armazones %}

@@ -98,6 +98,15 @@ if (formularioCita) {
 
   botonCambiar.addEventListener("click", abrirVentana);
 
+  /* ---------- 4. Un solo envío ----------
+     Mientras sale el correo de la cita la página tarda: un segundo clic en
+     "Agendar" enviaba la misma hora otra vez (y salía "ya no está disponible"). */
+  formularioCita.addEventListener("submit", function () {
+    const boton = formularioCita.querySelector("button[type='submit']");
+    boton.disabled = true;
+    boton.textContent = "Agendando…";
+  });
+
   // Al volver con un error: muestra lo que ya había elegido
   mostrarHoras();
   actualizarResumen();

@@ -5,7 +5,7 @@
 {# Uso:  {% include "parciales/_menu_lateral_personal.html" with panel="gerencia" activa="inicio" %} #}
 {# Valores de "panel":  gerencia, trabajador                                 #}
 {# Valores de "activa": inicio, cuentas, catalogo, convenios, contacto,     #}
-{#   garantias, historial, citas                                           #}
+{#   garantias, historial, citas, horario, operativos, banners             #}
 {#                      pedidos, recetas, lotes                              #}
 {# ========================================================================= #}
 
@@ -66,6 +66,18 @@
           </a>
         </li>
         <li>
+          <a href="{% url 'pedidos:horario_citas' %}" class="menu-lateral__enlace"
+             {% if activa == "horario" %}aria-current="page"{% endif %}>             {# HU07 #}
+            {% include "iconos/reloj.svg" %} Horario de citas
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'pedidos:operativos_citas' %}" class="menu-lateral__enlace"
+             {% if activa == "operativos" %}aria-current="page"{% endif %}>          {# HU07 #}
+            {% include "iconos/calendario.svg" %} Operativos en terreno
+          </a>
+        </li>
+        <li>
           <a href="{% url 'pedidos:historial' %}" class="menu-lateral__enlace"
              {% if activa == "historial" %}aria-current="page"{% endif %}>           {# HU29 #}
             {% include "iconos/reloj.svg" %} Historial e informe
@@ -78,9 +90,21 @@
           </a>
         </li>
         <li>
+          <a href="{% url 'pedidos:registro_actividad' %}" class="menu-lateral__enlace"
+             {% if activa == "registro" %}aria-current="page"{% endif %}>
+            {% include "iconos/reloj.svg" %} Registro de actividad
+          </a>
+        </li>
+        <li>
           <a href="{% url 'catalogo:administrar' %}" class="menu-lateral__enlace"
              {% if activa == "catalogo" %}aria-current="page"{% endif %}>            {# HU35 #}
             {% include "iconos/gafas.svg" %} Catálogo
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'pedidos:opciones' %}" class="menu-lateral__enlace"
+             {% if activa == "opciones" %}aria-current="page"{% endif %}>
+            {% include "iconos/receta.svg" %} Servicios
           </a>
         </li>
         <li>
@@ -93,6 +117,12 @@
           <a href="{% url 'contacto:editar' %}" class="menu-lateral__enlace"
              {% if activa == "contacto" %}aria-current="page"{% endif %}>            {# HU33 #}
             {% include "iconos/telefono.svg" %} Datos de contacto
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'catalogo:banners' %}" class="menu-lateral__enlace"
+             {% if activa == "banners" %}aria-current="page"{% endif %}>
+            {% include "iconos/imagen.svg" %} Banners
           </a>
         </li>
       {% else %}

@@ -1,6 +1,17 @@
 from django.contrib import admin
 
-from .models import Beneficiario, ClienteInvitado, Receta
+from .models import Beneficiario, Cita, ClienteInvitado, HoraBloqueada, Operativo, Receta
+
+
+@admin.register(Cita)
+class CitaAdmin(admin.ModelAdmin):
+    list_display = ["__str__", "titular", "estado"]
+    list_filter = ["estado", "dia"]
+    search_fields = ["titular__username", "para", "para_rut"]
+
+
+admin.site.register(HoraBloqueada)
+admin.site.register(Operativo)
 
 
 @admin.register(ClienteInvitado)

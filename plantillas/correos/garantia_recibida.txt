@@ -1,0 +1,24 @@
+{% autoescape off %}{% comment %}
+=============================================================================
+CORREO: RECLAMO DE GARANTÍA RECIBIDO (correos.py · enviar_aviso_garantia)
+Se envía cuando el cliente deja su reclamo (HU38): lo primero es que traiga
+los lentes a la óptica para revisarlos.
+garantia: _presentar_garantia. url: Mis garantías. contacto: DatosContacto.
+=============================================================================
+{% endcomment %}Hola, {{ garantia.cliente.nombre }}:
+
+Recibimos tu reclamo de garantía {{ garantia.numero }} (pedido {{ garantia.pedido }}).
+Motivo: {{ garantia.motivo }}
+
+LO PRIMERO: TRAE TUS LENTES A LA ÓPTICA
+Para revisarlos necesitamos verlos. Tráelos con tu cédula:
+- Dirección: {{ contacto.direccion }}
+{% for dia, horas in contacto.horario %}- {{ dia }}: {{ horas }}
+{% endfor %}
+Después de revisarlos te diremos cómo seguimos.
+
+VER TU RECLAMO
+{{ url }}
+
+Óptica Amaru
+{% endautoescape %}

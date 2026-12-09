@@ -22,7 +22,8 @@
 {#   retirados: pedidos del cliente ya retirados (los únicos con garantía).#}
 {#   motivos: qué le pasó a los lentes. errores: lista. datos: lo escrito. #}
 {#   elegido: N° del pedido si viene desde su estado (?pedido=OA-0004).    #}
-{# Campos (POST, con enctype): pedido, motivo, detalle y foto (opcional). #}
+{# Campos (POST, con enctype): pedido, motivo, detalle y foto (opcional, #}
+{#   hasta maximo_fotos archivos con el mismo nombre de campo).           #}
 {# ======================================================================= #}
 <section class="pedido" aria-labelledby="titulo-reclamo">
   <h2 id="titulo-reclamo" class="solo-lector">Nuevo reclamo</h2>
@@ -83,12 +84,12 @@
           <textarea id="campo-detalle" name="detalle" rows="4" class="formulario__control" maxlength="500"
                     placeholder="Ej.: el cristal derecho se rayó sin golpes a las dos semanas de uso.">{{ datos.detalle|default:'' }}</textarea>
         </div>
-        <input type="file" id="campo-foto" name="foto" class="subir-archivo__campo" accept=".jpg,.jpeg,.png">
+        <input type="file" id="campo-foto" name="foto" class="subir-archivo__campo" accept=".jpg,.jpeg,.png" multiple>
         <label for="campo-foto" class="subir-archivo">
           {% include "iconos/camara.svg" %}
           <span class="subir-archivo__texto">
-            <strong data-nombre-archivo>Agregar una foto</strong>
-            <span>Opcional · JPG o PNG de hasta 5 MB</span>
+            <strong data-nombre-archivo>Agregar fotos</strong>
+            <span>Opcional · hasta {{ maximo_fotos }} fotos JPG o PNG de hasta 5 MB cada una</span>
           </span>
         </label>
       </fieldset>

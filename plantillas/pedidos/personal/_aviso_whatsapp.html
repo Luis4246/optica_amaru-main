@@ -1,0 +1,21 @@
+{# ========================================================================= #}
+{# BOTÓN "AVISAR POR WHATSAPP" (pedidos/whatsapp.py · HU19, HU38)            #}
+{# Abre WhatsApp con el celular del cliente y un mensaje según el estado.   #}
+{# Lo usan el detalle del pedido y el del reclamo de garantía (personal).   #}
+{# Uso: {% include "pedidos/personal/_aviso_whatsapp.html" with whatsapp=whatsapp texto="..." %} #}
+{# Estilos: css/paginas/atencion.css (.aviso-whatsapp)                      #}
+{# ========================================================================= #}
+{% if whatsapp %}
+  <div class="aviso-whatsapp">
+    <a href="{{ whatsapp.url }}" target="_blank" rel="noopener" class="boton aviso-whatsapp__boton">
+      {% include "iconos/mensaje.svg" %} {{ texto|default:"Avisar por WhatsApp" }}
+    </a>
+    <details class="aviso-whatsapp__vista">
+      <summary>Ver el mensaje</summary>
+      <p>{{ whatsapp.mensaje|linebreaksbr }}</p>
+    </details>
+    <p class="aviso-whatsapp__nota">Se abre WhatsApp con el mensaje listo: revísalo y envíalo.</p>
+  </div>
+{% else %}
+  <p class="aviso-whatsapp__nota">Sin celular registrado: no se puede avisar por WhatsApp.</p>
+{% endif %}

@@ -1,0 +1,235 @@
+/* =============================================================================
+   PÁGINA: REGISTRO DE ACTIVIDAD (plantillas/registro/registro.html)
+   (registro.css es otra cosa: la página de crear cuenta)
+   Filtros arriba y una línea de tiempo: cada día con su fecha y, debajo,
+   cada acción con la hora, quién la hizo, el tipo (con su color) y qué hizo.
+   ============================================================================= */
+
+/* ---------- Filtros: uno por fila en el celular, 4 por fila en el computador ---------- */
+.filtros--registro {
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 420px) {
+  .filtros--registro {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.filtros--registro .filtros__buscar,
+.filtros--registro .filtros__botones {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 900px) {
+  .filtros--registro {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .filtros--registro .filtros__buscar {
+    grid-column: span 3;
+  }
+
+  .filtros--registro .filtros__botones {
+    grid-column: auto;
+    align-self: end;
+  }
+}
+
+/* ---------- Días: cada uno cerrado (solo el resumen) hasta tocarlo ---------- */
+.actividad {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.actividad__dia {
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+  box-shadow: var(--sombra-suave);
+}
+
+/* Resumen del día: fecha, cuántas acciones y quiénes; flecha que gira al abrir */
+.actividad__resumen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0.8rem 2.4rem 0.8rem 1rem;
+  position: relative;
+  cursor: pointer;
+  list-style: none;
+}
+
+.actividad__resumen::-webkit-details-marker {
+  display: none;
+}
+
+.actividad__resumen::after {
+  content: "▾";
+  position: absolute;
+  right: 1rem;
+  top: 50%;
+  color: var(--color-texto-suave);
+  transform: translateY(-50%);
+  transition: transform 0.2s;
+}
+
+.actividad__dia[open] .actividad__resumen::after {
+  transform: translateY(-50%) rotate(180deg);
+}
+
+.actividad__resumen:focus-visible {
+  outline: 2px solid var(--color-naranja-logo);
+  outline-offset: 2px;
+  border-radius: var(--radio-borde);
+}
+
+.actividad__fecha {
+  font-family: var(--fuente-titulos);
+  font-weight: 700;
+  color: var(--color-naranja-oscuro);
+}
+
+.actividad__cuenta {
+  padding: 0.05rem 0.55rem;
+  border-radius: 999px;
+  background: var(--color-naranja-suave);
+  color: var(--color-naranja-oscuro);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.actividad__personas {
+  flex-basis: 100%;
+  color: var(--color-texto-suave);
+  font-size: 0.85rem;
+}
+
+.actividad__lista {
+  margin: 0;
+  padding: 0 1rem 0.4rem;
+  border-top: 1px solid var(--color-borde);
+  list-style: none;
+}
+
+.actividad__lista .actividad__fila:last-child {
+  border-bottom: 0;
+}
+
+/* Páginas de días */
+.actividad__paginas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.actividad__paginas .boton {
+  width: auto;
+}
+
+/* "Días anteriores" siempre a la derecha */
+.actividad__siguiente {
+  margin-left: auto;
+}
+
+/* Cada acción: hora a la izquierda y una línea vertical que une el día */
+.actividad__fila {
+  --tono: var(--color-naranja-logo);
+  position: relative;
+  display: grid;
+  grid-template-columns: 3.2rem minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.55rem 0 0.55rem 0;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.actividad__fila::before {
+  content: "";
+  position: absolute;
+  top: 0.95rem;
+  left: 2.85rem;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--tono);
+}
+
+.actividad__hora {
+  padding-top: 0.1rem;
+  color: var(--color-texto-suave);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.actividad__cuerpo {
+  padding-left: 0.5rem;
+}
+
+.actividad__texto,
+.actividad__detalle {
+  margin: 0;
+}
+
+.actividad__texto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.5rem;
+}
+
+.actividad__detalle {
+  color: var(--color-texto-suave);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.actividad__detalle a {
+  color: var(--color-naranja-oscuro);
+  font-weight: 700;
+}
+
+/* Etiqueta del tipo, con el color de cada uno */
+.actividad__tipo {
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tono) 15%, transparent);
+  color: var(--tono);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.actividad__fila--pagos {
+  --tono: var(--color-exito);
+}
+
+.actividad__fila--ordenes {
+  --tono: #2D6CB5;
+}
+
+.actividad__fila--retiros {
+  --tono: #7A4FB0;
+}
+
+.actividad__fila--garantias {
+  --tono: var(--color-aviso);
+}
+
+.actividad__fila--lotes {
+  --tono: #4B5563;
+}
+
+/* Modo nocturno: tonos más claros para que se lean sobre el fondo oscuro */
+html.modo-nocturno .actividad__fila--ordenes {
+  --tono: #8DB8EC;
+}
+
+html.modo-nocturno .actividad__fila--retiros {
+  --tono: #C3A6EA;
+}
+
+html.modo-nocturno .actividad__fila--lotes {
+  --tono: #B8BEC8;
+}

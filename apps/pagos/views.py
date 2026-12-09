@@ -17,7 +17,6 @@ from .models import DatosTransferencia
 @solo_gerente
 def cuentas(request):
     """Todas las cuentas, activas primero."""
-    DatosTransferencia.activas()                 # la primera vez crea la de ejemplo
     return render(request, "pagos/cuentas.html", {"cuentas": DatosTransferencia.objects.all()})
 
 

@@ -13,10 +13,7 @@ from apps.usuarios.validadores import formatear_rut, validar_rut
 
 
 class DatosTransferencia(models.Model):
-    """Una cuenta de la óptica para transferencias (puede haber varias).
-
-    Los valores por defecto son FICTICIOS: la gerente debe poner los reales.
-    """
+    """Una cuenta de la óptica para transferencias (puede haber varias). La carga la gerente."""
 
     TIPOS_CUENTA = [
         ("Cuenta corriente", "Cuenta corriente"),
@@ -25,11 +22,11 @@ class DatosTransferencia(models.Model):
     ]
 
     titular = models.CharField("nombre del titular", max_length=100, default="Óptica Amaru")
-    rut = models.CharField("RUT del titular", max_length=12, default="77.777.777-7", validators=[validar_rut])
-    banco = models.CharField(max_length=60, default="Banco de ejemplo")
+    rut = models.CharField("RUT del titular", max_length=12, validators=[validar_rut])
+    banco = models.CharField(max_length=60)
     tipo_cuenta = models.CharField("tipo de cuenta", max_length=20, choices=TIPOS_CUENTA, default="Cuenta corriente")
-    numero_cuenta = models.CharField("número de cuenta", max_length=30, default="00000000")
-    correo = models.EmailField("correo para avisar la transferencia", default="pagos@opticaamaru.cl")
+    numero_cuenta = models.CharField("número de cuenta", max_length=30)
+    correo = models.EmailField("correo para avisar la transferencia")
     # Desactivada: el cliente ya no la ve (por ejemplo, si hay problemas con ese banco)
     activa = models.BooleanField(default=True)
 
@@ -45,9 +42,7 @@ class DatosTransferencia(models.Model):
 
     @classmethod
     def activas(cls):
-        """Las cuentas que ve el cliente. La primera vez crea una de ejemplo."""
-        if not cls.objects.exists():
-            cls.objects.create()
+        """Las cuentas que ve el cliente (sin ninguna, solo puede pagar en la óptica)."""
         return cls.objects.filter(activa=True)
 
     def save(self, *args, **kwargs):

@@ -71,7 +71,8 @@ class EditarDatosPruebas(TestCase):
             "facebook_enlace": "https://www.facebook.com/opticaamaru",
             "linktree_enlace": "https://linktr.ee/amaruoptica",
             "direccion": "Av. Granaderos 1234, Calama",
-            "horario_semana": "09:30 a 19:00",
+            "abre_semana": "09:30",
+            "cierra_semana": "19:00",
             "horario_sabado": "10:00 a 14:00",
             "horario_domingo": "Cerrado",
         }
@@ -123,3 +124,15 @@ class EditarDatosPruebas(TestCase):
         self.assertIn("facebook_enlace", formulario.errors)
         self.assertIn("linktree_enlace", formulario.errors)
         self.assertEqual(DatosContacto.obtener().whatsapp, "+56 9 9876 1823")  # no cambió
+
+    def test_cierre_antes_de_abrir_no_se_guarda(self):
+        self.client.force_login(self.gerente)
+        respuesta = self.client.post(self.url, dict(self.datos_validos, abre_semana="18:00", cierra_semana="10:00"))
+        self.assertIn("cierra_semana", respuesta.context["form"].errors)
+        self.assertEqual(DatosContacto.obtener().horario_semana, "10:00 a 19:00")
+
+    def test_el_horario_de_la_semana_define_las_horas_de_cita(self):
+        self.client.force_login(self.gerente)
+        self.client.post(self.url, dict(self.datos_validos, abre_semana="09:00", cierra_semana="13:00"))
+        horas = DatosContacto.obtener().horas_de_citas()
+        self.assertEqual((horas[0], horas[-1], len(horas)), ("09:00", "12:30", 8))

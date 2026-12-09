@@ -10,22 +10,25 @@
 La normativa exige conservar el registro de al menos un año (RNF9): el
 informe es ese respaldo.
 
-TEMPORAL (frontend): lee los pedidos de temporal.py.
-PENDIENTE (backend · Guido): consultas con el ORM (Pedido) y el PDF
-generado en el servidor.
+Lee el modelo Pedido: los firmados en la app y los de muestra del script
+de datos ficticios.
+El PDF lo genera el navegador (Imprimir > Guardar como PDF).
 """
 
-from datetime import date, datetime, timedelta
+import re
+from datetime import date, datetime, time, timedelta
 
 from django.core.exceptions import PermissionDenied
+from django.db.models import Q, Value
+from django.db.models.functions import Coalesce, Concat, Replace
 from django.shortcuts import render
 from django.utils import timezone
 
-from . import opciones, temporal
+from . import opciones
+from .models import Pedido
 from .views_personal import solo_personal
 
-TIPOS = [("particular", "Particular"), ("convenio", "Convenio"), ("empresa", "Empresa sin convenio"),
-         ("invitado", "Sin cuenta (invitado)")]
+TIPOS = Pedido.TIPOS_CLIENTE
 
 MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
          "septiembre", "octubre", "noviembre", "diciembre"]
@@ -41,21 +44,65 @@ def solo_gerencia(vista):
     return envoltura
 
 
-def fecha_de(pedido):
-    return datetime.strptime(pedido["fecha"], "%d/%m/%Y").date()
+def inicio_del_dia(dia):
+    """Medianoche de ese día en la hora de Chile (para filtrar por fecha)."""
+    return timezone.make_aware(datetime.combine(dia, time.min))
 
 
-def tipo_de(pedido):
-    """Qué tipo de cliente hizo el pedido."""
-    if pedido.get("invitado"):
-        return "invitado"
-    if pedido.get("grupal"):
-        return "empresa"
-    return "convenio" if pedido.get("con_convenio") else "particular"
+def pedidos_entre(desde=None, hasta=None):
+    """Pedidos aceptados entre dos fechas (incluidas), con lo que muestra la lista."""
+    pedidos = (Pedido.objects.select_related("cliente__datos_empresa", "invitado", "convenio")
+               .prefetch_related("lineas").order_by("-aceptado_en"))
+    if desde:
+        pedidos = pedidos.filter(aceptado_en__gte=inicio_del_dia(desde))
+    if hasta:
+        pedidos = pedidos.filter(aceptado_en__lt=inicio_del_dia(hasta + timedelta(days=1)))
+    return pedidos
 
 
-def monto_de(pedido):
-    return opciones.pesos_a_numero(pedido.get("total_clp"))
+def buscar(pedidos, texto):
+    """N° del pedido, nombre o RUT del cliente (con o sin puntos) o empresa."""
+    sin_puntos = texto.replace(".", "")
+    pedidos = pedidos.annotate(
+        nombre_cliente=Concat("cliente__first_name", Value(" "), "cliente__last_name"),
+        nombre_invitado=Concat("invitado__nombres", Value(" "), "invitado__apellidos"),
+        rut_sin_puntos=Replace(Coalesce("cliente__username", "invitado__rut"), Value("."), Value("")),
+    )
+    condicion = (Q(nombre_cliente__icontains=texto) | Q(nombre_invitado__icontains=texto)
+                 | Q(rut_sin_puntos__icontains=sin_puntos) | Q(convenio__empresa__icontains=texto)
+                 | Q(cliente__datos_empresa__razon_social__icontains=texto))
+    numero = re.fullmatch(r"(?:oa-?)?0*(\d+)", texto.lower())
+    if numero:
+        condicion |= Q(pk=int(numero.group(1)))
+    return pedidos.filter(condicion)
+
+
+def fila(pedido):
+    """Lo que muestran las plantillas de cada pedido (las mismas claves que presentar.pedido_dict)."""
+    persona = pedido.comprador()
+    lineas = [linea.descripcion for linea in pedido.lineas.all()]
+    if pedido.tipo_cliente == "empresa":
+        descripcion = f"Pedido grupal · {len(lineas)} lente{'s' if len(lineas) != 1 else ''}"
+        datos_empresa = getattr(pedido.cliente, "datos_empresa", None)
+        empresa = datos_empresa.razon_social if datos_empresa else ""
+    else:
+        descripcion = " · ".join(lineas[:2]).replace("Armazón ", "")
+        empresa = pedido.convenio.empresa if pedido.convenio else ""
+    dia = timezone.localdate(pedido.aceptado_en)
+    return {
+        "numero": pedido.numero,
+        "estado": pedido.estado,
+        "estado_texto": pedido.get_estado_display(),
+        "cliente": {"nombre": persona.get_full_name(), "rut": pedido.cliente.rut_persona() if pedido.cliente else persona.rut},
+        "descripcion": descripcion,
+        "dia": dia,
+        "fecha": dia.strftime("%d/%m/%Y"),
+        "tipo": pedido.tipo_cliente,
+        "tipo_texto": pedido.get_tipo_cliente_display(),
+        "empresa": empresa,
+        "total": pedido.total,
+        "total_clp": opciones.pesos(pedido.total),
+    }
 
 
 def leer_fecha(texto):
@@ -70,13 +117,13 @@ def totales(pedidos):
     nombres = dict(TIPOS)
     por_tipo = []
     for valor, texto in TIPOS:
-        del_tipo = [p for p in pedidos if tipo_de(p) == valor]
+        del_tipo = [p for p in pedidos if p["tipo"] == valor]
         if del_tipo:
             por_tipo.append({"texto": texto, "cantidad": len(del_tipo),
-                             "monto_clp": opciones.pesos(sum(monto_de(p) for p in del_tipo))})
+                             "monto_clp": opciones.pesos(sum(p["total"] for p in del_tipo))})
     return {
         "cantidad": len(pedidos),
-        "monto_clp": opciones.pesos(sum(monto_de(p) for p in pedidos)),
+        "monto_clp": opciones.pesos(sum(p["total"] for p in pedidos)),
         "retirados": sum(1 for p in pedidos if p["estado"] == "retirado"),
         "por_tipo": por_tipo,
         "nombres": nombres,
@@ -85,34 +132,25 @@ def totales(pedidos):
 
 @solo_gerencia
 def historial(request):
-    pedidos = temporal.todos_los_pedidos()
     desde = leer_fecha(request.GET.get("desde"))
     hasta = leer_fecha(request.GET.get("hasta"))
     estado = request.GET.get("estado", "")
     tipo = request.GET.get("tipo", "")
     busqueda = request.GET.get("q", "").strip()
 
-    if desde:
-        pedidos = [p for p in pedidos if fecha_de(p) >= desde]
-    if hasta:
-        pedidos = [p for p in pedidos if fecha_de(p) <= hasta]
+    pedidos = pedidos_entre(desde, hasta)
     if estado:
-        pedidos = [p for p in pedidos if p["estado"] == estado]
+        pedidos = pedidos.filter(estado=estado)
     if tipo:
-        pedidos = [p for p in pedidos if tipo_de(p) == tipo]
+        pedidos = pedidos.filter(tipo_cliente=tipo)
     if busqueda:
-        texto = busqueda.lower().replace(".", "")
-        pedidos = [p for p in pedidos if texto in p["numero"].lower() or texto in p["cliente"]["nombre"].lower()
-                   or texto in p["cliente"]["rut"].replace(".", "").lower() or texto in p.get("empresa", "").lower()]
-
-    pedidos.sort(key=fecha_de, reverse=True)
-    for pedido in pedidos:
-        pedido["tipo_texto"] = dict(TIPOS)[tipo_de(pedido)]
+        pedidos = buscar(pedidos, busqueda)
+    pedidos = [fila(p) for p in pedidos]
 
     return render(request, "historial/historial.html", {
         "pedidos": pedidos,
         "totales": totales(pedidos),
-        "estados": list(temporal.ESTADOS.items()),
+        "estados": Pedido.ESTADOS,
         "tipos": TIPOS,
         "filtros": {"desde": request.GET.get("desde", ""), "hasta": request.GET.get("hasta", ""),
                     "estado": estado, "tipo": tipo, "q": busqueda},
@@ -125,22 +163,21 @@ def historial(request):
 def informe_anual(request):
     """Los últimos 12 meses (hasta hoy) para imprimir o guardar en PDF."""
     hoy = timezone.localdate()
-    inicio = (hoy.replace(day=1) - timedelta(days=335)).replace(day=1)       # 12 meses contando el actual
-    pedidos = sorted((p for p in temporal.todos_los_pedidos() if inicio <= fecha_de(p) <= hoy), key=fecha_de)
-    for pedido in pedidos:
-        pedido["tipo_texto"] = dict(TIPOS)[tipo_de(pedido)]
+    indice_mes = hoy.year * 12 + hoy.month - 1 - 11
+    inicio = date(indice_mes // 12, indice_mes % 12 + 1, 1)
+    pedidos = [fila(p) for p in pedidos_entre(inicio, hoy).order_by("aceptado_en")]
 
     # Un renglón por mes, aunque no tenga pedidos
     meses = []
     mes = inicio
     while mes <= hoy:
-        del_mes = [p for p in pedidos if fecha_de(p).year == mes.year and fecha_de(p).month == mes.month]
+        del_mes = [p for p in pedidos if (p["dia"].year, p["dia"].month) == (mes.year, mes.month)]
         meses.append({"nombre": f"{MESES[mes.month - 1].capitalize()} {mes.year}", "cantidad": len(del_mes),
-                      "monto_clp": opciones.pesos(sum(monto_de(p) for p in del_mes))})
+                      "monto_clp": opciones.pesos(sum(p["total"] for p in del_mes))})
         mes = (mes + timedelta(days=32)).replace(day=1)
 
     por_estado = [{"texto": texto, "cantidad": sum(1 for p in pedidos if p["estado"] == valor)}
-                  for valor, texto in temporal.ESTADOS.items()]
+                  for valor, texto in Pedido.ESTADOS]
 
     return render(request, "historial/informe.html", {
         "pedidos": pedidos,
@@ -149,6 +186,6 @@ def informe_anual(request):
         "por_estado": [e for e in por_estado if e["cantidad"]],
         "desde": inicio,
         "hasta": hoy,
-        "generado": temporal.ahora(),
-        "responsable": temporal.nombre_de(request.user),
+        "generado": timezone.localtime().strftime("%d/%m · %H:%M"),
+        "responsable": request.user.get_full_name() or request.user.username,
     })

@@ -6,9 +6,9 @@
 {# (una por pedido del lote).                                               #}
 {# Uso: {% include "lotes/_autorizacion.html" with pedido=pedido %}         #}
 {#                                                                           #}
-{# PENDIENTE (backend): plantilla propia de cada sindicato en Convenio      #}
-{# (logo, texto legal y requisitos como la huella). Por ahora todos usan    #}
-{# este mismo formato con el nombre del sindicato.                          #}
+{# El formato de cada sindicato está en su Convenio: pedido.sindicato,     #}
+{# pedido.texto_autorizacion (su texto con los datos ya puestos; si no lo  #}
+{# tiene, va el texto de la óptica) y pedido.pide_huella.                  #}
 {# ========================================================================= #}
 <article class="hoja hoja--autorizacion" aria-label="Autorización de descuento {{ pedido.numero }}">
 
@@ -49,6 +49,9 @@
   </table>
 
   {# ----- Texto de la autorización ----- #}
+  {% if pedido.texto_autorizacion %}
+  <p class="hoja__texto">{{ pedido.texto_autorizacion|linebreaksbr }}</p>
+  {% else %}
   <p class="hoja__texto">
     Yo, <strong>{{ pedido.cliente.nombre }}</strong>, RUT <strong>{{ pedido.cliente.rut }}</strong>,
     autorizo a {{ pedido.empresa }} a descontar de mi remuneración la suma de
@@ -56,13 +59,32 @@
     mensual{{ pedido.cuotas|pluralize:"es" }} de <strong>{{ pedido.valor_cuota_clp }}</strong>, a partir de
     <strong>{{ pedido.mes_inicio }}</strong>, para pagar la compra de lentes en Óptica Amaru según el convenio vigente.
   </p>
+  {% endif %}
 
   {# ----- Firma y huella ----- #}
+  {# La firma que el trabajador dibujó en la app al aceptar el presupuesto  #}
+  {# va sobre la línea (pedidos:personal_firma, solo la ve el personal).    #}
+  {# Si firmó con código por correo, lo dice la nota de abajo.             #}
   <div class="hoja__firmas">
-    <div class="hoja__firma">Firma del trabajador</div>
-    <div class="hoja__huella">Huella<small>(si el sindicato la pide)</small></div>
+    <div class="hoja__firma-bloque">
+      {% if pedido.metodo_firma_clave == "dibujo" and pedido.firma_archivo %}
+        <img src="{% url 'pedidos:personal_firma' pedido.numero %}" alt="Firma de {{ pedido.cliente.nombre }}"
+             class="hoja__firma-imagen">
+      {% endif %}
+      <div class="hoja__firma">Firma del trabajador</div>
+    </div>
+    {% if pedido.pide_huella %}<div class="hoja__huella">Huella<small>(la pide el sindicato)</small></div>{% endif %}
     <div class="hoja__firma">Timbre y firma · Óptica Amaru</div>
   </div>
 
-  <p class="hoja__nota">Pedido {{ pedido.numero }}. Si el sindicato pide un requisito que la app no cubre (por ejemplo, la huella), imprime esta hoja, complétala y adjúntala escaneada al lote.</p>
+  {# ----- Respaldo de la firma electrónica ----- #}
+  {% if pedido.metodo_firma_clave == "dibujo" or pedido.metodo_firma_clave == "codigo" %}
+    <p class="hoja__firmado">
+      Firmado electrónicamente por {{ pedido.cliente.nombre }} en la app de Óptica Amaru el {{ pedido.firmado_el }}
+      {% if pedido.metodo_firma_clave == "dibujo" %}(firma dibujada){% else %}(con un código enviado a su correo){% endif %}.
+      {% if pedido.presupuesto_huella %}Código de verificación del presupuesto: <strong>{{ pedido.presupuesto_huella }}</strong>.{% endif %}
+    </p>
+  {% endif %}
+
+  <p class="hoja__nota">Pedido {{ pedido.numero }}.{% if pedido.pide_huella %} El sindicato pide la huella: imprime esta hoja, complétala y adjúntala escaneada al pedido.{% endif %}</p>
 </article>

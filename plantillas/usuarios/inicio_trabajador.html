@@ -18,11 +18,13 @@
 {# ======================================================================= #}
 {# Panel del trabajador de la óptica                                       #}
 {# Mismo diseño que el panel de gerencia (css/paginas/panel_personal.css). #}
-{# Los módulos del Ciclo 2 ya son enlaces y muestran cuántos pendientes   #}
-{# hay (etiqueta pendientes_personal, TEMPORAL). "Registrar retiro" lleva #}
+{# Cada módulo se da vuelta al pasar el mouse (js/buscar_panel.js) y      #}
+{# muestra cuántos pendientes hay, o "Al día" si no queda nada            #}
+{# (etiqueta pendientes_personal).                "Registrar retiro" lleva #}
 {# a los pedidos listos (Ciclo 3, views_retiro.py).                        #}
 {# ======================================================================= #}
 {% pendientes_personal as pendientes %}
+{% citas_de_hoy as citas_hoy %}
 <section class="panel-inicio" aria-labelledby="saludo-panel">
 
   {# ===================================================================== #}
@@ -60,59 +62,167 @@
   </div>
 
   {# ===================================================================== #}
+  {# Aviso: operativo en terreno en los próximos 14 días (lo programa la    #}
+  {# gerente; también le llega un correo al equipo).                        #}
+  {# ===================================================================== #}
+  {% proximo_operativo as operativo %}
+  {% now "Y-m-d" as hoy_texto %}
+  {% if operativo %}
+    <div class="aviso-operativo" role="status">
+      <span class="aviso-operativo__icono">{% include "iconos/ubicacion.svg" %}</span>
+      <div class="aviso-operativo__texto">
+        <p class="aviso-operativo__titulo">Operativo en terreno {% if operativo.dia|date:"Y-m-d" == hoy_texto %}hoy{% else %}el {{ operativo.dia_texto }}{% endif %}</p>
+        <p class="aviso-operativo__detalle"><strong>{{ operativo.nombre_visible }}</strong> · {{ operativo.desde|time:"H:i" }} a {{ operativo.hasta|time:"H:i" }} · {{ operativo.lugar }}</p>
+      </div>
+    </div>
+  {% endif %}
+
+  {# Banners de la óptica: así el personal sabe qué promociones ven los clientes #}
+  {% include "parciales/_banners.html" %}
+
+  {# ===================================================================== #}
   {# Módulos del trabajador                                                 #}
   {# ===================================================================== #}
   <h2 class="panel-inicio__subtitulo">Atención</h2>
   <nav class="modulos modulos--cuatro" aria-label="Módulos del trabajador">
-    <a href="{% url 'pedidos:personal_lista' %}" class="modulo">            {# HU10-HU12 · Ciclo 2 #}
-      <span class="modulo__icono">{% include "iconos/paquete.svg" %}</span>
-      {% if pendientes.por_atender %}<span class="modulo__contador">{{ pendientes.por_atender }} por atender</span>{% endif %}
-      <span class="modulo__titulo">Pedidos</span>
-      <span class="modulo__detalle">Cambia el estado de los pedidos y gestiona sus órdenes de trabajo.</span>
-      <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
-    </a>
+    <div class="modulo-giro modulo-giro--pendiente" data-giro>
+      <a href="{% url 'pedidos:personal_lista' %}" class="modulo">            {# HU10-HU12 · Ciclo 2 #}
+        <span class="modulo__icono">{% include "iconos/paquete.svg" %}</span>
+        {% if pendientes.por_atender %}<span class="modulo__contador modulo__contador--pendiente">{{ pendientes.por_atender }}</span>{% endif %}
+        <span class="modulo__titulo">Pedidos</span>
+        <span class="modulo__detalle">Cambia el estado de los pedidos y gestiona sus órdenes de trabajo.</span>
+        <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
+      </a>
+      <a href="{% url 'pedidos:personal_lista' %}" class="modulo-reverso" inert tabindex="-1">
+        <span class="modulo-reverso__marca" aria-hidden="true">{% include "iconos/paquete.svg" %}</span>
+        {% if pendientes.por_atender %}
+          <span class="modulo-reverso__numero">{{ pendientes.por_atender }}</span>
+          <span class="modulo-reverso__palabra">por atender</span>
+        {% else %}
+          <span class="modulo-reverso__numero">{% include "iconos/check.svg" %}</span>
+          <span class="modulo-reverso__palabra">Al día</span>
+        {% endif %}
+      </a>
+      <button type="button" class="modulo-giro__volver" aria-label="Volver a Pedidos" hidden>
+        {% include "iconos/girar.svg" %} Volver
+      </button>
+    </div>
 
-    <a href="{% url 'recetas:por_revisar' %}" class="modulo">               {# HU06 · Ciclo 2 #}
-      <span class="modulo__icono">{% include "iconos/receta.svg" %}</span>
-      {% if pendientes.recetas %}<span class="modulo__contador">{{ pendientes.recetas }} por revisar</span>{% endif %}
-      <span class="modulo__titulo">Recetas por revisar</span>
-      <span class="modulo__detalle">Revisa la fecha de las recetas cargadas y márcalas como revisadas.</span>
-      <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
-    </a>
+    <div class="modulo-giro modulo-giro--pendiente" data-giro>
+      <a href="{% url 'recetas:por_revisar' %}" class="modulo">               {# HU06 · Ciclo 2 #}
+        <span class="modulo__icono">{% include "iconos/receta.svg" %}</span>
+        {% if pendientes.recetas %}<span class="modulo__contador modulo__contador--pendiente">{{ pendientes.recetas }}</span>{% endif %}
+        <span class="modulo__titulo">Recetas por revisar</span>
+        <span class="modulo__detalle">Revisa la fecha de las recetas cargadas y márcalas como revisadas.</span>
+        <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
+      </a>
+      <a href="{% url 'recetas:por_revisar' %}" class="modulo-reverso" inert tabindex="-1">
+        <span class="modulo-reverso__marca" aria-hidden="true">{% include "iconos/receta.svg" %}</span>
+        {% if pendientes.recetas %}
+          <span class="modulo-reverso__numero">{{ pendientes.recetas }}</span>
+          <span class="modulo-reverso__palabra">por revisar</span>
+        {% else %}
+          <span class="modulo-reverso__numero">{% include "iconos/check.svg" %}</span>
+          <span class="modulo-reverso__palabra">Al día</span>
+        {% endif %}
+      </a>
+      <button type="button" class="modulo-giro__volver" aria-label="Volver a Recetas por revisar" hidden>
+        {% include "iconos/girar.svg" %} Volver
+      </button>
+    </div>
 
-    <a href="{% url 'lotes:lista' %}" class="modulo">                       {# HU28, HU37 · Ciclo 2 #}
-      <span class="modulo__icono">{% include "iconos/sobre.svg" %}</span>
-      {% if pendientes.sin_lote %}<span class="modulo__contador">{{ pendientes.sin_lote }} por agrupar</span>{% endif %}
-      <span class="modulo__titulo">Lotes de autorización</span>
-      <span class="modulo__detalle">Agrupa los pedidos con convenio y registra la respuesta de la empresa.</span>
-      <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
-    </a>
+    <div class="modulo-giro modulo-giro--pendiente" data-giro>
+      <a href="{% url 'lotes:lista' %}" class="modulo">                       {# HU28, HU37 · Ciclo 2 #}
+        <span class="modulo__icono">{% include "iconos/sobre.svg" %}</span>
+        {% if pendientes.sin_lote %}<span class="modulo__contador modulo__contador--pendiente">{{ pendientes.sin_lote }}</span>{% endif %}
+        <span class="modulo__titulo">Lotes de autorización</span>
+        <span class="modulo__detalle">Agrupa los pedidos con convenio y registra la respuesta de la empresa.</span>
+        <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
+      </a>
+      <a href="{% url 'lotes:lista' %}" class="modulo-reverso" inert tabindex="-1">
+        <span class="modulo-reverso__marca" aria-hidden="true">{% include "iconos/sobre.svg" %}</span>
+        {% if pendientes.sin_lote %}
+          <span class="modulo-reverso__numero">{{ pendientes.sin_lote }}</span>
+          <span class="modulo-reverso__palabra">por agrupar</span>
+        {% else %}
+          <span class="modulo-reverso__numero">{% include "iconos/check.svg" %}</span>
+          <span class="modulo-reverso__palabra">Al día</span>
+        {% endif %}
+      </a>
+      <button type="button" class="modulo-giro__volver" aria-label="Volver a Lotes de autorización" hidden>
+        {% include "iconos/girar.svg" %} Volver
+      </button>
+    </div>
 
-    <a href="{% url 'pedidos:personal_garantias' %}" class="modulo">          {# HU17, HU38 · Ciclo 3 #}
-      <span class="modulo__icono">{% include "iconos/escudo.svg" %}</span>
-      {% if pendientes.garantias %}<span class="modulo__contador">{{ pendientes.garantias }} abierta{{ pendientes.garantias|pluralize }}</span>{% endif %}
-      <span class="modulo__titulo">Garantías</span>
-      <span class="modulo__detalle">Reclamos de los clientes y su seguimiento con el laboratorio.</span>
-      <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
-    </a>
+    <div class="modulo-giro modulo-giro--pendiente" data-giro>
+      <a href="{% url 'pedidos:personal_garantias' %}" class="modulo">          {# HU17, HU38 · Ciclo 3 #}
+        <span class="modulo__icono">{% include "iconos/escudo.svg" %}</span>
+        {% if pendientes.garantias %}<span class="modulo__contador modulo__contador--pendiente">{{ pendientes.garantias }}</span>{% endif %}
+        <span class="modulo__titulo">Garantías</span>
+        <span class="modulo__detalle">Reclamos de los clientes y su seguimiento con el laboratorio.</span>
+        <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
+      </a>
+      <a href="{% url 'pedidos:personal_garantias' %}" class="modulo-reverso" inert tabindex="-1">
+        <span class="modulo-reverso__marca" aria-hidden="true">{% include "iconos/escudo.svg" %}</span>
+        {% if pendientes.garantias %}
+          <span class="modulo-reverso__numero">{{ pendientes.garantias }}</span>
+          <span class="modulo-reverso__palabra">abierta{{ pendientes.garantias|pluralize }}</span>
+        {% else %}
+          <span class="modulo-reverso__numero">{% include "iconos/check.svg" %}</span>
+          <span class="modulo-reverso__palabra">Al día</span>
+        {% endif %}
+      </a>
+      <button type="button" class="modulo-giro__volver" aria-label="Volver a Garantías" hidden>
+        {% include "iconos/girar.svg" %} Volver
+      </button>
+    </div>
 
-    <a href="{% url 'pedidos:agenda' %}" class="modulo">                     {# HU07 · Ciclo 3 #}
-      <span class="modulo__icono">{% include "iconos/calendario.svg" %}</span>
-      {% citas_de_hoy as citas_hoy %}
-      {% if citas_hoy %}<span class="modulo__contador">{{ citas_hoy }} hoy</span>{% endif %}
-      <span class="modulo__titulo">Agenda de citas</span>
-      <span class="modulo__detalle">Exámenes visuales que agendaron los clientes desde la app.</span>
-      <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
-    </a>
+    <div class="modulo-giro modulo-giro--pendiente" data-giro>
+      <a href="{% url 'pedidos:agenda' %}" class="modulo">                     {# HU07 · Ciclo 3 #}
+        <span class="modulo__icono">{% include "iconos/calendario.svg" %}</span>
+        {% if citas_hoy %}<span class="modulo__contador modulo__contador--pendiente">{{ citas_hoy }}</span>{% endif %}
+        <span class="modulo__titulo">Agenda de citas</span>
+        <span class="modulo__detalle">Exámenes visuales que agendaron los clientes desde la app.</span>
+        <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
+      </a>
+      <a href="{% url 'pedidos:agenda' %}" class="modulo-reverso" inert tabindex="-1">
+        <span class="modulo-reverso__marca" aria-hidden="true">{% include "iconos/calendario.svg" %}</span>
+        {% if citas_hoy %}
+          <span class="modulo-reverso__numero">{{ citas_hoy }}</span>
+          <span class="modulo-reverso__palabra">cita{{ citas_hoy|pluralize }} hoy</span>
+        {% else %}
+          <span class="modulo-reverso__numero">{% include "iconos/check.svg" %}</span>
+          <span class="modulo-reverso__palabra">Sin citas hoy</span>
+        {% endif %}
+      </a>
+      <button type="button" class="modulo-giro__volver" aria-label="Volver a Agenda de citas" hidden>
+        {% include "iconos/girar.svg" %} Volver
+      </button>
+    </div>
 
     {# Los pedidos listos: al abrir uno, "Registrar retiro" (views_retiro.py) #}
-    <a href="{% url 'pedidos:personal_lista' %}?estado=listo" class="modulo">  {# HU16, HU25, HU26, HU30 · Ciclo 3 #}
-      <span class="modulo__icono">{% include "iconos/usuario_check.svg" %}</span>
-      {% if pendientes.listos %}<span class="modulo__contador">{{ pendientes.listos }} por entregar</span>{% endif %}
-      <span class="modulo__titulo">Registrar retiro</span>
-      <span class="modulo__detalle">Entrega los lentes con la conformidad del titular o de otra persona.</span>
-      <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
-    </a>
+    <div class="modulo-giro modulo-giro--pendiente" data-giro>
+      <a href="{% url 'pedidos:personal_lista' %}?estado=listo" class="modulo">  {# HU16, HU25, HU26, HU30 · Ciclo 3 #}
+        <span class="modulo__icono">{% include "iconos/usuario_check.svg" %}</span>
+        {% if pendientes.listos %}<span class="modulo__contador modulo__contador--pendiente">{{ pendientes.listos }}</span>{% endif %}
+        <span class="modulo__titulo">Registrar retiro</span>
+        <span class="modulo__detalle">Entrega los lentes con la conformidad del titular o de otra persona.</span>
+        <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
+      </a>
+      <a href="{% url 'pedidos:personal_lista' %}?estado=listo" class="modulo-reverso" inert tabindex="-1">
+        <span class="modulo-reverso__marca" aria-hidden="true">{% include "iconos/usuario_check.svg" %}</span>
+        {% if pendientes.listos %}
+          <span class="modulo-reverso__numero">{{ pendientes.listos }}</span>
+          <span class="modulo-reverso__palabra">por entregar</span>
+        {% else %}
+          <span class="modulo-reverso__numero">{% include "iconos/check.svg" %}</span>
+          <span class="modulo-reverso__palabra">Al día</span>
+        {% endif %}
+      </a>
+      <button type="button" class="modulo-giro__volver" aria-label="Volver a Registrar retiro" hidden>
+        {% include "iconos/girar.svg" %} Volver
+      </button>
+    </div>
   </nav>
 </section>
 {% endblock %}
@@ -122,4 +232,6 @@
 
 {% block scripts %}
   <script src="{% static 'js/menu_lateral.js' %}?v={{ version }}"></script>
+  <script src="{% static 'js/buscar_panel.js' %}?v={{ version }}"></script>
+  <script src="{% static 'js/banners.js' %}?v={{ version }}"></script>
 {% endblock %}

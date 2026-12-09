@@ -1,0 +1,17 @@
+{% autoescape off %}{% comment %}
+CORREO: LA ÓPTICA CANCELÓ UNA CITA (apps/pedidos/views_citas.py, agenda · HU07)
+cita (modelo Cita): numero, dia_texto, hora, lugar, para y titular.
+{% endcomment %}Hola, {{ cita.titular.get_full_name }}:
+
+La óptica tuvo que cancelar esta cita:
+
+Día: {{ cita.dia_texto }}
+Hora: {{ cita.hora }}
+Lugar: {{ cita.lugar }}
+Para: {{ cita.para }}
+N° de la cita: {{ cita.numero }}
+
+Disculpa las molestias. Puedes agendar otra hora desde "Mis citas" en la app.
+
+Óptica Amaru
+{% endautoescape %}

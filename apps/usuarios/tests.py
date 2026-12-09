@@ -708,6 +708,37 @@ class VerificacionCorreoPruebas(TestCase):
         self.assertRedirects(respuesta, reverse("usuarios:datos_personales"))
         self.assertEqual(self.client.session[SESSION_KEY], str(self.usuario.pk))
 
+    def test_al_verificar_pasan_a_la_cuenta_los_pedidos_de_invitado(self):
+        """HU32: mismo RUT y mismo correo pasan; con otro correo no (el RUT del invitado no se comprueba)."""
+        import tempfile
+        from datetime import date
+        from django.test import override_settings
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from apps.pedidos.models import Pedido
+        from apps.recetas.models import ClienteInvitado, Receta
+
+        ahora = timezone.now()
+        datos = {"nombres": "Ana", "apellidos": "Rojas", "rut": "12345678-5", "telefono": "912345678",
+                 "correo_verificado_en": ahora, "datos_personales_version": "1", "datos_personales_leidos_en": ahora}
+        mio = ClienteInvitado.objects.create(correo="VERIFICACION@example.com", **datos)
+        ajeno = ClienteInvitado.objects.create(correo="otra@example.com", **datos)
+        pedido = {"tipo_cliente": "invitado", "cristal": "monofocal", "plazo": "1 día hábil", "total": 1000,
+                  "metodo_firma": "dibujo"}
+        Pedido.objects.create(invitado=mio, **pedido)
+        Pedido.objects.create(invitado=ajeno, **pedido)
+        carpeta = tempfile.TemporaryDirectory()          # el archivo de la receta no queda en multimedia/
+        self.addCleanup(carpeta.cleanup)
+        with override_settings(MEDIA_ROOT=carpeta.name):
+            Receta.objects.create(invitado=mio, archivo=SimpleUploadedFile("r.pdf", b"x"), fecha_emision=date.today())
+
+        self.crear_codigo()
+        self.preparar_sesion_pendiente()
+        self.client.post(reverse("usuarios:verificar_correo"), {"accion": "verificar", "codigo": self.CODIGO})
+
+        self.assertEqual(Pedido.objects.get(cliente=self.usuario).invitado, None)
+        self.assertEqual(Pedido.objects.filter(invitado=ajeno).count(), 1)
+        self.assertTrue(Receta.objects.filter(titular=self.usuario, invitado=None).exists())
+
     def test_codigo_usado_no_puede_reutilizarse(self):
         registro = self.crear_codigo(usado_en=timezone.now())
         # El usuario permanece pendiente para probar la condición del código,
@@ -933,12 +964,31 @@ class RegistroEmpresaPruebas(TestCase):
     def registrar(self, **cambios):
         return self.client.post(reverse("usuarios:registro"), self.datos(**cambios))
 
-    def test_crea_encargado_con_datos_de_empresa(self):
+    def test_crea_cuenta_de_la_empresa_con_su_rut(self):
+        # La cuenta entra con el RUT de la empresa; el del encargado queda en DatosEmpresa
         self.assertRedirects(self.registrar(), reverse("usuarios:verificar_correo"))
-        encargado = Usuario.objects.get(username="15.234.678-6")
-        self.assertEqual(encargado.tipo_cliente, "empresa")
-        self.assertEqual(encargado.datos_empresa.razon_social, "Constructora Andes SpA")
-        self.assertEqual(encargado.datos_empresa.cargo, "Prevencionista de riesgos")
+        cuenta = Usuario.objects.get(username="76.086.428-5")
+        self.assertEqual(cuenta.tipo_cliente, "empresa")
+        self.assertEqual(cuenta.datos_empresa.razon_social, "Constructora Andes SpA")
+        self.assertEqual(cuenta.datos_empresa.cargo, "Prevencionista de riesgos")
+        self.assertEqual(cuenta.datos_empresa.encargado_rut, "15.234.678-6")
+        self.assertEqual(cuenta.rut_persona(), "15.234.678-6")
+
+    def test_el_encargado_tambien_tiene_su_cuenta_particular(self):
+        self.registrar()
+        self.client.logout()
+        r = self.registrar(tipo_cliente="particular", email="paula@correo.cl")
+        self.assertRedirects(r, reverse("usuarios:verificar_correo"), fetch_redirect_response=False)
+        self.assertEqual(Usuario.objects.get(username="15.234.678-6").tipo_cliente, "particular")
+
+    def test_empresa_repetida_avisa_bajo_el_rut_de_la_empresa(self):
+        self.registrar()
+        self.client.logout()
+        r = self.registrar(username="11.111.111-1", email="otro@andes.cl")
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("Esta empresa ya tiene cuenta", str(r.context["formulario"].errors["empresa_rut"]))
+        self.assertNotIn("username", r.context["formulario"].errors)
+        self.assertEqual(Usuario.objects.count(), 1)
 
     def test_rut_de_empresa_queda_formateado(self):
         self.registrar(empresa_rut="760864285")

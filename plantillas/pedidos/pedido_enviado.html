@@ -21,7 +21,7 @@
 {# PEDIDO ENVIADO (HU24 y HU13)                                            #}
 {# Se muestra después de firmar el presupuesto.                            #}
 {#                                                                         #}
-{# Lo que necesita esta plantilla (PENDIENTE backend · Jorge):             #}
+{# Lo que recibe esta plantilla:                                           #}
 {#   pedido: numero, con_convenio, empresa y plazo (tiempo de entrega).    #}
 {#   url_estado: dirección del detalle del pedido (HU13, módulo 2).        #}
 {#   invitado (HU32): pedido sin cuenta. Se destaca el N° de seguimiento  #}
@@ -82,7 +82,7 @@
   <div class="enviado__botones">
     {% url 'usuarios:inicio_cliente' as url_inicio_cliente %}
     <a href="{{ url_estado|default:'#' }}" class="boton boton--principal">Ver estado del pedido</a>
-    {% if invitado %}
+    {% if invitado and not ya_tiene_cuenta %}
       {# Crear la cuenta para guardar la receta y ver todos sus pedidos #}
       <a href="{% url 'usuarios:registro' %}" class="boton boton--naranja">Crear mi cuenta</a>
     {% endif %}

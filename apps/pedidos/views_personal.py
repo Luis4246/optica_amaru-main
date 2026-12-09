@@ -4,28 +4,34 @@ Historias: HU10 (crear y gestionar pedidos), HU11 (cambiar y consultar el
 estado con fecha, hora y responsable) y HU12 (órdenes de trabajo
 compartidas que cualquier trabajador puede seguir).
 
-TEMPORAL (frontend): los pedidos se leen y guardan en temporal.py.
-PENDIENTE (backend · Jorge): modelos Pedido, HistorialPedido y
-OrdenTrabajo; reemplazar temporal.leer()/guardar() por consultas al ORM.
+Lee y guarda en los modelos Pedido, OrdenTrabajo y Pago; cada cambio queda
+en HistorialPedido. Las plantillas reciben los diccionarios de presentar.py.
 """
 
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.http import Http404
-
 from django.shortcuts import redirect, render
+from django.utils import timezone
 from django.views.decorators.cache import never_cache
 
-from . import correos, opciones, temporal
-from apps.recetas.models import Receta
+from . import correos, opciones, presentar, whatsapp
+from .models import OrdenTrabajo, Pago, Pedido
 
 
-def receta_del_pedido(datos, pedido):
-    """La receta real (HU05) si el pedido la tiene; si no, la de los datos de ejemplo (TEMPORAL)."""
-    receta = Receta.objects.filter(pk=pedido.get("receta_id")).first()
-    return receta.como_dict() if receta else datos["recetas"].get(pedido["cliente"]["rut"])
+def receta_del_pedido(pedido):
+    """La receta del pedido (HU05) como la leen las plantillas, o None."""
+    return pedido.receta.como_dict() if pedido.receta else None
+
+
+def pedido_o_404(numero):
+    pedido = presentar.buscar(numero)
+    if pedido is None:
+        raise Http404("No encontramos ese pedido.")
+    return pedido
 
 
 # =============================================================================
@@ -52,7 +58,7 @@ def nombres_del_personal(actual=""):
     Usuario = get_user_model()
     nombres = [u.get_full_name() or u.username
                for u in Usuario.objects.filter(rol__in=["trabajador", "gerente"], is_active=True).order_by("first_name")]
-    if actual and actual not in nombres:          # responsables de los datos de ejemplo
+    if actual and actual not in nombres:          # responsable que ya no está activo
         nombres.insert(0, actual)
     return nombres
 
@@ -73,12 +79,12 @@ FILTROS = [
 
 def filtrar(pedidos, filtro, busqueda):
     if filtro == "abiertos":
-        pedidos = [p for p in pedidos if p["estado"] in temporal.ESTADOS_ABIERTOS]
+        pedidos = [p for p in pedidos if p["estado"] in presentar.ESTADOS_ABIERTOS]
     elif filtro == "cerrados":
         pedidos = [p for p in pedidos if p["estado"] in ("retirado", "cancelado")]
     elif filtro == "por_cobrar":
-        pedidos = [p for p in pedidos if p.get("pago") and p["pago"]["estado"] != "pagado"]
-    elif filtro in temporal.ESTADOS:
+        pedidos = [p for p in pedidos if p["pago"] and p["pago"]["estado"] != "pagado"]
+    elif filtro in dict(Pedido.ESTADOS):
         pedidos = [p for p in pedidos if p["estado"] == filtro]
 
     if busqueda:
@@ -87,7 +93,7 @@ def filtrar(pedidos, filtro, busqueda):
                    if texto in p["numero"].lower()
                    or texto in p["cliente"]["nombre"].lower()
                    or texto in p["cliente"]["rut"].replace(".", "").lower()
-                   or texto in p.get("empresa", "").lower()]
+                   or texto in p["empresa"].lower()]
     return pedidos
 
 
@@ -96,7 +102,7 @@ def filtrar(pedidos, filtro, busqueda):
 # =============================================================================
 @solo_personal
 def lista_pedidos(request):
-    todos = temporal.todos_los_pedidos()
+    todos = [presentar.pedido_dict(p) for p in presentar.con_todo()]
     filtro = request.GET.get("estado", "abiertos")
     busqueda = request.GET.get("q", "").strip()
 
@@ -117,109 +123,120 @@ def lista_pedidos(request):
 # =============================================================================
 @solo_personal
 def detalle_pedido(request, numero):
-    datos = temporal.leer()
-    pedido = temporal.buscar_pedido(datos, numero)
-    if pedido is None:
-        raise Http404("No encontramos ese pedido.")
-
-    orden = pedido.get("orden")
+    pedido = pedido_o_404(numero)
+    datos = presentar.pedido_dict(pedido)
+    orden = datos["orden"]
     return render(request, "pedidos/personal/detalle.html", {
-        "pedido": pedido,
-        "receta": receta_del_pedido(datos, pedido),
-        "lote": temporal.buscar_lote(datos, pedido["lote"]) if pedido.get("lote") else None,
-        "laboratorios": temporal.LABORATORIOS,
+        "pedido": datos,
+        "receta": receta_del_pedido(pedido),
+        "lote": presentar.lote_dict(pedido.lote)[0] if pedido.lote else None,
+        "laboratorios": opciones.laboratorios(),
         "medios_pago": opciones.MEDIOS_PAGO,
         "personal": nombres_del_personal(orden["responsable"] if orden else ""),
         # El historial se muestra del más nuevo al más antiguo
-        "historial": list(reversed(pedido["historial"])),
+        "historial": list(reversed(datos["historial"])),
         "panel": panel_de(request.user),
+        # Botón "Avisar por WhatsApp" con el mensaje según el estado (HU19)
+        "whatsapp": whatsapp.aviso_whatsapp(request, datos),
+    })
+
+
+def pago_recibido(pedido, tipo, monto, medio, responsable):
+    """Deja la seña o el saldo como recibido. Si el cliente ya había avisado
+    la seña (en la óptica o con el comprobante), completa ese mismo Pago."""
+    Pago.objects.update_or_create(pedido=pedido, tipo=tipo, defaults={
+        "monto": monto, "medio": medio, "recibido": True, "fecha": timezone.now(), "registrado_por": responsable,
     })
 
 
 @solo_personal
+@transaction.atomic
 def accion_pedido(request, numero):
     """Cambios del personal sobre un pedido. Cada uno queda en el historial."""
     if request.method != "POST":
         return redirect("pedidos:personal_detalle", numero=numero)
 
-    datos = temporal.leer()
-    pedido = temporal.buscar_pedido(datos, numero)
-    if pedido is None:
-        raise Http404("No encontramos ese pedido.")
-
+    pedido = pedido_o_404(numero)
+    datos = presentar.pedido_dict(pedido)
     accion = request.POST.get("accion", "")
-    responsable = temporal.nombre_de(request.user)
-    estado = pedido["estado"]
+    responsable = presentar.nombre_de(request.user)
+    estado = pedido.estado
+    pago = datos["pago"]
+    orden = getattr(pedido, "orden", None)
 
     # ----- Crear la orden de trabajo y enviar a laboratorio (HU11, HU12) -----
     if accion == "enviar_laboratorio" and estado == "recibido":
         # Particular y empresa sin convenio: se fabrica después del adelanto (50 %)
-        if pedido.get("pago") and pedido["pago"]["estado"] == "falta_adelanto":
+        if pago and pago["estado"] == "falta_adelanto":
             messages.error(request, "Primero registra la seña del 50 %.")
             return redirect("pedidos:personal_detalle", numero=numero)
         laboratorio = request.POST.get("laboratorio", "")
-        if laboratorio not in temporal.LABORATORIOS:
+        if laboratorio not in opciones.laboratorios():
             messages.error(request, "Elige el laboratorio que fabricará los lentes.")
             return redirect("pedidos:personal_detalle", numero=numero)
-        if not pedido.get("orden"):
-            pedido["orden"] = temporal.nueva_orden(datos, laboratorio, responsable, request.POST.get("observaciones", "").strip())
-        pedido["estado"] = "en_laboratorio"
-        temporal.registrar(pedido, f"Enviado a {laboratorio} · {pedido['orden']['numero']}", responsable, "en_laboratorio")
-        messages.success(request, f"Creaste la orden {pedido['orden']['numero']} y el pedido quedó en laboratorio.")
+        if orden is None:
+            orden = OrdenTrabajo.objects.create(pedido=pedido, laboratorio=laboratorio, responsable=responsable,
+                                                observaciones=request.POST.get("observaciones", "").strip())
+            pedido.registrar(f"Orden creada · {laboratorio}", responsable, "orden")
+        pedido.cambiar_estado("en_laboratorio", f"Enviado a {laboratorio} · {orden.numero}", responsable)
+        # El cliente se entera por correo (HU19)
+        avisado = correos.enviar_aviso_pedido(request, pedido, "en_laboratorio")
+        messages.success(request, f"Creaste la orden {orden.numero} y el pedido quedó en laboratorio. "
+                         + ("Avisamos al cliente por correo." if avisado else "No pudimos avisarle por correo."))
 
     # ----- Volvió del laboratorio -----
     elif accion == "listo" and estado == "en_laboratorio":
-        pedido["estado"] = "listo"
-        temporal.registrar(pedido, "Lentes listos para retiro", responsable, "listo")
-        if pedido.get("orden"):
-            pedido["orden"]["historial"].append({"texto": "Recibida del laboratorio: lentes listos",
-                                                 "fecha": temporal.ahora(), "responsable": responsable})
+        pedido.cambiar_estado("listo", "Lentes listos para retiro", responsable)
+        if orden:
+            pedido.registrar("Recibida del laboratorio: lentes listos", responsable, "orden")
         # El cliente se entera por correo (HU19)
         avisado = correos.enviar_aviso_pedido(request, pedido, "listo")
         messages.success(request, f"El pedido {numero} quedó listo para retiro. "
-                         + ("Avisamos al cliente por correo." if avisado else "No pudimos avisarle por correo: llámalo."))
+                         + ("Avisamos al cliente por correo." if avisado else "No pudimos avisarle por correo: avísale por WhatsApp."))
 
     # ----- Cancelar (solo antes de fabricar) -----
     elif accion == "cancelar" and estado in ("recibido", "por_autorizar"):
         motivo = request.POST.get("motivo", "").strip()
-        pedido["estado"] = "cancelado"
-        temporal.registrar(pedido, "Pedido cancelado" + (f": {motivo}" if motivo else ""), responsable, "cancelado")
-        messages.info(request, f"Cancelaste el pedido {numero}.")
+        pedido.cambiar_estado("cancelado", "Pedido cancelado" + (f": {motivo}" if motivo else ""), responsable)
+        avisado = correos.enviar_aviso_pedido(request, pedido, "cancelado", motivo)
+        messages.info(request, f"Cancelaste el pedido {numero}. "
+                      + ("Avisamos al cliente por correo." if avisado else "No pudimos avisarle por correo."))
 
     # ----- Orden de trabajo: reasignar, cambiar laboratorio u observaciones (HU12) -----
-    elif accion == "orden" and pedido.get("orden"):
-        orden = pedido["orden"]
+    elif accion == "orden" and orden:
         cambios = []
-        nuevo_responsable = request.POST.get("responsable", orden["responsable"])
-        nuevo_laboratorio = request.POST.get("laboratorio", orden["laboratorio"])
+        nuevo_responsable = request.POST.get("responsable", orden.responsable)
+        nuevo_laboratorio = request.POST.get("laboratorio", orden.laboratorio)
         observaciones = request.POST.get("observaciones", "").strip()
-        if nuevo_responsable != orden["responsable"]:
+        if nuevo_responsable != orden.responsable:
             cambios.append(f"Reasignada a {nuevo_responsable}")
-        if nuevo_laboratorio != orden["laboratorio"] and nuevo_laboratorio in temporal.LABORATORIOS:
+            orden.responsable = nuevo_responsable
+        if nuevo_laboratorio != orden.laboratorio and nuevo_laboratorio in opciones.laboratorios():
             cambios.append(f"Laboratorio cambiado a {nuevo_laboratorio}")
-        if observaciones != orden["observaciones"]:
+            orden.laboratorio = nuevo_laboratorio
+        if observaciones != orden.observaciones:
             cambios.append("Observaciones actualizadas")
+            orden.observaciones = observaciones
         if cambios:
-            orden.update(responsable=nuevo_responsable, laboratorio=nuevo_laboratorio, observaciones=observaciones)
+            orden.save()
             for texto in cambios:
-                orden["historial"].append({"texto": texto, "fecha": temporal.ahora(), "responsable": responsable})
+                pedido.registrar(texto, responsable, "orden")
             messages.success(request, "Guardamos los cambios de la orden de trabajo.")
         else:
             messages.info(request, "No hubo cambios en la orden de trabajo.")
 
     # ----- Pago 50 % / 50 %: registrar el adelanto o el saldo -----
-    elif accion in ("pago_adelanto", "pago_saldo") and pedido.get("pago"):
-        pago = pedido["pago"]
+    elif accion in ("pago_adelanto", "pago_saldo") and pago:
         medio = request.POST.get("medio", "")
         if medio not in opciones.MEDIOS_PAGO:
             messages.error(request, "Elige cómo pagó el cliente.")
         elif accion == "pago_adelanto" and not pago["adelanto_pagado"]:
-            pago["adelanto_pagado"] = f"{temporal.ahora()} · {medio}"
-            temporal.registrar(pedido, f"Seña de {pago['adelanto_clp']} recibida ({medio.lower()})", responsable, "pago_adelanto")
+            pago_recibido(pedido, "sena", pago["adelanto"], medio, responsable)
+            pedido.registrar(f"Seña de {pago['adelanto_clp']} recibida ({medio.lower()})", responsable, "pago_adelanto")
             messages.success(request, f"Registraste la seña de {pago['adelanto_clp']}. Ya puedes enviarlo a fabricar.")
         elif accion == "pago_saldo" and pago["adelanto_pagado"] and not pago["saldo_pagado"]:
-            pago["saldo_pagado"] = f"{temporal.ahora()} · {medio}"
-            temporal.registrar(pedido, f"Saldo de {pago['saldo_clp']} recibido ({medio.lower()})", responsable, "pago_saldo")
+            pago_recibido(pedido, "saldo", pago["saldo"], medio, responsable)
+            pedido.registrar(f"Saldo de {pago['saldo_clp']} recibido ({medio.lower()})", responsable, "pago_saldo")
             messages.success(request, f"Registraste el saldo de {pago['saldo_clp']}. El pedido quedó pagado.")
         else:
             messages.error(request, "Ese pago ya está registrado.")
@@ -228,15 +245,15 @@ def accion_pedido(request, numero):
     elif accion == "datos":
         boleta = request.POST.get("boleta", "").strip()
         notas = request.POST.get("notas", "").strip()
-        if boleta != pedido.get("boleta", "") or notas != pedido.get("notas", ""):
-            pedido.update(boleta=boleta, notas=notas)
-            temporal.registrar(pedido, "Datos del pedido actualizados", responsable, "datos")
+        if boleta != pedido.boleta or notas != pedido.notas:
+            pedido.boleta, pedido.notas = boleta, notas
+            pedido.save(update_fields=["boleta", "notas"])
+            pedido.registrar("Datos del pedido actualizados", responsable, "datos")
             messages.success(request, "Guardamos los datos del pedido.")
 
     else:
         messages.error(request, "Esa acción no está disponible para este pedido.")
 
-    temporal.guardar(datos)
     return redirect("pedidos:personal_detalle", numero=numero)
 
 
@@ -245,12 +262,12 @@ def accion_pedido(request, numero):
 # =============================================================================
 @solo_personal
 def imprimir_orden(request, numero):
-    datos = temporal.leer()
-    pedido = temporal.buscar_pedido(datos, numero)
-    if pedido is None or not pedido.get("orden"):
+    pedido = pedido_o_404(numero)
+    datos = presentar.pedido_dict(pedido)
+    if not datos["orden"]:
         raise Http404("Este pedido no tiene orden de trabajo.")
     return render(request, "pedidos/personal/orden_trabajo.html", {
-        "pedido": pedido,
-        "orden": pedido["orden"],
-        "receta": receta_del_pedido(datos, pedido),
+        "pedido": datos,
+        "orden": datos["orden"],
+        "receta": receta_del_pedido(pedido),
     })

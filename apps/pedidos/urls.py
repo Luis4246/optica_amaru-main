@@ -2,8 +2,8 @@
 
 from django.urls import path
 
-from . import (views, views_actividad, views_citas, views_empresa, views_garantia, views_historial, views_invitado,
-               views_personal, views_retiro)
+from . import (views, views_actividad, views_citas, views_empresa, views_garantia, views_historial, views_invitado, views_opciones,
+               views_personal, views_registro, views_retiro)
 
 app_name = "pedidos"
 
@@ -36,6 +36,7 @@ urlpatterns = [
     path("garantia/", views_garantia.mis_garantias, name="mis_garantias"),
     path("garantia/nueva/", views_garantia.nueva_garantia, name="nueva_garantia"),
     path("garantia/<str:numero>/foto/", views_garantia.ver_foto, name="garantia_foto"),
+    path("garantia/<str:numero>/foto/<int:indice>/", views_garantia.ver_foto, name="garantia_foto"),
     path("personal/garantias/", views_garantia.lista_garantias, name="personal_garantias"),
     path("personal/garantias/<str:numero>/", views_garantia.detalle_garantia, name="personal_garantia"),
 
@@ -43,14 +44,31 @@ urlpatterns = [
     path("citas/", views_citas.mis_citas, name="mis_citas"),
     path("citas/nueva/", views_citas.nueva_cita, name="nueva_cita"),
     path("personal/citas/", views_citas.agenda, name="agenda"),
+    path("personal/citas/horario/", views_citas.horario_citas, name="horario_citas"),
+    path("personal/citas/operativos/", views_citas.operativos_citas, name="operativos_citas"),
+    path("personal/citas/operativos/informe/", views_citas.informe_operativos, name="informe_operativos"),
 
     # Historial del cliente y notificaciones (HU18, HU19)
     path("historial/", views_actividad.historial_cliente, name="historial_cliente"),
     path("notificaciones/", views_actividad.notificaciones, name="notificaciones"),
 
+    # Cristales, tratamientos, laboratorios y garantías que edita la gerente
+    path("personal/opciones/", views_opciones.inicio_opciones, name="opciones"),               # Servicios
+    path("personal/opciones/lentes/", views_opciones.lentes, name="opciones_lentes"),
+    path("personal/opciones/laboratorios/", views_opciones.laboratorios, name="opciones_laboratorios"),
+    path("personal/opciones/garantia/", views_opciones.garantias, name="opciones_garantias"),
+    path("personal/opciones/nueva/", views_opciones.formulario_opcion, name="opciones_nueva"),
+    path("personal/opciones/<int:pk>/editar/", views_opciones.formulario_opcion, name="opciones_editar"),
+    path("personal/opciones/garantias/nueva/", views_opciones.formulario_garantia, name="garantias_nueva"),
+    path("personal/opciones/garantias/<int:pk>/editar/", views_opciones.formulario_garantia, name="garantias_editar"),
+    path("personal/opciones/<str:modelo>/<int:pk>/estado/", views_opciones.cambiar_estado, name="opciones_estado"),
+
     # Historial de todos los pedidos e informe anual (HU29 · gerencia)
     path("personal/historial/", views_historial.historial, name="historial"),
     path("personal/historial/informe/", views_historial.informe_anual, name="informe_anual"),
+    # Registro de actividad del personal (gerencia)
+    path("personal/registro/", views_registro.registro_actividad, name="registro_actividad"),
+    path("personal/registro/informe/", views_registro.informe_registro, name="informe_registro"),
 
     # Panel del personal: lista, detalle, acciones y orden de trabajo (HU10-HU12)
     # (van antes de "<str:numero>/" para que "personal" no se lea como un número)

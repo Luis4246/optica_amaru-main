@@ -1,0 +1,83 @@
+{# ========================================================================= #}
+{# CONFORMIDAD DE QUIEN RECIBE LOS LENTES: firma, código o QR de la cédula  #}
+{# Se usa en el retiro (pedidos/personal/retiro.html) y en la entrega de    #}
+{# una garantía (garantia/personal_detalle.html). El formulario que lo      #}
+{# incluye lleva las clases "firma retiro" y data-firma (estilos en         #}
+{# retiro.css y pedido.css; js/firma_presupuesto.js y js/retiro.js).        #}
+{# Recibe: paso, metodo, correo_enmascarado, codigo_enviado,                #}
+{#   segundos_reenvio y datos. Lo revisa views_retiro.revisar_conformidad.  #}
+{# ========================================================================= #}
+<fieldset class="tarjeta-formulario__grupo">
+  <legend class="tarjeta-formulario__subtitulo"><span class="tarjeta-formulario__paso">{{ paso }}</span> Conformidad de quien retira</legend>
+
+  <div class="selector selector--tres" role="radiogroup" aria-label="Cómo da su conformidad">
+    <label class="selector__opcion">
+      <input type="radio" name="metodo" value="dibujo" id="metodo-dibujo" {% if metodo == "dibujo" %}checked{% endif %} data-firma-metodo>
+      {% include "iconos/firma.svg" %} Firma
+    </label>
+    <label class="selector__opcion">
+      <input type="radio" name="metodo" value="codigo" id="metodo-codigo" {% if metodo == "codigo" %}checked{% endif %} data-firma-metodo>
+      {% include "iconos/sobre.svg" %} Código
+    </label>
+    <label class="selector__opcion">
+      <input type="radio" name="metodo" value="qr" id="metodo-qr" {% if metodo == "qr" %}checked{% endif %} data-firma-metodo>
+      {% include "iconos/camara.svg" %} QR cédula
+    </label>
+  </div>
+
+  {# ----- Firma dibujada (js/firma_presupuesto.js) ----- #}
+  <div class="firma__panel firma__panel--dibujo">
+    <p class="firma__instruccion">Quien retira firma con el dedo o el lápiz dentro del recuadro.</p>
+    <div class="firma__recuadro">
+      <canvas class="firma__lienzo" width="600" height="260" data-firma-lienzo aria-label="Recuadro para dibujar la firma" role="img"></canvas>
+      <span class="firma__linea" aria-hidden="true"></span>
+    </div>
+    <input type="hidden" name="firma" data-firma-imagen>
+    <div class="firma__pie">
+      <button type="button" class="boton boton--enlace" data-firma-borrar>Borrar firma</button>
+    </div>
+  </div>
+
+  {# ----- Código al correo del titular (sirve para autorizar a otra persona) ----- #}
+  <div class="firma__panel firma__panel--codigo">
+    {% if not correo_enmascarado %}
+      <p class="firma__instruccion">El titular no tiene correo registrado. Usa la firma o el QR de la cédula.</p>
+    {% elif codigo_enviado %}
+      <p class="firma__instruccion">Enviamos un código a <strong>{{ correo_enmascarado }}</strong> (correo del titular). Pídeselo y escríbelo aquí.</p>
+      {% include "parciales/_codigo_verificacion.html" %}
+      <button type="submit" name="accion" value="reenviar" class="boton boton--enlace" formnovalidate data-reenviar data-espera-reenvio="{{ segundos_reenvio }}">Reenviar código</button>
+    {% else %}
+      <p class="firma__instruccion">Se envía un código de 6 dígitos al correo del titular (<strong>{{ correo_enmascarado }}</strong>). Si retira otra persona, el titular se lo comparte para autorizarla.</p>
+      <button type="submit" name="accion" value="enviar_codigo" class="boton boton--secundario" formnovalidate>{% include "iconos/sobre.svg" %} Enviar código al titular</button>
+    {% endif %}
+  </div>
+
+  {# ----- QR de la cédula (HU30): cámara o lector (js/retiro.js) ----- #}
+  <div class="firma__panel firma__panel--qr" data-qr>
+    <p class="firma__instruccion">Escanea el QR de la parte de atrás de la cédula de quien retira. Su RUN debe coincidir con el de quien retira.</p>
+    {# Cámara en vivo, o una foto del QR: en el celular deja elegir entre la     #}
+    {# cámara de fotos (más resolución que el video) o una foto de la galería. #}
+    {# La foto no se envía: solo se lee aquí (js/retiro.js) y se copia el texto #}
+    {# del QR al campo.                                                        #}
+    {# Solo en el computador (mouse): su cámara no enfoca de cerca el QR del carnet #}
+    {# nuevo, que es muy denso. Los botones siguen, para lectores USB y pruebas.    #}
+    <p class="retiro__aviso-qr">{% include "iconos/info.svg" %} <span>Para leer el QR del carnet usa un <strong>iPad o celular</strong>: la cámara del computador no enfoca de cerca. En el computador puedes usar un lector de QR USB o pegar el texto del QR.</span></p>
+    <div class="retiro__botones-qr">
+      <button type="button" class="boton boton--secundario" data-qr-camara hidden>{% include "iconos/camara.svg" %} <span data-qr-camara-texto>Escanear con la cámara</span></button>
+      <input type="file" id="foto-qr" class="subir-archivo__campo" accept="image/*" data-qr-foto>
+      <label for="foto-qr" class="boton boton--secundario retiro__foto-qr">{% include "iconos/subir.svg" %} Subir o tomar una foto del QR</label>
+    </div>
+    <video class="retiro__video" data-qr-video playsinline muted hidden></video>
+    <div class="formulario__campo">
+      <label for="campo-qr" class="formulario__etiqueta">Contenido del QR</label>
+      <input id="campo-qr" type="text" name="qr_cedula" class="formulario__control" autocomplete="off"
+             placeholder="Usa la cámara, un lector de QR o pega el texto del QR" value="{{ datos.qr_cedula|default:'' }}" data-qr-texto>
+      <p class="formulario__ayuda" data-qr-resultado>Con un lector de QR conectado, haz clic aquí y escanea. También puedes pegar el texto del QR (por ejemplo, copiado desde Google Lens en el celular).</p>
+    </div>
+    <label class="casilla">
+      <input type="checkbox" name="acepto_qr" class="casilla__control" {% if datos.acepto_qr %}checked{% endif %}>
+      <span class="casilla__caja" aria-hidden="true"></span>
+      <span class="casilla__texto">Quien retira acepta que recibe los lentes conforme.</span>
+    </label>
+  </div>
+</fieldset>

@@ -914,7 +914,7 @@ html.modo-nocturno .fila-admin__avatar--gerente {
 
 @media (min-width: 900px) {
   .pagina-panel .mensajes {
-    max-width: 880px;
+    max-width: var(--ancho-pagina);
   }
 
   /* Con más ancho, los cuatro filtros caben en una fila */
@@ -1217,6 +1217,30 @@ html.modo-nocturno .fila-admin__avatar--gerente {
   margin: 0;
 }
 
+/* Variante clara: Opciones de la óptica (cristales, tratamientos, laboratorios
+   y garantías). La tarjeta oscura queda solo para las cuentas bancarias. */
+.cuenta-banco--clara {
+  border: 1.5px solid var(--color-borde-campo);
+  border-top: 4px solid var(--color-coral);
+  background: var(--color-pantalla);
+  color: var(--color-texto);
+}
+
+.cuenta-banco--clara .cuenta-banco__numero {
+  color: var(--color-naranja-oscuro);
+}
+
+.cuenta-banco--clara .cuenta-banco__titular {
+  color: var(--color-texto-suave);
+  opacity: 1;
+}
+
+.cuenta-banco--clara.cuenta-banco--inactiva {
+  border-top-color: var(--color-borde);
+  background: var(--color-fondo);
+  opacity: 0.7;
+}
+
 
 /* =========================================================================
    CAMBIAR CONTRASEÑA AL EDITAR UNA CUENTA (HU42)
@@ -1368,3 +1392,526 @@ html.modo-nocturno .fila-admin__avatar--gerente {
   }
 }
 
+
+/* =============================================================================
+   CIFRAS: números grandes arriba del Catálogo y de Cuentas del personal
+   ============================================================================= */
+.cifras {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+/* Cada cifra con el estilo del reverso de las tarjetas que giran del panel
+   (panel_personal.css): textura, número grande y la palabra en mayúsculas,
+   con el ícono grande y transparente abajo a la izquierda. Cada una con su
+   color (--tono-1 y --tono-2), distinto al naranja de las tarjetas. */
+.cifra {
+  --tono-1: #7A2E1F;
+  --tono-2: #A8481A;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  min-height: 7rem;
+  padding: 0.9rem 0.9rem 1rem;
+  border-radius: var(--radio-borde);
+  background:
+    radial-gradient(circle at 88% 12%, rgba(255, 255, 255, 0.16) 0 18%, transparent 18.5%),
+    radial-gradient(circle at 8% 105%, rgba(255, 255, 255, 0.1) 0 32%, transparent 32.5%),
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.06) 0 2px, transparent 2px 12px),
+    linear-gradient(135deg, var(--tono-1) 0%, var(--tono-2) 100%);
+  color: #FFFFFF;
+  text-align: center;
+  box-shadow: 0 4px 14px rgba(26, 26, 26, 0.12);
+}
+
+/* El ícono, grande y transparente de fondo */
+.cifra__marca {
+  position: absolute;
+  left: -0.6rem;
+  bottom: -0.6rem;
+  opacity: 0.18;
+}
+
+.cifra__marca .icono {
+  width: 4.5rem;
+  height: 4.5rem;
+}
+
+.cifra__texto {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.cifra__numero {
+  font-family: var(--fuente-titulos);
+  font-size: 2.3rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.cifra__nombre {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* Barrita: cuánto es del total (un <meter>, sin estilos en el HTML) */
+.cifra__barra {
+  position: relative;
+  width: 80%;
+  height: 5px;
+  margin-top: 0.45rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.25);
+  appearance: none;
+}
+
+.cifra__barra::-webkit-meter-bar {
+  height: 5px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.cifra__barra::-webkit-meter-optimum-value,
+.cifra__barra::-webkit-meter-suboptimum-value,
+.cifra__barra::-webkit-meter-even-less-good-value {
+  border-radius: 999px;
+  background: #FFFFFF;
+}
+
+.cifra__barra::-moz-meter-bar {
+  border-radius: 999px;
+  background: #FFFFFF;
+}
+
+/* Colores de cada cifra (todos con texto blanco de buen contraste) */
+.cifra--azul {
+  --tono-1: #1E4A82;
+  --tono-2: #2D6CB5;
+}
+
+.cifra--verde {
+  --tono-1: #145C35;
+  --tono-2: #1C8C4E;
+}
+
+.cifra--ambar {
+  --tono-1: #7A3A0C;
+  --tono-2: #B45309;
+}
+
+.cifra--gris {
+  --tono-1: #3D3532;
+  --tono-2: #6B605C;
+}
+
+@media (min-width: 640px) {
+  .cifras {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+
+/* ---------- Resultado de los filtros (Catálogo y Cuentas del personal) ----------
+   Solo al filtrar: "Mostrando 2 de 6 armazones". Una línea simple, sin
+   tarjeta, para no competir con las cifras de colores de arriba. */
+.resultado-filtro {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--color-naranja-oscuro);
+}
+
+.resultado-filtro .icono {
+  width: 16px;
+  height: 16px;
+}
+
+/* =============================================================================
+   CERTIFICACIONES (catalogo/certificaciones.html)
+   Tarjeta para agregar arriba y la lista con Editar (se abre en la misma
+   tarjeta con <details>), Desactivar y Eliminar.
+   ============================================================================= */
+/* "Agregar certificación" y "Programar operativo": un botón que abre el
+   formulario debajo (<details>). Se usa en Certificaciones y Operativos. */
+.agregar-desplegable {
+  margin-bottom: var(--espacio-medio);
+}
+
+.agregar-desplegable__boton {
+  width: auto;
+  list-style: none;
+  cursor: pointer;
+}
+
+.agregar-desplegable__boton::-webkit-details-marker {
+  display: none;
+}
+
+/* Abierto: el botón se esconde y queda solo el formulario (con su Cancelar) */
+.agregar-desplegable[open] .agregar-desplegable__boton {
+  display: none;
+}
+
+/* Guardar y Cancelar de esos formularios: uno debajo del otro en el
+   celular, en fila en el computador */
+.formulario-botones {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+@media (min-width: 640px) {
+  .formulario-botones {
+    flex-direction: row;
+  }
+
+  .formulario-botones .boton--secundario {
+    width: auto;
+    padding-inline: 1.75rem;
+  }
+}
+
+.certificacion-nueva {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: var(--espacio-medio);
+}
+
+.certificacion-nueva__titulo {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+/* Nombre con el escudo al lado, en la misma línea */
+.cuenta-banco__banco:has(.icono) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.cuenta-banco__banco .icono {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  color: var(--color-exito);
+}
+
+/* Enlace al documento de la norma */
+.certificacion__documento {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  align-self: flex-start;
+  margin-top: 0.3rem;
+  color: var(--color-naranja-oscuro);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.certificacion__documento .icono {
+  width: 18px;
+  height: 18px;
+}
+
+/* Editar: el botón y, al abrirlo, el formulario a todo el ancho */
+.certificacion__editar summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.certificacion__editar summary::-webkit-details-marker {
+  display: none;
+}
+
+.certificacion__editar[open] {
+  flex-basis: 100%;
+}
+
+.certificacion__formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-top: 0.6rem;
+}
+
+.cuenta-banco__acciones:has(.certificacion__editar) {
+  flex-wrap: wrap;
+}
+
+
+/* =============================================================================
+   OPERATIVOS EN TERRENO (citas/operativos.html)
+   Próximos con Editar (se abre en la tarjeta) y Eliminar (solo si aún no
+   ocurre); el historial de los realizados se abre con <details>.
+   ============================================================================= */
+.admin__subtitulo {
+  margin: 0.5rem 0 0;
+  font-size: 1.1rem;
+}
+
+.insignia--aviso {
+  background: var(--color-aviso-fondo);
+  color: var(--color-aviso);
+}
+
+.insignia--realizado {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  background: var(--color-exito-fondo);
+  color: var(--color-exito);
+}
+
+.insignia--realizado .icono {
+  width: 13px;
+  height: 13px;
+}
+
+/* Acciones: Editar y Eliminar; al abrir Editar, el formulario usa todo el ancho */
+.operativo__acciones {
+  flex-wrap: wrap;
+}
+
+.operativo__editar {
+  min-width: 0;
+}
+
+.operativo__editar[open] {
+  flex-basis: 100%;
+}
+
+/* Al editar, la tarjeta usa todo el ancho de la lista para que quepa el formulario */
+.lista-admin > .fila-admin:has(.operativo__editar[open]) {
+  grid-column: 1 / -1;
+}
+
+.operativo__formulario .formulario__control {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.operativo__editar summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.operativo__editar summary::-webkit-details-marker {
+  display: none;
+}
+
+.operativo__formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+}
+
+/* Historial: un botón que abre la lista de los realizados */
+.historial-operativos {
+  margin-top: var(--espacio-medio);
+}
+
+.historial-operativos__titulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 1rem;
+  border: 1.5px solid var(--color-naranja-logo);
+  border-radius: 999px;
+  background: var(--color-pantalla);
+  color: var(--color-naranja-oscuro);
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+}
+
+.historial-operativos__titulo::-webkit-details-marker {
+  display: none;
+}
+
+.historial-operativos__titulo .icono {
+  width: 18px;
+  height: 18px;
+}
+
+.historial-operativos[open] .historial-operativos__titulo {
+  margin-bottom: 0.75rem;
+  background: var(--color-naranja-suave);
+}
+
+
+
+/* =============================================================================
+   BANNERS (catalogo/banners.html): cada banner con su imagen arriba
+   ============================================================================= */
+.banners-admin {
+  display: grid;
+  gap: var(--espacio-medio);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 900px) {
+  .banners-admin {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Al editar, la tarjeta usa todo el ancho para que quepa el formulario */
+  .banners-admin > .banner-admin:has(.certificacion__editar[open]) {
+    grid-column: 1 / -1;
+  }
+}
+
+.banner-admin {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  align-items: start;
+  min-width: 0;                 /* sin overflow: hidden, para que el calendario de las fechas no se corte */
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+  box-shadow: var(--sombra-suave);
+}
+
+/* La imagen en un cuadrado a la izquierda, como la ve el cliente */
+.banner-admin__imagen {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: var(--radio-borde) 0 0 var(--radio-borde);
+  background: var(--color-naranja-suave);
+}
+
+/* Desactivado, programado o terminado: la imagen en gris */
+.banner-admin--oculto .banner-admin__imagen {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+/* Al editar, el formulario usa todo el ancho de la tarjeta */
+.banner-admin .certificacion__editar[open] {
+  flex-basis: 100%;
+}
+
+.banner-admin__cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.85rem 1rem 1rem;
+}
+
+.banner-admin__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+/* La posición en un círculo naranja */
+.banner-admin__posicion {
+  display: grid;
+  place-items: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 50%;
+  background: var(--color-naranja-suave);
+  color: var(--color-naranja-oscuro);
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.banner-admin__texto {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.banner-admin__dato {
+  margin: 0;
+  color: var(--color-texto-suave);
+  font-size: 0.85rem;
+}
+
+/* Ya hay el máximo de banners: aviso en lugar del botón Agregar banner */
+.aviso-limite {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-aviso);
+  border-radius: var(--radio-borde);
+  background: var(--color-aviso-fondo);
+  color: var(--color-aviso);
+  font-weight: 600;
+}
+
+.aviso-limite .icono {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+}
+
+/* Ajuste de la imagen del banner: los campos y la vista previa del recuadro */
+.ajuste-banner {
+  display: grid;
+  gap: 0.75rem;
+  align-items: start;
+}
+
+@media (min-width: 600px) {
+  .ajuste-banner {
+    grid-template-columns: minmax(0, 1fr) 15rem;
+  }
+}
+
+.ajuste-banner__vista {
+  margin: 0;
+}
+
+.ajuste-banner__recuadro {
+  width: 100%;
+  aspect-ratio: 20 / 9;
+  border: 1px dashed var(--color-borde-campo);
+}
+
+.ajuste-banner__vacio {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0.75rem;
+  color: var(--color-texto-suave);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.ajuste-banner__vista .formulario__ayuda {
+  margin-top: 0.35rem;
+}
+
+/* La miniatura de la lista respeta el ajuste elegido (imagen completa) */
+.banner-admin__imagen.banners__imagen--completa {
+  object-fit: contain;
+}
+
+.ajuste-banner__vacio[hidden] {
+  display: none;
+}

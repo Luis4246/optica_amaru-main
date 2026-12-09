@@ -11,7 +11,7 @@
 }
 
 .pagina-cuenta .contenido-principal {
-  max-width: 440px;
+  max-width: var(--ancho-pagina);
   padding-top: 0.5rem;
 }
 

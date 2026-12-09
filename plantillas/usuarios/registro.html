@@ -27,8 +27,8 @@
 {# Registro de clientes de Óptica Amaru (RF01 · HU01, V2.6). #}
 {# Los atributos name coinciden con los campos de RegistroForm. #}
 {# La plantilla utiliza la variable formulario para mostrar valores y errores. #}
-{# PENDIENTE: conectar la vista registro con RegistroForm y guardar la cuenta. #}
-{# PENDIENTE: implementar el envío y la verificación del código por correo. #}
+{# Vista: usuarios.views.registro. Al crear la cuenta guarda la fecha y la     #}
+{# versión del aviso de la Ley 21.719 y envía el código (verificar_correo). #}
 {# Empresa sin convenio: además pide los datos de la empresa (factura) y  #}
 {# el cargo del encargado; sus datos personales son los del encargado.    #}
 {# ========================================================================= #}
@@ -110,10 +110,10 @@
         {% include "parciales/_error_campo.html" with campo=formulario.tipo_cliente %}
       </div>
 
-      {# Solo con "Empresa (sin convenio)": se entra con el RUT del encargado (registro.css) #}
+      {# Solo con "Empresa (sin convenio)": la cuenta es de la empresa y entra con su RUT (registro.css) #}
       <p class="registro__aviso" data-solo-empresa>
         {% include "iconos/info.svg" %}
-        <span><strong>Ingresarás con tu RUT personal</strong>, no con el de la empresa. El RUT de la empresa se pide más abajo y solo se usa para la factura.</span>
+        <span><strong>La cuenta es de la empresa: ingresarás con el RUT de la empresa.</strong> Si cambia el encargado, se actualiza en «Mi cuenta». Para tus propios lentes o los de tu familia, crea además una cuenta particular con tu RUT.</span>
       </p>
 
       {# Solo se muestra con "Empresa en convenio" (lo hace registro.css) — RF04 #}
@@ -251,7 +251,7 @@
           value="{{ formulario.username.value|default_if_none:'' }}"
           required
         >
-        <p class="formulario__ayuda" data-solo-empresa>Tu RUT personal: con él vas a ingresar a la app.</p>
+        <p class="formulario__ayuda" data-solo-empresa>Tu RUT personal, como encargado. Para ingresar se usa el RUT de la empresa.</p>
         {% include "parciales/_error_campo.html" with campo=formulario.username %}
       </div>
 
@@ -291,6 +291,7 @@
                aria-describedby="ayuda-correo" required
                value="{{ formulario.email.value|default_if_none:'' }}">
         <p id="ayuda-correo" class="formulario__ayuda">Te enviaremos un código para verificarlo. También sirve para firmar con código.</p>
+        <p class="formulario__ayuda" data-solo-empresa>Usa un correo de la empresa (ej.: compras@empresa.cl): con él se recupera la cuenta si cambia el encargado. ¿La empresa no tiene? Crea uno gratuito a su nombre, o usa tu correo agregando «+empresa» (ej.: paula+empresa@gmail.com): llega a tu misma bandeja y te deja usar tu correo normal en tu cuenta particular.</p>
         {% include "parciales/_error_campo.html" with campo=formulario.email %}
       </div>
 

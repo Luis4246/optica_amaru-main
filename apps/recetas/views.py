@@ -1,7 +1,6 @@
 """Recetas: la del cliente (HU05) y la revisión de la óptica (HU06).
 
-Las plantillas reciben cada receta como diccionario (Receta.como_dict),
-con la misma forma que tenían los datos temporales.
+Las plantillas reciben cada receta como diccionario (Receta.como_dict).
 """
 
 from django.contrib import messages
@@ -14,6 +13,7 @@ from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 
+from apps.nucleo.archivos import archivo_alterado
 from apps.pedidos import correos
 from apps.pedidos.views_personal import panel_de, solo_personal
 
@@ -81,8 +81,9 @@ def por_revisar(request):
 # VER EL ARCHIVO DE LA RECETA (dato de salud)
 # Solo el titular que la subió y el personal de la óptica. A cualquier otro
 # se le responde "no existe", para no revelar que la receta está ahí.
-# En EC2 el archivo vive en S3 privado y se abre después de comprobar permisos.
-# En desarrollo sin S3, no usar recetas reales: DEBUG sirve MEDIA_ROOT.
+# ponytail: el archivo también vive en MEDIA_ROOT; con DEBUG lo sirve
+# /multimedia/ a quien tenga su URL (nombre al azar, nunca se muestra).
+# Si se publica el sitio, guardar las recetas fuera de MEDIA_ROOT.
 # =============================================================================
 @never_cache
 @login_required(login_url="usuarios:ingresar")
@@ -91,6 +92,9 @@ def ver_receta(request, pk):
     es_personal = request.user.rol in ("trabajador", "gerente")
     if receta.titular_id != request.user.pk and not es_personal:
         raise Http404("No encontramos esa receta.")
+    # PS-10: si el archivo cambió desde que se subió, no se entrega
+    if not receta.archivo_integro():
+        return archivo_alterado(f"receta {receta.pk}")
     # inline: el navegador la abre (PDF o imagen) en vez de descargarla
     return FileResponse(receta.archivo.open("rb"), filename=receta.nombre_original, as_attachment=False)
 

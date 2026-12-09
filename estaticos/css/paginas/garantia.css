@@ -17,7 +17,9 @@
 .estado-garantia--recibida       { background: var(--color-naranja-suave); color: var(--color-naranja-oscuro); }
 .estado-garantia--en_revision    { background: var(--color-aviso-fondo); color: var(--color-aviso); }
 .estado-garantia--en_laboratorio { background: var(--color-aviso-fondo); color: var(--color-aviso); }
+.estado-garantia--recibida_laboratorio { background: var(--color-aviso-fondo); color: var(--color-aviso); }
 .estado-garantia--resuelta       { background: var(--color-exito-fondo); color: var(--color-exito); }
+.estado-garantia--entregada      { background: var(--color-exito-fondo); color: var(--color-exito); }
 .estado-garantia--rechazada      { background: var(--color-borde); color: var(--color-texto-suave); }
 
 /* ---------- Página del cliente ---------- */
@@ -192,4 +194,66 @@
 
 .rechazar-garantia[open] summary {
   margin-bottom: 0.6rem;
+}
+
+/* =============================================================================
+   GARANTÍAS DE LA ÓPTICA (las define la gerente): una tarjeta por garantía
+   ============================================================================= */
+.garantia__politicas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 0 0 var(--espacio-medio);
+  padding: 0;
+  list-style: none;
+}
+
+.politica {
+  padding: 0.9rem 1rem;
+  border: 1.5px solid var(--color-borde-campo);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+}
+
+.politica__fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.75rem;
+}
+
+.politica__nombre {
+  font-weight: 700;
+}
+
+.politica__plazo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  background: var(--color-naranja-suave);
+  color: var(--color-naranja-oscuro);
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.politica__plazo .icono {
+  width: 14px;
+  height: 14px;
+}
+
+.politica__cobertura {
+  margin: 0.5rem 0 0;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--color-texto-suave);
+}
+
+.politica__desde {
+  margin: 0.35rem 0 0;
+  font-size: 0.8rem;
+  color: var(--color-texto-suave);
 }

@@ -3,7 +3,7 @@
 CORREO: PEDIDO NO AUTORIZADO (apps/pedidos/correos.py · enviar_aviso_pedido)
 Se envía cuando la empresa no autoriza el descuento por planilla (HU19).
 El cliente decide en su app si paga el 100 % o cancela.
-pedido: el pedido guardado (temporal.py). url_estado: enlace completo para
+pedido: presentar.pedido_dict del Pedido. url_estado: enlace completo para
 ver el estado y decidir. contacto: DatosContacto (teléfono).
 =============================================================================
 {% endcomment %}Hola, {{ pedido.cliente.nombre }}:

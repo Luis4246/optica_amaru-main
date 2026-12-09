@@ -61,7 +61,7 @@
         {% include "parciales/_campo_formulario.html" with campo=form.vigente_hasta %}
       </div>
 
-      <p class="formulario__ayuda">Ej.: código <strong>MINERA-2026</strong>. Pasada la fecha "vigente hasta", el código deja de servir para registrarse.</p>
+      <p class="formulario__ayuda">Ej.: código <strong>MINERA-2026</strong>. Pasada la fecha "vigente hasta", el código deja de servir para registrarse y sus trabajadores piden como particulares. Para renovarlo, cambia esta fecha en vez de crear otro convenio: recuperan el descuento sin hacer nada.</p>
     </fieldset>
 
     {# Descuento (HU14): lo ve el cliente en el resumen de su pedido #}
@@ -77,6 +77,18 @@
       <p class="formulario__ayuda">Cada sindicato tiene su propio descuento. En un pedido de $60.000 con 6 cuotas:
         con <strong>50 %</strong> la empresa paga $30.000; con un <strong>monto fijo de $20.000</strong> la empresa paga $20.000.
         El resto se descuenta al trabajador en hasta 6 cuotas. Un monto fijo nunca cubre más que el total del pedido.</p>
+    </fieldset>
+
+    {# Formato de la autorización de descuento del sindicato (HU37) #}
+    <fieldset class="tarjeta-formulario__grupo">
+      <legend class="tarjeta-formulario__subtitulo">Autorización de descuento del sindicato <span class="tarjeta-formulario__opcional">(opcional)</span></legend>
+      {% include "parciales/_campo_formulario.html" with campo=form.sindicato %}
+      {% include "parciales/_campo_formulario.html" with campo=form.texto_autorizacion %}
+      <label class="casilla">
+        {{ form.pide_huella }}
+        <span class="casilla__caja" aria-hidden="true"></span>
+        <span class="casilla__texto">{{ form.pide_huella.label|capfirst }}: {{ form.pide_huella.help_text }}</span>
+      </label>
     </fieldset>
 
     {# ===================================================================== #}

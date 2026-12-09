@@ -23,7 +23,7 @@
 {#   totales: cantidad, monto_clp, retirados y por_tipo.                   #}
 {#   estados y tipos: para las listas. filtros: lo elegido (method="get"). #}
 {# ======================================================================= #}
-<section class="admin" aria-labelledby="titulo-historial">
+<section class="admin historial-pedidos" aria-labelledby="titulo-historial">
   <div class="admin__cabecera">
     <a href="{% url 'usuarios:inicio_gerencia' %}" class="admin__volver">
       {% include "iconos/flecha_izquierda.svg" %} Panel de gerencia
@@ -72,18 +72,20 @@
   {# ===================================================================== #}
   {# Totales de lo filtrado                                                 #}
   {# ===================================================================== #}
-  <div class="resumen" aria-label="Totales">
-    <div class="resumen__dato">
-      <span class="resumen__numero">{{ totales.cantidad }}</span>
-      <span class="resumen__texto">Pedidos</span>
+  {# Mismo estilo que las cifras del Catálogo (administracion.css, .cifra) #}
+  <div class="cifras cifras--tres" aria-label="Totales">
+    <div class="cifra cifra--naranja">
+      <span class="cifra__marca" aria-hidden="true">{% include "iconos/paquete.svg" %}</span>
+      <span class="cifra__texto"><strong class="cifra__numero">{{ totales.cantidad }}</strong><span class="cifra__nombre">Pedidos</span></span>
     </div>
-    <div class="resumen__dato">
-      <span class="resumen__numero">{{ totales.monto_clp }}</span>
-      <span class="resumen__texto">Monto total</span>
+    <div class="cifra cifra--azul cifra--monto">
+      <span class="cifra__marca" aria-hidden="true">{% include "iconos/documento.svg" %}</span>
+      <span class="cifra__texto"><strong class="cifra__numero">{{ totales.monto_clp }}</strong><span class="cifra__nombre">Monto total</span></span>
     </div>
-    <div class="resumen__dato">
-      <span class="resumen__numero">{{ totales.retirados }}</span>
-      <span class="resumen__texto">Entregados</span>
+    <div class="cifra cifra--verde">
+      <span class="cifra__marca" aria-hidden="true">{% include "iconos/check.svg" %}</span>
+      <span class="cifra__texto"><strong class="cifra__numero">{{ totales.retirados }}</strong><span class="cifra__nombre">Entregados</span></span>
+      <meter class="cifra__barra" min="0" max="{{ totales.cantidad }}" value="{{ totales.retirados }}"></meter>
     </div>
   </div>
   {% if totales.por_tipo %}

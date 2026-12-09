@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="{% static 'css/paginas/pedido.css' %}?v={{ version }}">
 {% endblock %}
 
-{% block clase_cuerpo %}pagina-pedido{% endblock %}
+{% block clase_cuerpo %}pagina-pedido pagina-lista{% endblock %}
 
 {% block encabezado %}
   {% url 'usuarios:inicio_cliente' as url_inicio %}
@@ -19,7 +19,7 @@
 {# ======================================================================= #}
 {# MIS PEDIDOS (HU13)                                                      #}
 {#                                                                         #}
-{# Lo que necesita esta plantilla (PENDIENTE backend · Jorge):             #}
+{# Lo que recibe esta plantilla (presentar.py):                            #}
 {#   pedidos: los del cliente, del más nuevo al más antiguo. Cada uno con  #}
 {#     numero, estado (recibido, por_autorizar, en_laboratorio, listo,     #}
 {#     retirado, rechazado, cancelado), estado_texto, descripcion, fecha   #}

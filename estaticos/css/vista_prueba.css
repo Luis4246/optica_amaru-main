@@ -1,0 +1,78 @@
+/* =============================================================================
+   VER EN CELULAR / VER EN COMPUTADOR (parciales/_vista_prueba.html)
+   Un botón chico abajo a la derecha. En celular, una capa oscura con la
+   página dentro de un marco del ancho de un celular, centrado.
+   ============================================================================= */
+
+/* ---------- Botón (queda encima de la capa para poder volver) ---------- */
+.vista-prueba__boton {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.85rem;
+  border: 1px solid var(--color-borde);
+  border-radius: 999px;
+  background: var(--color-pantalla);
+  color: var(--color-texto);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(26, 26, 26, 0.18);
+  cursor: pointer;
+  opacity: 0.8;
+}
+
+.vista-prueba__boton:hover,
+.vista-prueba__boton[aria-expanded="true"] {
+  opacity: 1;
+}
+
+.vista-prueba__boton .icono {
+  width: 16px;
+  height: 16px;
+}
+
+/* En un celular de verdad ya se está viendo en celular */
+@media (max-width: 699px) {
+  .vista-prueba__boton {
+    display: none;
+  }
+}
+
+/* ---------- Capa con el celular ---------- */
+.vista-prueba__capa {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 1.25rem;
+  background: #2B2523;
+}
+
+.vista-prueba__capa[hidden] {
+  display: none;
+}
+
+/* El celular: 390 px de pantalla (+ 10 px de borde a cada lado) y casi
+   todo el alto de la ventana */
+.vista-prueba__pantalla {
+  width: 410px;
+  height: min(844px, 100%);
+  border: 10px solid #111111;
+  border-radius: 34px;
+  background: #FFFFFF;
+  box-shadow: 0 12px 44px rgba(0, 0, 0, 0.5);
+}
+
+/* No sale al imprimir (hojas y PDF) */
+@media print {
+  .vista-prueba {
+    display: none;
+  }
+}

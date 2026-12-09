@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Registro de actividad · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/panel_personal.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/administracion.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/registro_actividad.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-panel{% endblock %}
+
+{% block encabezado %}
+  {% include "parciales/_cabecera_panel.html" with panel=panel activa="registro" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# REGISTRO DE ACTIVIDAD DEL PERSONAL · views_registro · solo gerencia     #}
+{# Quién hizo qué con los pedidos, pagos, órdenes de trabajo, retiros,     #}
+{# garantías y lotes (lo anotan los historiales con su responsable).       #}
+{# Solo se lee: no se puede borrar ni editar.                              #}
+{#                                                                         #}
+{# Recibe:                                                                 #}
+{#   dias: [{texto, total, personas, filas}] (10 por página, el más nuevo  #}
+{#     primero); cada fila: {fecha, persona, tipo, tipo_texto, numero,     #}
+{#     enlace, texto}. pagina, anterior, siguiente, sin_pagina: páginas.  #}
+{#   total: cuántas hay con los filtros. personal: nombres del personal.   #}
+{#   tipos: [(valor, texto)]. filtros: persona, tipo, desde, hasta, numero.#}
+{#   consulta: los filtros en la URL (para el informe en PDF).             #}
+{# ======================================================================= #}
+<section class="admin registro" aria-labelledby="titulo-registro">
+  <div class="admin__cabecera">
+    <a href="{% url 'usuarios:inicio_gerencia' %}" class="admin__volver">
+      {% include "iconos/flecha_izquierda.svg" %} Panel de gerencia
+    </a>
+    <h1 id="titulo-registro" class="admin__titulo">Registro de actividad</h1>
+    <p class="admin__intro">Todo lo que hizo el personal con los pedidos, pagos, órdenes de trabajo, retiros, garantías y lotes: quién, qué y cuándo. Busca un N° de pedido para saber quién lo atendió. Este registro no se puede borrar ni editar.</p>
+    <a href="{% url 'pedidos:informe_registro' %}{% if consulta %}?{{ consulta }}{% endif %}" class="boton boton--principal admin__accion">{% include "iconos/documento.svg" %} Informe en PDF</a>
+  </div>
+
+  {# ----- Filtros · method="get" ----- #}
+  <form method="get" class="filtros filtros--registro" aria-label="Filtrar la actividad">
+    <div class="formulario__campo">
+      <label for="filtro-persona" class="formulario__etiqueta">Persona</label>
+      <select id="filtro-persona" name="persona" class="formulario__control">
+        <option value="">Todo el personal</option>
+        {% for nombre in personal %}<option value="{{ nombre }}" {% if filtros.persona == nombre %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="formulario__campo">
+      <label for="filtro-tipo" class="formulario__etiqueta">Tipo</label>
+      <select id="filtro-tipo" name="tipo" class="formulario__control">
+        <option value="">Todo</option>
+        {% for valor, texto in tipos %}<option value="{{ valor }}" {% if filtros.tipo == valor %}selected{% endif %}>{{ texto }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="formulario__campo">
+      <label for="filtro-desde" class="formulario__etiqueta">Desde</label>
+      <input type="date" id="filtro-desde" name="desde" value="{{ filtros.desde }}" class="formulario__control">
+    </div>
+    <div class="formulario__campo">
+      <label for="filtro-hasta" class="formulario__etiqueta">Hasta</label>
+      <input type="date" id="filtro-hasta" name="hasta" value="{{ filtros.hasta }}" class="formulario__control">
+    </div>
+    <div class="formulario__campo filtros__buscar">
+      <label for="filtro-numero" class="formulario__etiqueta">N° de pedido, garantía o lote</label>
+      <input type="search" id="filtro-numero" name="numero" value="{{ filtros.numero }}" class="formulario__control" placeholder="Ej.: OA-0012, G-0003 o L-0001">
+    </div>
+    <div class="filtros__botones">
+      <button type="submit" class="boton boton--secundario">Filtrar</button>
+      {% if hay_filtros %}<a href="{% url 'pedidos:registro_actividad' %}" class="boton boton--neutro">Quitar filtros</a>{% endif %}
+    </div>
+  </form>
+
+  {% if hay_filtros %}
+    <p class="resultado-filtro">{% include "iconos/buscar.svg" %} {{ total }} acci{{ total|pluralize:"ón,ones" }} en {{ total_dias }} día{{ total_dias|pluralize }}</p>
+  {% endif %}
+
+  {# ----- La actividad por día: cada día cerrado muestra solo su resumen; ----- #}
+  {# ----- al tocarlo se abre con sus acciones (el más nuevo ya abierto).   ----- #}
+  {% if dias %}
+    <div class="actividad">
+      {% for dia in dias %}
+        <details class="actividad__dia"{% if forloop.first and pagina == 1 %} open{% endif %}>
+          <summary class="actividad__resumen">
+            <span class="actividad__fecha">{{ dia.texto|capfirst }}</span>
+            <span class="actividad__cuenta">{{ dia.total }} acci{{ dia.total|pluralize:"ón,ones" }}</span>
+            <span class="actividad__personas">{{ dia.personas|join:", " }}</span>
+          </summary>
+          <ol class="actividad__lista">
+            {% for fila in dia.filas %}
+              <li class="actividad__fila actividad__fila--{{ fila.tipo }}">
+                <span class="actividad__hora">{{ fila.fecha|date:"H:i" }}</span>
+                <div class="actividad__cuerpo">
+                  <p class="actividad__texto">
+                    <strong>{{ fila.persona }}</strong>
+                    <span class="actividad__tipo">{{ fila.tipo_texto }}</span>
+                  </p>
+                  <p class="actividad__detalle"><a href="{{ fila.enlace }}">{{ fila.numero }}</a> · {{ fila.texto }}</p>
+                </div>
+              </li>
+            {% endfor %}
+          </ol>
+        </details>
+      {% endfor %}
+    </div>
+
+    {# Páginas de días: los más nuevos primero #}
+    {% if anterior or siguiente %}
+      <nav class="actividad__paginas" aria-label="Más días">
+        {% if anterior %}<a href="?{% if sin_pagina %}{{ sin_pagina }}&{% endif %}pagina={{ anterior }}" class="boton boton--secundario">{% include "iconos/flecha_izquierda.svg" %} Días más nuevos</a>{% endif %}
+        {% if siguiente %}<a href="?{% if sin_pagina %}{{ sin_pagina }}&{% endif %}pagina={{ siguiente }}" class="boton boton--secundario actividad__siguiente">Días anteriores {% include "iconos/flecha_derecha.svg" %}</a>{% endif %}
+      </nav>
+    {% endif %}
+  {% else %}
+    <div class="vacio">
+      <span class="vacio__icono">{% include "iconos/reloj.svg" %}</span>
+      <p class="vacio__titulo">No hay actividad con esos filtros</p>
+      <p class="vacio__detalle">Prueba con otra persona, otras fechas o quita los filtros.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/menu_lateral.js' %}?v={{ version }}"></script>
+{% endblock %}

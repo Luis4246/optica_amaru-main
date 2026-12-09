@@ -1,0 +1,52 @@
+{# ======================================================================= #}
+{# COPIAR LA GRADUACIÓN DE LA RECETA (HU12) · solo el personal             #}
+{# La graduación sale en la orden de trabajo. Se abre con <details> (sin   #}
+{# JavaScript) y va por POST a recetas:graduacion (GraduacionForm).        #}
+{# Recibe:                                                                 #}
+{#   receta: Receta.como_dict() (pk, graduacion y valores).                #}
+{#   volver: dirección a la que vuelve después de guardar.                 #}
+{# Todos los campos son opcionales. Un cilindro necesita su eje.           #}
+{# ======================================================================= #}
+<details class="graduacion">
+  <summary>{% include "iconos/receta.svg" %} {% if receta.graduacion %}Editar la graduación{% else %}Copiar la graduación{% endif %}</summary>
+  <form method="post" action="{% url 'recetas:graduacion' receta.pk %}" class="graduacion__formulario">
+    {% csrf_token %}
+    <input type="hidden" name="volver" value="{{ volver }}">
+    <p class="graduacion__ayuda">Cópiala tal como aparece en la receta. Sale en la orden de trabajo.</p>
+    <table class="graduacion__tabla">
+      <thead>
+        <tr><th scope="col"><span class="solo-lector">Ojo</span></th><th scope="col">Esfera</th><th scope="col">Cilindro</th><th scope="col">Eje</th><th scope="col">Adición</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row" title="Ojo derecho">OD</th>
+          <td><input type="number" name="od_esfera" value="{{ receta.valores.od_esfera }}" step="0.25" min="-20" max="20"
+                     inputmode="decimal" class="graduacion__campo" aria-label="Esfera ojo derecho"></td>
+          <td><input type="number" name="od_cilindro" value="{{ receta.valores.od_cilindro }}" step="0.25" min="-10" max="10"
+                     inputmode="decimal" class="graduacion__campo" aria-label="Cilindro ojo derecho"></td>
+          <td><input type="number" name="od_eje" value="{{ receta.valores.od_eje }}" step="1" min="0" max="180"
+                     inputmode="decimal" class="graduacion__campo" aria-label="Eje ojo derecho"></td>
+          <td><input type="number" name="od_adicion" value="{{ receta.valores.od_adicion }}" step="0.25" min="0" max="4"
+                     inputmode="decimal" class="graduacion__campo" aria-label="Adición ojo derecho"></td>
+        </tr>
+        <tr>
+          <th scope="row" title="Ojo izquierdo">OI</th>
+          <td><input type="number" name="oi_esfera" value="{{ receta.valores.oi_esfera }}" step="0.25" min="-20" max="20"
+                     inputmode="decimal" class="graduacion__campo" aria-label="Esfera ojo izquierdo"></td>
+          <td><input type="number" name="oi_cilindro" value="{{ receta.valores.oi_cilindro }}" step="0.25" min="-10" max="10"
+                     inputmode="decimal" class="graduacion__campo" aria-label="Cilindro ojo izquierdo"></td>
+          <td><input type="number" name="oi_eje" value="{{ receta.valores.oi_eje }}" step="1" min="0" max="180"
+                     inputmode="decimal" class="graduacion__campo" aria-label="Eje ojo izquierdo"></td>
+          <td><input type="number" name="oi_adicion" value="{{ receta.valores.oi_adicion }}" step="0.25" min="0" max="4"
+                     inputmode="decimal" class="graduacion__campo" aria-label="Adición ojo izquierdo"></td>
+        </tr>
+      </tbody>
+    </table>
+    <label class="graduacion__dp">
+      Distancia pupilar (mm)
+      <input type="number" name="distancia_pupilar" value="{{ receta.valores.distancia_pupilar }}" step="0.5" min="40" max="80"
+             inputmode="decimal" class="graduacion__campo">
+    </label>
+    <button type="submit" class="boton-pequeno boton-pequeno--exito">{% include "iconos/check.svg" %} Guardar graduación</button>
+  </form>
+</details>

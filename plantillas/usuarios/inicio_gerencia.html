@@ -53,118 +53,316 @@
       <a href="{% url 'pedidos:personal_lista' %}" class="accion-rapida accion-rapida--borde">
         {% include "iconos/paquete.svg" %} Ver pedidos
       </a>
-      <a href="{% url 'catalogo:listado' %}" class="accion-rapida accion-rapida--borde">
-        {% include "iconos/ojo.svg" %} Ver catálogo
+      {# ?nuevo=1: la página de Banners se abre con el formulario a la vista #}
+      <a href="{% url 'catalogo:banners' %}?nuevo=1" class="accion-rapida accion-rapida--borde">
+        {% include "iconos/imagen.svg" %} Agregar banner
       </a>
     </div>
   </div>
 
-  {# ===================================================================== #}
-  {# Resumen en números                                                     #}
-  {# TEMPORAL: lo calcula la etiqueta resumen_gerencia (panel_temporal.py): #}
-  {# personal_activo, armazones_visibles y armazones_sin_stock.            #}
-  {# PENDIENTE (backend · Jorge): enviarlo desde la vista inicio_gerencia. #}
-  {# ===================================================================== #}
+  {# Los números del resumen van al reverso de las tarjetas (Catálogo,    #}
+  {# Convenios, Datos bancarios, Cuentas del personal y Datos de          #}
+  {# contacto). El detalle está dentro de cada sección.                   #}
   {% resumen_gerencia as resumen %}
-  {% if resumen %}
-    <div class="resumen" aria-label="Resumen">
-      <div class="resumen__dato">
-        <span class="resumen__numero">{{ resumen.personal_activo }}</span>
-        <span class="resumen__texto">Cuentas del personal activas</span>
-      </div>
-      <div class="resumen__dato">
-        <span class="resumen__numero">{{ resumen.armazones_visibles }}</span>
-        <span class="resumen__texto">Armazones en el catálogo</span>
-      </div>
-      <div class="resumen__dato{% if resumen.armazones_sin_stock %} resumen__dato--aviso{% endif %}">
-        <span class="resumen__numero">{{ resumen.armazones_sin_stock }}</span>
-        <span class="resumen__texto">Armazones sin stock</span>
-      </div>
+  {% citas_de_hoy as citas_hoy %}
+
+  {# ===================================================================== #}
+  {# Módulos de la gerencia, ordenados en 5 categorías                      #}
+  {# Arriba, "Buscar en el panel" filtra las tarjetas mientras se escribe   #}
+  {# (js/buscar_panel.js): busca en el título, el detalle y data-buscar    #}
+  {# (palabras parecidas, para encontrarla aunque se escriba distinto).    #}
+  {# Contadores: etiqueta pendientes_personal.                             #}
+  {# ===================================================================== #}
+  <div class="buscar-panel">
+    <label for="buscar-panel" class="buscar-panel__etiqueta">¿Qué quieres hacer?</label>
+    <div class="buscar-panel__caja">
+      {% include "iconos/buscar.svg" %}
+      <input type="search" id="buscar-panel" class="buscar-panel__campo" placeholder="Ej.: precios, trabajadores, convenios"
+             autocomplete="off" aria-describedby="buscar-panel-vacio">
     </div>
-  {% endif %}
+    <p id="buscar-panel-vacio" class="buscar-panel__vacio" hidden>No encontramos esa opción. Prueba con otra palabra.</p>
+  </div>
 
-  {# ===================================================================== #}
-  {# Módulos de la gerencia                                                 #}
-  {# Los "Próximamente" no son enlaces hasta que exista su vista.           #}
-{# Contadores: etiqueta pendientes_personal (TEMPORAL).                    #}
-  {# ===================================================================== #}
-  <h2 class="panel-inicio__subtitulo">Administración</h2>
-  <nav class="modulos" aria-label="Módulos de la gerencia">
-    <a href="{% url 'personal:listado' %}" class="modulo">                {# HU20-HU23 · Ciclo 1 #}
-      <span class="modulo__icono">{% include "iconos/usuario.svg" %}</span>
-      <span class="modulo__titulo">Cuentas del personal</span>
-      <span class="modulo__detalle">Crea, edita y desactiva las cuentas de quienes trabajan en la óptica.</span>
-      <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
-    </a>
+  <div class="categoria-panel" data-categoria>
+    <h2 class="panel-inicio__subtitulo" id="categoria-atencion">Atención diaria</h2>
+    <nav class="modulos" aria-labelledby="categoria-atencion">
+      {# Pendientes: el número va en un globito al frente y en grande al reverso #}
+      <div class="modulo-giro modulo-giro--pendiente" data-giro>
+        <a href="{% url 'lotes:lista' %}" class="modulo" data-buscar="lotes autorización autorizar empresa sindicato convenio enviar descuento planilla">
+          <span class="modulo__icono">{% include "iconos/paquete.svg" %}</span>
+          {% if pendientes.lotes_por_revisar %}<span class="modulo__contador modulo__contador--pendiente">{{ pendientes.lotes_por_revisar }}</span>{% endif %}
+          <span class="modulo__titulo">Lotes por revisar</span>
+          <span class="modulo__detalle">Revisa y envía a cada empresa los pedidos con convenio.</span>
+          <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
+        </a>
+        <a href="{% url 'lotes:lista' %}" class="modulo-reverso" inert tabindex="-1">
+          <span class="modulo-reverso__marca" aria-hidden="true">{% include "iconos/paquete.svg" %}</span>
+          {% if pendientes.lotes_por_revisar %}
+            <span class="modulo-reverso__numero">{{ pendientes.lotes_por_revisar }}</span>
+            <span class="modulo-reverso__palabra">por revisar</span>
+          {% else %}
+            <span class="modulo-reverso__numero">{% include "iconos/check.svg" %}</span>
+            <span class="modulo-reverso__palabra">Al día</span>
+          {% endif %}
+        </a>
+        <button type="button" class="modulo-giro__volver" aria-label="Volver a Lotes por revisar" hidden>
+          {% include "iconos/girar.svg" %} Volver
+        </button>
+      </div>
 
-    <a href="{% url 'catalogo:administrar' %}" class="modulo">            {# HU35 · Ciclo 1 #}
-      <span class="modulo__icono">{% include "iconos/gafas.svg" %}</span>
-      <span class="modulo__titulo">Catálogo</span>
-      <span class="modulo__detalle">Agrega armazones con sus fotos, colores, tallas, precios y stock.</span>
-      <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
-    </a>
+      {# Pago 50 % / 50 %: pedidos de particulares y empresas sin convenio con la seña o el saldo pendiente #}
+      {# Pendientes: el número va en un globito al frente y en grande al reverso #}
+      <div class="modulo-giro modulo-giro--pendiente" data-giro>
+        <a href="{% url 'pedidos:personal_lista' %}?estado=por_cobrar" class="modulo" data-buscar="pagos cobrar seña saldo deuda plata dinero abono 50">
+          <span class="modulo__icono">{% include "iconos/documento.svg" %}</span>
+          {% if pendientes.por_cobrar.cantidad %}<span class="modulo__contador modulo__contador--pendiente">{{ pendientes.por_cobrar.cantidad }}</span>{% endif %}
+          <span class="modulo__titulo">Pagos por cobrar</span>
+          <span class="modulo__detalle">Pedidos con la seña o el saldo pendiente.</span>
+          <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
+        </a>
+        <a href="{% url 'pedidos:personal_lista' %}?estado=por_cobrar" class="modulo-reverso" inert tabindex="-1">
+          <span class="modulo-reverso__marca" aria-hidden="true">{% include "iconos/documento.svg" %}</span>
+          {% if pendientes.por_cobrar.cantidad %}
+            <span class="modulo-reverso__numero">{{ pendientes.por_cobrar.cantidad }}</span>
+            <span class="modulo-reverso__palabra">por cobrar</span>
+            <span class="modulo-reverso__extra">{{ pendientes.por_cobrar.monto_clp }}</span>
+          {% else %}
+            <span class="modulo-reverso__numero">{% include "iconos/check.svg" %}</span>
+            <span class="modulo-reverso__palabra">Al día</span>
+          {% endif %}
+        </a>
+        <button type="button" class="modulo-giro__volver" aria-label="Volver a Pagos por cobrar" hidden>
+          {% include "iconos/girar.svg" %} Volver
+        </button>
+      </div>
 
-    <a href="{% url 'convenios:listado' %}" class="modulo">               {# RF04 · HU04 #}
-      <span class="modulo__icono">{% include "iconos/sobre.svg" %}</span>
-      <span class="modulo__titulo">Convenios</span>
-      <span class="modulo__detalle">Empresas y sindicatos con convenio, sus códigos y vigencia.</span>
-      <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
-    </a>
+      {# Pendientes: el número va en un globito al frente y en grande al reverso #}
+      <div class="modulo-giro modulo-giro--pendiente" data-giro>
+        <a href="{% url 'pedidos:personal_garantias' %}" class="modulo" data-buscar="garantía garantias reclamo reclamos laboratorio arreglo falla daño">
+          <span class="modulo__icono">{% include "iconos/escudo.svg" %}</span>
+          {% if pendientes.garantias %}<span class="modulo__contador modulo__contador--pendiente">{{ pendientes.garantias }}</span>{% endif %}
+          <span class="modulo__titulo">Garantías</span>
+          <span class="modulo__detalle">Reclamos de los clientes y su seguimiento con el laboratorio.</span>
+          <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
+        </a>
+        <a href="{% url 'pedidos:personal_garantias' %}" class="modulo-reverso" inert tabindex="-1">
+          <span class="modulo-reverso__marca" aria-hidden="true">{% include "iconos/escudo.svg" %}</span>
+          {% if pendientes.garantias %}
+            <span class="modulo-reverso__numero">{{ pendientes.garantias }}</span>
+            <span class="modulo-reverso__palabra">abiertas</span>
+          {% else %}
+            <span class="modulo-reverso__numero">{% include "iconos/check.svg" %}</span>
+            <span class="modulo-reverso__palabra">Al día</span>
+          {% endif %}
+        </a>
+        <button type="button" class="modulo-giro__volver" aria-label="Volver a Garantías" hidden>
+          {% include "iconos/girar.svg" %} Volver
+        </button>
+      </div>
+    </nav>
+  </div>
 
-    <a href="{% url 'contacto:editar' %}" class="modulo">                 {# HU33 · Ciclo 1 #}
-      <span class="modulo__icono">{% include "iconos/telefono.svg" %}</span>
-      <span class="modulo__titulo">Datos de contacto</span>
-      <span class="modulo__detalle">WhatsApp, redes, teléfonos, dirección y horario que ven los clientes.</span>
-      <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
-    </a>
+  <div class="categoria-panel" data-categoria>
+    <h2 class="panel-inicio__subtitulo" id="categoria-citas">Citas</h2>
+    <nav class="modulos" aria-labelledby="categoria-citas">
+      {# Agenda: se da vuelta con las citas de hoy (como los pendientes) #}
+      <div class="modulo-giro modulo-giro--pendiente" data-giro>
+        <a href="{% url 'pedidos:agenda' %}" class="modulo" data-buscar="agenda citas hoy examen visual horas reservas pacientes">                 {# HU07 #}
+          <span class="modulo__icono">{% include "iconos/calendario.svg" %}</span>
+          {% if citas_hoy %}<span class="modulo__contador modulo__contador--pendiente">{{ citas_hoy }}</span>{% endif %}
+          <span class="modulo__titulo">Agenda de citas</span>
+          <span class="modulo__detalle">Los exámenes visuales que agendaron los clientes, día por día.</span>
+          <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
+        </a>
+        <a href="{% url 'pedidos:agenda' %}" class="modulo-reverso" inert tabindex="-1">
+          <span class="modulo-reverso__marca" aria-hidden="true">{% include "iconos/calendario.svg" %}</span>
+          {% if citas_hoy %}
+            <span class="modulo-reverso__numero">{{ citas_hoy }}</span>
+            <span class="modulo-reverso__palabra">cita{{ citas_hoy|pluralize }} hoy</span>
+          {% else %}
+            <span class="modulo-reverso__numero">{% include "iconos/check.svg" %}</span>
+            <span class="modulo-reverso__palabra">Sin citas hoy</span>
+          {% endif %}
+        </a>
+        <button type="button" class="modulo-giro__volver" aria-label="Volver a Agenda de citas" hidden>
+          {% include "iconos/girar.svg" %} Volver
+        </button>
+      </div>
 
-    <a href="{% url 'lotes:lista' %}" class="modulo">                       {# HU28 · Ciclo 2 #}
-      <span class="modulo__icono">{% include "iconos/paquete.svg" %}</span>
-      {% if pendientes.lotes_por_revisar %}<span class="modulo__contador">{{ pendientes.lotes_por_revisar }} por revisar</span>{% endif %}
-      <span class="modulo__titulo">Lotes por revisar</span>
-      <span class="modulo__detalle">Revisa y envía a cada empresa los pedidos con convenio.</span>
-      <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
-    </a>
+      <a href="{% url 'pedidos:horario_citas' %}" class="modulo" data-buscar="horario citas días horas cerrar bloquear feriado vacaciones atención">  {# HU07 #}
+        <span class="modulo__icono">{% include "iconos/reloj.svg" %}</span>
+        <span class="modulo__titulo">Horario de citas</span>
+        <span class="modulo__detalle">Abre o cierra días y horas para que los clientes agenden.</span>
+        <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
+      </a>
 
-    {# Pago 50 % / 50 %: pedidos de particulares y empresas sin convenio     #}
-    {# con el adelanto o el saldo pendiente, y el monto total por cobrar.    #}
-    <a href="{% url 'pedidos:personal_lista' %}?estado=por_cobrar" class="modulo">
-      <span class="modulo__icono">{% include "iconos/documento.svg" %}</span>
-      {% if pendientes.por_cobrar.cantidad %}<span class="modulo__contador">{{ pendientes.por_cobrar.cantidad }} por cobrar</span>{% endif %}
-      <span class="modulo__titulo">Pagos por cobrar</span>
-      <span class="modulo__detalle">
-        {% if pendientes.por_cobrar.cantidad %}
-          {{ pendientes.por_cobrar.monto_clp }} por cobrar · {{ pendientes.por_cobrar.sin_adelanto }} sin seña.
-        {% else %}
-          No hay pagos pendientes de particulares ni empresas sin convenio.
-        {% endif %}
-      </span>
-      <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
-    </a>
+      <div class="modulo-giro" data-giro>
+        <a href="{% url 'pedidos:operativos_citas' %}" class="modulo" data-buscar="operativos terreno empresa faena convenio visita salida">        {# HU07 #}
+          <span class="modulo__icono">{% include "iconos/ubicacion.svg" %}</span>
+          <span class="modulo__titulo">Operativos en terreno</span>
+          <span class="modulo__detalle">Visitas de la óptica a las empresas con convenio.</span>
+          <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
+        </a>
+        <a href="{% url 'pedidos:operativos_citas' %}" class="modulo-reverso" inert tabindex="-1">
+          <span class="modulo-reverso__marca" aria-hidden="true">{% include "iconos/ubicacion.svg" %}</span>
+          <span class="modulo-reverso__numero">{{ resumen.operativos_proximos }}</span>
+          <span class="modulo-reverso__palabra">próximo{{ resumen.operativos_proximos|pluralize }}</span>
+        </a>
+        <button type="button" class="modulo-giro__volver" aria-label="Volver a Operativos en terreno" hidden>
+          {% include "iconos/girar.svg" %} Volver
+        </button>
+      </div>
+    </nav>
+  </div>
 
-    {# Cuentas donde los clientes transfieren la seña (apps/pagos) #}
-    <a href="{% url 'pagos:cuentas' %}" class="modulo">
-      <span class="modulo__icono">{% include "iconos/candado.svg" %}</span>
-      <span class="modulo__titulo">Cuentas para transferencias</span>
-      <span class="modulo__detalle">Las cuentas que ven los clientes al pagar la seña. Puedes tener varias.</span>
-      <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
-    </a>
+  <div class="categoria-panel" data-categoria>
+    <h2 class="panel-inicio__subtitulo" id="categoria-ventas">Ventas</h2>
+    <nav class="modulos" aria-labelledby="categoria-ventas">
+      {# Tarjeta que se da vuelta al pasar el mouse y muestra su número (js/buscar_panel.js) #}
+      <div class="modulo-giro" data-giro>
+        <a href="{% url 'catalogo:administrar' %}" class="modulo" data-buscar="catálogo armazones armazón lentes marcos fotos colores tallas stock precio productos">            {# HU35 · Ciclo 1 #}
+          <span class="modulo__icono">{% include "iconos/gafas.svg" %}</span>
+          <span class="modulo__titulo">Catálogo</span>
+          <span class="modulo__detalle">Agrega armazones con sus fotos, colores, tallas, precios y stock.</span>
+          <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
+        </a>
+        <a href="{% url 'catalogo:administrar' %}" class="modulo-reverso" inert tabindex="-1">
+          <span class="modulo-reverso__marca" aria-hidden="true">{% include "iconos/gafas.svg" %}</span>
+          <span class="modulo-reverso__numero">{{ resumen.armazones_visibles }}</span>
+          <span class="modulo-reverso__palabra">productos</span>
+        </a>
+        <button type="button" class="modulo-giro__volver" aria-label="Volver a Catálogo" hidden>
+          {% include "iconos/girar.svg" %} Volver
+        </button>
+      </div>
 
-    <a href="{% url 'pedidos:historial' %}" class="modulo">                 {# HU29 · Ciclo 3 #}
-      <span class="modulo__icono">{% include "iconos/reloj.svg" %}</span>
-      <span class="modulo__titulo">Historial e informe</span>
-      <span class="modulo__detalle">Todos los pedidos con filtros e informe anual en PDF.</span>
-      <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
-    </a>
+      {# Servicios: un mini menú con Lentes, Laboratorios y Garantía (views_opciones) #}
+      <a href="{% url 'pedidos:opciones' %}" class="modulo" data-buscar="servicios cristales tratamientos precio precios laboratorios garantía plazo antirreflejo">
+        <span class="modulo__icono">{% include "iconos/receta.svg" %}</span>
+        <span class="modulo__titulo">Servicios</span>
+        <span class="modulo__detalle">Cristales y tratamientos con sus precios, laboratorios y la garantía de los lentes.</span>
+        <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
+      </a>
 
-    <a href="{% url 'pedidos:personal_garantias' %}" class="modulo">          {# HU17, HU38 · Ciclo 3 #}
-      <span class="modulo__icono">{% include "iconos/escudo.svg" %}</span>
-      {% if pendientes.garantias %}<span class="modulo__contador">{{ pendientes.garantias }} abierta{{ pendientes.garantias|pluralize }}</span>{% endif %}
-      <span class="modulo__titulo">Garantías</span>
-      <span class="modulo__detalle">Reclamos de los clientes y su seguimiento con el laboratorio.</span>
-      <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
-    </a>
-  </nav>
+      <div class="modulo-giro" data-giro>
+        <a href="{% url 'convenios:listado' %}" class="modulo" data-buscar="convenios empresas sindicatos código descuento áreas vigencia">               {# RF04 · HU04 #}
+          <span class="modulo__icono">{% include "iconos/sobre.svg" %}</span>
+          <span class="modulo__titulo">Convenios</span>
+          <span class="modulo__detalle">Empresas y sindicatos con convenio, sus códigos y vigencia.</span>
+          <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
+        </a>
+        <a href="{% url 'convenios:listado' %}" class="modulo-reverso" inert tabindex="-1">
+          <span class="modulo-reverso__marca" aria-hidden="true">{% include "iconos/sobre.svg" %}</span>
+          <span class="modulo-reverso__numero">{{ resumen.convenios }}</span>
+          <span class="modulo-reverso__palabra">convenio{{ resumen.convenios|pluralize }}</span>
+        </a>
+        <button type="button" class="modulo-giro__volver" aria-label="Volver a Convenios" hidden>
+          {% include "iconos/girar.svg" %} Volver
+        </button>
+      </div>
+
+      {# Cuentas donde los clientes transfieren la seña (apps/pagos) #}
+      <div class="modulo-giro" data-giro>
+        <a href="{% url 'pagos:cuentas' %}" class="modulo" data-buscar="datos bancarios cuentas bancarias banco transferencia transferencias depósito pago">
+          <span class="modulo__icono">{% include "iconos/candado.svg" %}</span>
+          <span class="modulo__titulo">Datos bancarios</span>
+          <span class="modulo__detalle">Las cuentas que ven los clientes al pagar la seña. Puedes tener varias.</span>
+          <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
+        </a>
+        <a href="{% url 'pagos:cuentas' %}" class="modulo-reverso" inert tabindex="-1">
+          <span class="modulo-reverso__marca" aria-hidden="true">{% include "iconos/candado.svg" %}</span>
+          <span class="modulo-reverso__numero">{{ resumen.cuentas_bancarias }}</span>
+          <span class="modulo-reverso__palabra">cuenta{{ resumen.cuentas_bancarias|pluralize }}</span>
+        </a>
+        <button type="button" class="modulo-giro__volver" aria-label="Volver a Datos bancarios" hidden>
+          {% include "iconos/girar.svg" %} Volver
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <div class="categoria-panel" data-categoria>
+    <h2 class="panel-inicio__subtitulo" id="categoria-cuentas">Cuentas</h2>
+    <nav class="modulos" aria-labelledby="categoria-cuentas">
+      {# Tarjeta que se da vuelta al pasar el mouse y muestra su número (js/buscar_panel.js) #}
+      <div class="modulo-giro" data-giro>
+        <a href="{% url 'personal:listado' %}" class="modulo" data-buscar="personal trabajadores trabajador empleados usuarios cuentas crear contraseña">                {# HU20-HU23 · Ciclo 1 #}
+          <span class="modulo__icono">{% include "iconos/usuario.svg" %}</span>
+          <span class="modulo__titulo">Cuentas del personal</span>
+          <span class="modulo__detalle">Crea, edita y desactiva las cuentas de quienes trabajan en la óptica.</span>
+          <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
+        </a>
+        <a href="{% url 'personal:listado' %}" class="modulo-reverso" inert tabindex="-1">
+          <span class="modulo-reverso__marca" aria-hidden="true">{% include "iconos/usuario.svg" %}</span>
+          <span class="modulo-reverso__numero">{{ resumen.personal_activo }}</span>
+          <span class="modulo-reverso__palabra">activas</span>
+        </a>
+        <button type="button" class="modulo-giro__volver" aria-label="Volver a Cuentas del personal" hidden>
+          {% include "iconos/girar.svg" %} Volver
+        </button>
+      </div>
+
+      <a href="{% url 'pedidos:registro_actividad' %}" class="modulo" data-buscar="registro actividad quién hizo responsable auditoría trabajador error cambios bitácora">
+        <span class="modulo__icono">{% include "iconos/reloj.svg" %}</span>
+        <span class="modulo__titulo">Registro de actividad</span>
+        <span class="modulo__detalle">Quién hizo qué con los pedidos, pagos, retiros y garantías.</span>
+        <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
+      </a>
+
+      <a href="{% url 'personal:correo_cliente' %}" class="modulo" data-buscar="correo email cliente cambiar acceso perdió empresa encargado">         {# cuenta que perdió su correo #}
+        <span class="modulo__icono">{% include "iconos/candado.svg" %}</span>
+        <span class="modulo__titulo">Correo de un cliente</span>
+        <span class="modulo__detalle">Cambia el correo de una cuenta que perdió el acceso, como la de una empresa cuyo encargado se fue.</span>
+        <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
+      </a>
+    </nav>
+  </div>
+
+  <div class="categoria-panel" data-categoria>
+    <h2 class="panel-inicio__subtitulo" id="categoria-optica">Óptica e informes</h2>
+    <nav class="modulos" aria-labelledby="categoria-optica">
+      <div class="modulo-giro" data-giro>
+        <a href="{% url 'contacto:editar' %}" class="modulo" data-buscar="contacto whatsapp teléfono redes instagram facebook dirección horario">                 {# HU33 · Ciclo 1 #}
+          <span class="modulo__icono">{% include "iconos/telefono.svg" %}</span>
+          <span class="modulo__titulo">Datos de contacto</span>
+          <span class="modulo__detalle">WhatsApp, redes, teléfonos, dirección y horario que ven los clientes.</span>
+          <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
+        </a>
+        <a href="{% url 'contacto:editar' %}" class="modulo-reverso" inert tabindex="-1">
+          <span class="modulo-reverso__marca" aria-hidden="true">{% include "iconos/telefono.svg" %}</span>
+          <span class="modulo-reverso__numero">{{ resumen.redes }}</span>
+          <span class="modulo-reverso__palabra">red{{ resumen.redes|pluralize:"es" }}</span>
+        </a>
+        <button type="button" class="modulo-giro__volver" aria-label="Volver a Datos de contacto" hidden>
+          {% include "iconos/girar.svg" %} Volver
+        </button>
+      </div>
+
+      <div class="modulo-giro" data-giro>
+        <a href="{% url 'catalogo:banners' %}" class="modulo" data-buscar="banners banner publicidad promociones ofertas imágenes anuncios carrusel">
+          <span class="modulo__icono">{% include "iconos/imagen.svg" %}</span>
+          <span class="modulo__titulo">Banners</span>
+          <span class="modulo__detalle">Imágenes de publicidad que ven los clientes en su inicio y en el catálogo.</span>
+          <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
+        </a>
+        <a href="{% url 'catalogo:banners' %}" class="modulo-reverso" inert tabindex="-1">
+          <span class="modulo-reverso__marca" aria-hidden="true">{% include "iconos/imagen.svg" %}</span>
+          <span class="modulo-reverso__numero">{{ resumen.banners }}</span>
+          <span class="modulo-reverso__palabra">visible{{ resumen.banners|pluralize }}</span>
+        </a>
+        <button type="button" class="modulo-giro__volver" aria-label="Volver a Banners" hidden>
+          {% include "iconos/girar.svg" %} Volver
+        </button>
+      </div>
+
+      <a href="{% url 'pedidos:historial' %}" class="modulo" data-buscar="historial informe reporte anual pdf ventas pedidos estadísticas">                 {# HU29 · Ciclo 3 #}
+        <span class="modulo__icono">{% include "iconos/reloj.svg" %}</span>
+        <span class="modulo__titulo">Historial e informe</span>
+        <span class="modulo__detalle">Todos los pedidos con filtros e informe anual en PDF.</span>
+        <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
+      </a>
+    </nav>
+  </div>
 </section>
 {% endblock %}
 
@@ -173,4 +371,5 @@
 
 {% block scripts %}
   <script src="{% static 'js/menu_lateral.js' %}?v={{ version }}"></script>
+  <script src="{% static 'js/buscar_panel.js' %}?v={{ version }}"></script>
 {% endblock %}

@@ -22,6 +22,7 @@ from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 from apps.catalogo.models import Armazon
+from apps.recetas.models import ClienteInvitado
 import math
 from .models import CodigoVerificacion, Usuario, DatosEmpresa
 from .servicios import (
@@ -196,6 +197,7 @@ def registro(request):
                         giro=datos["empresa_giro"],
                         direccion=datos["empresa_direccion"],
                         cargo=datos["empresa_cargo"],
+                        encargado_rut=datos["encargado_rut"],
                     )
 
         except IntegrityError:
@@ -312,6 +314,10 @@ def verificar_correo(request):
                 if verificado:
                     request.session.pop("usuario_por_verificar_id", None)
                     messages.success(request, mensaje)
+                    # HU32: lo que pidió antes como invitado pasa a su cuenta
+                    pasados = ClienteInvitado.pasar_a_cuenta(usuario)
+                    if pasados:
+                        messages.info(request, f"Pasamos a tu cuenta {pasados} pedido(s) que hiciste sin cuenta.")
 
                     if request.user.is_authenticated:
                         usuario.refresh_from_db()

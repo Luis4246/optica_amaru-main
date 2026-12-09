@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="{% static 'css/paginas/pedido.css' %}?v={{ version }}">
 {% endblock %}
 
-{% block clase_cuerpo %}pagina-pedido{% endblock %}
+{% block clase_cuerpo %}pagina-pedido pagina-ancha{% endblock %}
 
 {% block encabezado %}
   {% with titulo="Pedido "|add:pedido.numero %}
@@ -20,7 +20,7 @@
 {# ======================================================================= #}
 {# ESTADO DEL PEDIDO (HU13) Y PEDIDO RECHAZADO (HU11, HU14)                #}
 {#                                                                         #}
-{# Lo que necesita esta plantilla (PENDIENTE backend · Jorge):             #}
+{# Lo que recibe esta plantilla (presentar.py):                            #}
 {#   pedido: numero, estado, estado_texto, descripcion, plazo,             #}
 {#     beneficiario, con_convenio, empresa, lineas, total_clp,             #}
 {#     descuento_texto, cubre_clp, paga_clp, cuotas, valor_cuota_clp,      #}
@@ -35,7 +35,9 @@
 {# pagar el 100 % o                                                        #}
 {# cancelar (POST a pedidos:decidir con decision = pagar_total | cancelar).#}
 {# ======================================================================= #}
-<section class="detalle-pedido" aria-labelledby="titulo-estado">
+<section class="detalle-pedido columnas-pc" aria-labelledby="titulo-estado">
+  {# En el computador: estado y pago a la izquierda; etapas y comprobante a la derecha #}
+  <div class="columnas-pc__col">
 
   {# ===================================================================== #}
   {# Tarjeta del estado actual                                              #}
@@ -103,6 +105,9 @@
     {% include "pedidos/_por_pagar.html" %}
   {% endif %}
 
+  </div>
+
+  <div class="columnas-pc__col">
   {# ===================================================================== #}
   {# Línea de tiempo con las etapas del pedido                              #}
   {# ===================================================================== #}
@@ -155,7 +160,7 @@
         {% endfor %}
       </ul>
 
-      <p class="ticket__total"><span>Total</span><strong>{{ pedido.total_clp }}</strong></p>
+      <p class="ticket__total"><span>Total <small class="nota-iva">IVA incluido</small></span><strong>{{ pedido.total_clp }}</strong></p>
       {% if pedido.grupal and pedido.factura %}
         <p class="ticket__nota">Neto {{ pedido.factura.neto_clp }} + IVA {{ pedido.factura.iva_clp }}</p>
       {% endif %}
@@ -199,9 +204,10 @@
       <p class="ticket__nota">No reemplaza la boleta o factura: la óptica te la entrega al pagar.</p>
     </div>
   </details>
+  </div>
 
   {# Terminar: volver al inicio (por ejemplo, después de subir el comprobante) #}
-  <div class="detalle-pedido__botones">
+  <div class="detalle-pedido__botones columnas-pc__ancho">
     {% url 'usuarios:inicio_cliente' as url_inicio_cliente %}
     <a href="{{ url_inicio|default:url_inicio_cliente }}" class="boton boton--principal">Listo, volver al inicio</a>
     <a href="{% url 'contacto:contacto' %}" class="boton boton--secundario">¿Dudas? Contáctanos</a>

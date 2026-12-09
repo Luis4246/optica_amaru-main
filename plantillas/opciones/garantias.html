@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Garantía · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/panel_personal.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/administracion.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-panel{% endblock %}
+
+{% block encabezado %}
+  {% include "parciales/_cabecera_panel.html" with panel="gerencia" activa="opciones" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# SERVICIOS · GARANTÍA · solo gerencia · views_opciones.garantias         #}
+{#   politicas: las garantías de la óptica (nombre, meses y cobertura).   #}
+{# El cliente las ve en "Garantía" (mis_garantias.html).                   #}
+{# ======================================================================= #}
+<section class="admin" aria-labelledby="titulo-garantias">
+  <div class="admin__cabecera">
+    <a href="{% url 'pedidos:opciones' %}" class="admin__volver">
+      {% include "iconos/flecha_izquierda.svg" %} Servicios
+    </a>
+    <h1 id="titulo-garantias" class="admin__titulo">Garantía</h1>
+    <p class="admin__intro">Qué cubre la garantía de los lentes. El cliente la ve en "Garantía" y puede reclamar hasta el plazo más largo de las activas.</p>
+  </div>
+
+  <a href="{% url 'pedidos:garantias_nueva' %}" class="boton boton--principal cuentas__nueva">{% include "iconos/mas.svg" %} Agregar garantía</a>
+  <ul class="cuentas-banco">
+    {% for politica in politicas %}
+      <li class="cuenta-banco cuenta-banco--clara{% if not politica.activa %} cuenta-banco--inactiva{% endif %}">
+        <div class="cuenta-banco__cabecera">
+          <span class="cuenta-banco__banco">{{ politica.nombre }}</span>
+          <span class="insignia insignia--{% if politica.activa %}activa">Activa{% else %}inactiva">Desactivada{% endif %}</span>
+        </div>
+        <p class="cuenta-banco__numero">{{ politica.meses }} meses desde el retiro</p>
+        <p class="cuenta-banco__titular">{{ politica.cobertura|linebreaksbr }}</p>
+        <div class="cuenta-banco__acciones">
+          <a href="{% url 'pedidos:garantias_editar' politica.pk %}" class="boton-pequeno">Editar</a>
+          <form method="post" action="{% url 'pedidos:opciones_estado' 'garantia' politica.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="boton-pequeno{% if politica.activa %} boton-pequeno--peligro">Desactivar{% else %} boton-pequeno--exito">Activar{% endif %}</button>
+          </form>
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/menu_lateral.js' %}?v={{ version }}"></script>
+{% endblock %}

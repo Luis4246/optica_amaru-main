@@ -1,0 +1,19 @@
+{% autoescape off %}{% comment %}
+=============================================================================
+CORREO: PEDIDO CANCELADO POR LA ÓPTICA (apps/pedidos/correos.py)
+Se envía cuando el personal cancela el pedido (HU19). Si lo cancela el
+cliente desde su app, no se envía (ya lo sabe).
+pedido: presentar.pedido_dict del Pedido. url_estado: enlace completo.
+contacto: DatosContacto (WhatsApp y teléfono para consultas).
+=============================================================================
+{% endcomment %}Hola, {{ pedido.cliente.nombre }}:
+
+Cancelamos tu pedido {{ pedido.numero }}.{% if motivo %}
+Motivo: {{ motivo }}{% endif %}
+
+Si tienes dudas o quieres hacer un pedido nuevo, escríbenos:
+- WhatsApp: {{ contacto.whatsapp }}
+{% for telefono in contacto.telefonos %}- Teléfono: {{ telefono }}
+{% endfor %}
+Óptica Amaru
+{% endautoescape %}

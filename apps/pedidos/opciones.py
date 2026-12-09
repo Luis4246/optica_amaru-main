@@ -1,10 +1,9 @@
-"""Opciones del pedido mientras no existen sus modelos.
+"""Valores fijos del pedido y las funciones que leen las opciones que edita la gerente.
 
-TEMPORAL (frontend): tipos de cristal, tratamientos, cobertura y cuotas
-escritos aquí para que las pantallas funcionen.
-PENDIENTE (backend · Jorge): modelos TipoCristal y Tratamiento (Evaluación 2).
-La cobertura y el máximo de cuotas ya vienen del Convenio (los define la
-gerente al crearlo); los de abajo solo los usan los datos de ejemplo.
+Los cristales, tratamientos y laboratorios están en la base (OpcionLente y
+Laboratorio): cristales(), tratamientos() y laboratorios() los devuelven.
+La cobertura y el máximo de cuotas vienen del Convenio (los define la
+gerente al crearlo).
 """
 
 from datetime import date
@@ -15,22 +14,30 @@ def pesos(monto):
     return "$" + f"{monto:,}".replace(",", ".")
 
 
-# plazo: tiempo de entrega según el tipo de cristal (RF13)
-CRISTALES = [
-    {"valor": "monofocal", "nombre": "Monofocal", "detalle": "Una sola graduación", "precio": 29990, "plazo": "1 día hábil"},
-    {"valor": "bifocal", "nombre": "Bifocal", "detalle": "Lejos y cerca, con línea", "precio": 49990, "plazo": "3 días hábiles"},
-    {"valor": "multifocal", "nombre": "Multifocal", "detalle": "Todas las distancias, sin línea", "precio": 89990, "plazo": "7 a 10 días hábiles"},
-]
+# Cristales, tratamientos y laboratorios: los edita la gerente (modelos
+# OpcionLente y Laboratorio). Estas funciones devuelven los activos con la
+# misma forma que tenían las listas fijas, para no cambiar las plantillas.
+def _opciones_lente(tipo):
+    from .models import OpcionLente          # aquí: models.py importa este archivo
+    return [{"valor": o.valor, "nombre": o.nombre, "detalle": o.detalle, "precio": o.precio,
+             "precio_clp": pesos(o.precio), "plazo": o.plazo, "dias_plazo": o.dias_plazo}
+            for o in OpcionLente.objects.filter(tipo=tipo, activo=True)]
 
-TRATAMIENTOS = [
-    {"valor": "antirreflejo", "nombre": "Antirreflejo", "detalle": "Menos brillo y reflejos", "precio": 14990},
-    {"valor": "antiempanante", "nombre": "Antiempañante", "detalle": "Para trabajo con cambios de temperatura", "precio": 9990},
-    {"valor": "filtro_azul", "nombre": "Filtro de luz azul", "detalle": "Para pantallas", "precio": 12990},
-    {"valor": "fotocromatico", "nombre": "Fotocromático", "detalle": "Se oscurece con el sol", "precio": 24990},
-]
 
-for _opcion in CRISTALES + TRATAMIENTOS:
-    _opcion["precio_clp"] = pesos(_opcion["precio"])
+def cristales():
+    """[{valor, nombre, detalle, precio, precio_clp, plazo, dias_plazo}] (plazo: RF13)."""
+    return _opciones_lente("cristal")
+
+
+def tratamientos():
+    """[{valor, nombre, detalle, precio, precio_clp}]."""
+    return _opciones_lente("tratamiento")
+
+
+def laboratorios():
+    """Los nombres de los laboratorios activos (orden de trabajo y garantías)."""
+    from .models import Laboratorio
+    return list(Laboratorio.objects.filter(activo=True).values_list("nombre", flat=True))
 
 PARENTESCOS = [
     ("hijo", "Hijo o hija"),
@@ -61,10 +68,6 @@ def pesos_a_numero(texto):
     """"$25.000" -> 25000."""
     return int(str(texto).replace("$", "").replace(".", "").strip() or 0)
 
-
-# Cobertura y cuotas de los pedidos de ejemplo (temporal.py)
-PORCENTAJE_COBERTURA = 50
-CUOTAS_MAXIMO = 6
 
 MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio",
          "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"]

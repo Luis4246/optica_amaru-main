@@ -1,0 +1,14 @@
+{# Imagen del banner con el recuadro naranja de subir archivos (componentes.css). #}
+{# Uso: {% include "catalogo/_campo_imagen_banner.html" with campo=form.imagen texto="Elegir la imagen" %} #}
+<div class="formulario__campo{% if campo.errors %} formulario__campo--error{% endif %}">
+  <span class="formulario__etiqueta">Imagen del banner</span>
+  <input type="file" id="{{ campo.id_for_label }}" name="{{ campo.html_name }}" class="subir-archivo__campo" accept=".jpg,.jpeg,.png"{% if campo.field.required %} required{% endif %}>
+  <label for="{{ campo.id_for_label }}" class="subir-archivo">
+    {% include "iconos/imagen.svg" %}
+    <span class="subir-archivo__texto">
+      <strong>{{ texto }}</strong>
+      <span>JPG o PNG de hasta 5 MB · ideal horizontal, 1200 × 540</span>
+    </span>
+  </label>
+  {% include "parciales/_error_campo.html" with campo=campo %}
+</div>

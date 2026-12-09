@@ -1,0 +1,53 @@
+{% load banners %}
+{# ========================================================================= #}
+{# BANNERS DE PUBLICIDAD (los sube la gerente en Panel > Banners)            #}
+{# Uso: {% include "parciales/_banners.html" %} (Inicio del cliente y panel #}
+{# del trabajador). Si no hay ninguno visible no se muestra nada.           #}
+{# Mosaico: un recuadro grande a la izquierda y dos chicos a la derecha (en #}
+{# el celular, solo el grande). Cada 5 segundos los banners avanzan un      #}
+{# lugar, un recuadro tras otro y con un fundido suave (js/banners.js).     #}
+{# Detrás de cada imagen va la misma imagen difuminada, así un afiche de    #}
+{# cualquier forma se ve completo y lleno.                                  #}
+{# Cada banner: ajuste (llenar o completa) y enfoque (arriba/centro/abajo). #}
+{# Sin JavaScript se ven los 3 primeros, quietos.                           #}
+{# ========================================================================= #}
+{% banners_visibles as banners %}
+{% if banners %}
+  {# El personal no agenda citas: para él los banners no llevan enlace #}
+  {# Con una=True (Inicio del cliente): un solo recuadro por donde van rotando todos #}
+  <section class="mosaico mosaico--{% if una %}1{% elif banners|length >= 3 %}tres{% else %}{{ banners|length }}{% endif %}"
+           aria-roledescription="carrusel" aria-label="Novedades de la óptica" data-banners>
+    {# Cliente: cada casilla es un enlace (sin href si ese banner no lleva a ninguna parte) #}
+    {% for b in banners|slice:":3" %}{% if not una or forloop.first %}
+      {% if user.rol == "gerente" or user.rol == "trabajador" %}
+        <div class="mosaico__casilla{% if forloop.first %} mosaico__casilla--grande{% endif %}" data-casilla>
+      {% else %}
+        <a{% if b.enlace %} href="{{ b.enlace }}"{% endif %} class="mosaico__casilla{% if forloop.first %} mosaico__casilla--grande{% endif %}" data-casilla>
+      {% endif %}
+          {# Una capa por imagen: al cambiar, la nueva aparece encima de a poco (banners.js) #}
+          <div class="mosaico__capa" data-capa>
+            <img src="{{ b.imagen.url }}" alt="" class="mosaico__fondo" data-fondo>
+            <img src="{{ b.imagen.url }}" alt="{{ b.texto }}" class="mosaico__imagen banners__imagen--{{ b.ajuste }} banners__imagen--{{ b.enfoque }}" data-imagen>
+          </div>
+      {% if user.rol == "gerente" or user.rol == "trabajador" %}</div>{% else %}</a>{% endif %}
+    {% endif %}{% endfor %}
+
+    {# Todos los banners, para que banners.js los vaya rotando en las casillas #}
+    {% if banners|length > 1 %}
+      {# Flechas a los lados para pasar de banner (banners.js las muestra) #}
+      <button type="button" class="mosaico__flecha mosaico__flecha--anterior" data-banners-paso="-1" aria-label="Banner anterior" hidden>
+        {% include "iconos/flecha_derecha.svg" %}{# la misma, volteada en el CSS #}
+      </button>
+      <button type="button" class="mosaico__flecha mosaico__flecha--siguiente" data-banners-paso="1" aria-label="Banner siguiente" hidden>
+        {% include "iconos/flecha_derecha.svg" %}
+      </button>
+      <ul hidden data-banners-lista>
+        {% for b in banners %}
+          <li data-src="{{ b.imagen.url }}" data-alt="{{ b.texto }}"
+              data-clase="banners__imagen--{{ b.ajuste }} banners__imagen--{{ b.enfoque }}"
+              data-href="{% if user.rol != 'gerente' and user.rol != 'trabajador' %}{{ b.enlace }}{% endif %}"></li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </section>
+{% endif %}

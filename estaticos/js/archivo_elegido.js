@@ -9,7 +9,7 @@ document.querySelectorAll(".subir-archivo__campo").forEach(function (campo) {
     const boton = document.querySelector('label[for="' + campo.id + '"]');
     const texto = boton ? boton.querySelector("strong") : null;
     if (texto && campo.files.length > 0) {
-      texto.textContent = campo.files[0].name;
+      texto.textContent = campo.files.length > 1 ? campo.files.length + " archivos elegidos" : campo.files[0].name;
     }
   });
 });

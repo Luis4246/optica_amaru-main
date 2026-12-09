@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Informe de operativos en terreno · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/documento.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-documento{% endblock %}
+
+{# Barra con volver e imprimir (no sale en el papel) #}
+{% block encabezado %}
+  {% url 'pedidos:operativos_citas' as url_volver %}
+  {% include "parciales/_barra_documento.html" with volver_url=url_volver volver_texto="Volver a operativos" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# INFORME DE OPERATIVOS EN TERRENO (HU07) · views_citas.informe_operativos #}
+{#   proximos: de hoy en adelante (el más cercano primero).                #}
+{#   realizados: los que ya pasaron (el más nuevo primero).                #}
+{#   Cada uno: nombre_visible, dia, desde, hasta, lugar, cupo, agendadas   #}
+{#   y atendidas. generado y responsable: quién lo hizo y cuándo.          #}
+{# "Descargar PDF" o "Imprimir" (js/imprimir.js).                         #}
+{# ======================================================================= #}
+<article class="hoja" aria-labelledby="titulo-informe">
+
+  <header class="hoja__cabecera">
+    <img src="{% static 'imagenes/logo_optica_amaru_horizontal.png' %}" alt="Óptica Amaru" class="hoja__logo" width="140" height="61">
+    <div class="hoja__titulos">
+      <h1 id="titulo-informe" class="hoja__titulo">Operativos en terreno</h1>
+      <p class="hoja__numero">Generado el {{ generado }}</p>
+    </div>
+  </header>
+
+  <dl class="hoja__datos">
+    <div><dt>Próximos</dt><dd>{{ proximos|length }}</dd></div>
+    <div><dt>Realizados</dt><dd>{{ realizados|length }}</dd></div>
+    <div><dt>Generado por</dt><dd>{{ responsable }}</dd></div>
+  </dl>
+
+  {# ----- Próximos ----- #}
+  <h2 class="hoja__subtitulo">Próximos</h2>
+  {% if proximos %}
+    <table class="hoja__tabla hoja__tabla--texto">
+      <thead><tr><th scope="col">Día</th><th scope="col">Horario</th><th scope="col">A dónde</th><th scope="col">Dirección</th><th scope="col">Citas</th></tr></thead>
+      <tbody>
+        {% for operativo in proximos %}
+          <tr>
+            <td>{{ operativo.dia|date:"d/m/Y" }}</td>
+            <td>{{ operativo.desde|time:"H:i" }} a {{ operativo.hasta|time:"H:i" }}</td>
+            <td>{{ operativo.nombre_visible }}</td>
+            <td>{{ operativo.lugar }}</td>
+            <td>{{ operativo.agendadas }} agendada{{ operativo.agendadas|pluralize }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="hoja__nota">No hay operativos programados.</p>
+  {% endif %}
+
+  {# ----- Historial: los realizados ----- #}
+  <h2 class="hoja__subtitulo">Realizados</h2>
+  {% if realizados %}
+    <table class="hoja__tabla hoja__tabla--texto">
+      <thead><tr><th scope="col">Día</th><th scope="col">Horario</th><th scope="col">A dónde</th><th scope="col">Dirección</th><th scope="col">Atendidas</th></tr></thead>
+      <tbody>
+        {% for operativo in realizados %}
+          <tr>
+            <td>{{ operativo.dia|date:"d/m/Y" }}</td>
+            <td>{{ operativo.desde|time:"H:i" }} a {{ operativo.hasta|time:"H:i" }}</td>
+            <td>{{ operativo.nombre_visible }}</td>
+            <td>{{ operativo.lugar }}</td>
+            <td>{{ operativo.atendidas }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="hoja__nota">Todavía no hay operativos realizados.</p>
+  {% endif %}
+
+  <p class="hoja__nota">Óptica Amaru · Operativos en terreno: empresas con convenio, jardines infantiles, ferias y eventos.</p>
+</article>
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/imprimir.js' %}?v={{ version }}"></script>
+{% endblock %}

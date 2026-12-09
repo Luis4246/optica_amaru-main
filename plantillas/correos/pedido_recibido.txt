@@ -3,7 +3,7 @@
 CORREO: RESUMEN DEL PEDIDO (apps/pedidos/correos.py · enviar_pedido_recibido)
 Se envía a todos los pedidos al aceptar el presupuesto: cliente con cuenta,
 empresa sin convenio e invitado. Es texto simple (sin HTML).
-pedido: el pedido guardado (temporal.py). url_estado: enlace completo para
+pedido: presentar.pedido_dict del Pedido. url_estado: enlace completo para
 ver el estado. cuentas: cuentas para transferir la seña (o vacío).
 =============================================================================
 {% endcomment %}Hola, {{ pedido.cliente.nombre }}:

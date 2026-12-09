@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Registro de actividad · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/documento.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-documento{% endblock %}
+
+{# Barra con volver, imprimir y descargar PDF (no sale en el papel) #}
+{% block encabezado %}
+  {% include "parciales/_barra_documento.html" with volver_url=url_volver volver_texto="Volver al registro" archivo="registro-de-actividad" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# INFORME DEL REGISTRO DE ACTIVIDAD · views_registro.informe_registro     #}
+{# Con los mismos filtros de la pantalla (persona, tipo, fechas y N°).     #}
+{# ======================================================================= #}
+<article class="hoja" aria-labelledby="titulo-informe">
+
+  <header class="hoja__cabecera">
+    <img src="{% static 'imagenes/logo_optica_amaru_horizontal.png' %}" alt="Óptica Amaru" class="hoja__logo" width="140" height="61">
+    <div class="hoja__titulos">
+      <h1 id="titulo-informe" class="hoja__titulo">Registro de actividad del personal</h1>
+      <p class="hoja__numero">Generado el {{ generado }}</p>
+    </div>
+  </header>
+
+  <dl class="hoja__datos">
+    <div><dt>Persona</dt><dd>{{ filtros.persona|default:"Todo el personal" }}</dd></div>
+    <div><dt>Tipo</dt><dd>{{ tipo_texto }}</dd></div>
+    <div><dt>Período</dt><dd>{% if desde or hasta %}{% if desde %}{{ desde|date:"d/m/Y" }}{% else %}…{% endif %} a {% if hasta %}{{ hasta|date:"d/m/Y" }}{% else %}hoy{% endif %}{% else %}Todo{% endif %}</dd></div>
+    <div><dt>Acciones</dt><dd>{{ total }}</dd></div>
+    {% if filtros.numero %}<div><dt>N°</dt><dd>{{ filtros.numero }}</dd></div>{% endif %}
+    <div><dt>Generado por</dt><dd>{{ responsable }}</dd></div>
+  </dl>
+
+  {% if filas %}
+    <table class="hoja__tabla hoja__tabla--texto">
+      <thead><tr><th scope="col">Fecha</th><th scope="col">Persona</th><th scope="col">Tipo</th><th scope="col">N°</th><th scope="col">Qué hizo</th></tr></thead>
+      <tbody>
+        {% for fila in filas %}
+          <tr>
+            <td class="hoja__sin-cortar">{{ fila.fecha|date:"d/m/Y H:i" }}</td>
+            <td>{{ fila.persona }}</td>
+            <td>{{ fila.tipo_texto }}</td>
+            <td class="hoja__sin-cortar">{{ fila.numero }}</td>
+            <td>{{ fila.texto }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="hoja__nota">No hay actividad con esos filtros.</p>
+  {% endif %}
+
+  <p class="hoja__nota">Óptica Amaru · Registro de lo que hizo el personal en la app. No se puede borrar ni editar.</p>
+</article>
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/imprimir.js' %}?v={{ version }}"></script>
+{% endblock %}

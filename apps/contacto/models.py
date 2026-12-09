@@ -6,6 +6,7 @@ primera vez con los valores por defecto de cada campo.
 """
 
 import re
+from datetime import date, datetime, time, timedelta
 
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -52,6 +53,58 @@ def formatear_telefono(valor):
 
 
 # =============================================================================
+# HORARIO DE LUNES A VIERNES
+# =============================================================================
+# La gerente elige a qué hora abre y cierra la óptica de lunes a viernes.
+# Ese horario sale en Contáctanos y también define las horas de las citas:
+# una cada 30 minutos, la última media hora antes de cerrar.
+
+MINUTOS_CITA = 30
+
+
+def horas_cada_media_hora(desde=time(7, 0), hasta=time(22, 0)):
+    """[time(7, 0), time(7, 30), ..., time(22, 0)]: las opciones para abrir y cerrar."""
+    hora = datetime.combine(date.today(), desde)
+    fin = datetime.combine(date.today(), hasta)
+    horas = []
+    while hora <= fin:
+        horas.append(hora.time())
+        hora += timedelta(minutes=MINUTOS_CITA)
+    return horas
+
+
+OPCIONES_HORA = [(h, h.strftime("%H:%M")) for h in horas_cada_media_hora()]
+
+
+def horas_de_citas(abre, cierra):
+    """Las horas de cita entre abre y cierra: ["10:00", "10:30", ..., "18:30"] si abre 10:00 y cierra 19:00."""
+    ultima = (datetime.combine(date.today(), cierra) - timedelta(minutes=MINUTOS_CITA)).time()
+    if ultima < abre:
+        return []
+    return [h.strftime("%H:%M") for h in horas_cada_media_hora(abre, ultima)]
+
+
+def revisar_horario_semana(abre, cierra):
+    """
+    El error al cambiar el horario de lunes a viernes, o "" si se puede.
+    No deja cerrar antes de abrir, ni dejar fuera citas ya agendadas en la óptica.
+    """
+    from django.utils import timezone
+
+    from apps.recetas.models import Cita
+
+    if abre is None or cierra is None or not horas_de_citas(abre, cierra):
+        return "La hora de cierre tiene que ser al menos media hora después de la de apertura."
+    nuevas = [time.fromisoformat(h) for h in horas_de_citas(abre, cierra)]
+    fuera = (Cita.objects.filter(estado="agendada", operativo__isnull=True, dia__gte=timezone.localdate())
+             .exclude(hora__in=nuevas).count())
+    if fuera:
+        return (f"Hay {fuera} cita(s) agendada(s) fuera de ese horario. "
+                "Cancélalas primero desde la agenda o elige otro horario.")
+    return ""
+
+
+# =============================================================================
 # MODELO
 # =============================================================================
 
@@ -87,6 +140,13 @@ class DatosContacto(models.Model):
     direccion = models.CharField(
         "dirección", max_length=150, default="Calama, Región de Antofagasta",
     )
+    # De lunes a viernes: abre y cierra (horario_semana es el texto que se arma con ellas)
+    abre_semana = models.TimeField(
+        "abre (lunes a viernes)", choices=OPCIONES_HORA, default=time(10, 0), db_default=time(10, 0),
+    )
+    cierra_semana = models.TimeField(
+        "cierra (lunes a viernes)", choices=OPCIONES_HORA, default=time(19, 0), db_default=time(19, 0),
+    )
     horario_semana = models.CharField("lunes a viernes", max_length=40, default="10:00 a 19:00")
     horario_sabado = models.CharField("sábado", max_length=40, default="10:00 a 14:00")
     horario_domingo = models.CharField("domingo y festivos", max_length=40, default="Cerrado")
@@ -113,7 +173,13 @@ class DatosContacto(models.Model):
         self.telefono = formatear_telefono(self.telefono)
         if self.telefono_2:
             self.telefono_2 = formatear_telefono(self.telefono_2)
+        # El texto de lunes a viernes siempre igual a las horas elegidas
+        self.horario_semana = f"{self.abre_semana:%H:%M} a {self.cierra_semana:%H:%M}"
         super().save(*args, **kwargs)
+
+    # ----- Horas de las citas en la óptica (views_citas.horas_del_dia) -----
+    def horas_de_citas(self):
+        return horas_de_citas(self.abre_semana, self.cierra_semana)
 
     # ----- Lo que usa la plantilla contacto.html -----
     @property

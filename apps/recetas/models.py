@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from uuid import uuid4
@@ -9,6 +10,7 @@ from django.db import models
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.nucleo.archivos import sha256
 from apps.pedidos.opciones import PARENTESCOS
 from apps.usuarios.validadores import formatear_rut, validar_rut
 
@@ -44,8 +46,7 @@ class ClienteInvitado(models.Model):
     Se crea al firmar el presupuesto, uno por pedido: el RUT lo escribe el
     invitado y nadie lo comprueba, así que no se reutiliza ni se mezcla con
     los datos de otro pedido. Está aquí, junto a Beneficiario, porque es el
-    dueño de la receta que sube.
-    PENDIENTE (backend · Jorge): Pedido.invitado apuntando a este modelo.
+    dueño de la receta que sube. Su pedido lo apunta con Pedido.invitado.
     """
 
     nombres = models.CharField(max_length=60)
@@ -69,6 +70,20 @@ class ClienteInvitado(models.Model):
 
     def get_full_name(self):
         return f"{self.nombres} {self.apellidos}"
+
+    @classmethod
+    def pasar_a_cuenta(cls, usuario):
+        """HU32: pasa a la cuenta nueva los pedidos y recetas que hizo como invitado.
+
+        Pide el mismo RUT y el mismo correo (ya verificado en los dos): el RUT
+        del invitado nadie lo comprueba, así que solo con el RUT cualquiera
+        podría quedarse con pedidos y recetas ajenos. Devuelve cuántos pedidos pasó.
+        """
+        pedidos = 0
+        for invitado in cls.objects.filter(rut=usuario.username, correo__iexact=usuario.email):
+            pedidos += invitado.pedidos.update(cliente=usuario, invitado=None)
+            invitado.recetas.update(titular=usuario, invitado=None)
+        return pedidos
 
     def __str__(self):
         return f"{self.get_full_name()} ({self.rut}, sin cuenta)"
@@ -125,6 +140,9 @@ class Receta(models.Model):
     archivo = models.FileField(upload_to=ruta_receta, validators=[FileExtensionValidator(["jpg", "jpeg", "png", "pdf"])])
     # El archivo se guarda con un nombre al azar; este es el que tenía al subirlo (para mostrarlo)
     nombre_original = models.CharField("nombre del archivo", max_length=255, blank=True, editable=False)
+    # SHA-256 del archivo al subirlo (PS-10): al abrirlo se comprueba que no se alteró.
+    # Vacío en las recetas anteriores a este campo (y en las del script de datos), que no se comprueban.
+    sha256 = models.CharField("SHA-256 del archivo", max_length=64, blank=True, default="", db_default="", editable=False)
     fecha_emision = models.DateField("fecha de emisión")
     subida_en = models.DateTimeField("subida el", auto_now_add=True)
     estado = models.CharField(max_length=12, choices=ESTADOS, default="por_revisar")
@@ -178,7 +196,16 @@ class Receta(models.Model):
         # Antes de super().save() el archivo todavía tiene su nombre original
         if self._state.adding and not self.nombre_original:
             self.nombre_original = Path(self.archivo.name).name
+        if self._state.adding and not self.sha256:
+            self.sha256 = sha256(self.archivo)
         super().save(*args, **kwargs)
+
+    def archivo_integro(self):
+        """False si el archivo guardado ya no tiene el SHA-256 con que se subió; True si coincide o no hay hash."""
+        if not self.sha256:
+            return True
+        with self.archivo.open("rb") as archivo:
+            return sha256(archivo) == self.sha256
 
     def graduacion(self):
         """La graduación como texto para la orden de trabajo ("+1.25", "90°"),
@@ -198,17 +225,16 @@ class Receta(models.Model):
         return datos if tiene_algo else None
 
     def como_dict(self):
-        """Los datos que usan las plantillas (fechas como texto), con la misma
-        forma que tenían las recetas TEMPORALES de apps/pedidos/temporal.py."""
+        """Los datos que usan las plantillas (fechas como texto)."""
         persona = self.beneficiario
         if self.invitado:
             titular, rut = f"{self.invitado.get_full_name()} (sin cuenta)", self.invitado.rut
         else:
-            titular, rut = self.titular.get_full_name() or self.titular.username, self.titular.username
+            titular, rut = self.titular.get_full_name() or self.titular.username, self.titular.rut_persona()
         return {
             "pk": self.pk,
             "archivo": self.nombre_original,
-            "url": reverse("recetas:ver", args=[self.pk]),      # vista protegida (las temporales no tienen)
+            "url": reverse("recetas:ver", args=[self.pk]),      # vista protegida: solo el dueño y el personal
             "emitida": f"{self.fecha_emision:%d/%m/%Y}",
             "vence": f"{self.vence():%d/%m/%Y}",
             "vencida": self.esta_vencida(),
@@ -221,8 +247,181 @@ class Receta(models.Model):
             "cliente": f"{persona.nombre} (carga de {titular})" if persona else titular,
             "rut": persona.rut if persona else rut,
             "graduacion": self.graduacion(),                    # None si aún no se copia
+            # Los mismos campos como números, para llenar el formulario de la graduación
+            "valores": {campo: "" if getattr(self, campo) is None else str(getattr(self, campo))
+                        for campo in ("od_esfera", "od_cilindro", "od_eje", "od_adicion", "oi_esfera",
+                                      "oi_cilindro", "oi_eje", "oi_adicion", "distancia_pupilar")},
         }
 
     def __str__(self):
         persona = self.beneficiario.nombre if self.beneficiario else self.duenio().get_full_name()
         return f"Receta de {persona} (emitida {self.fecha_emision:%d/%m/%Y})"
+
+
+DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
+         "septiembre", "octubre", "noviembre", "diciembre"]
+
+
+def texto_dia(dia):
+    """Ej.: "jueves 19 de noviembre"."""
+    return f"{DIAS[dia.weekday()]} {dia.day} de {MESES[dia.month - 1]}"
+
+
+class Cita(models.Model):
+    """Examen visual en la óptica para quien no tiene receta vigente (HU07, RF07).
+
+    Una cita "agendada" por día y hora: se revisa al agendar (views_citas),
+    porque MariaDB no permite un índice único solo para las agendadas.
+    """
+
+    ESTADOS = [
+        ("agendada", "Agendada"),
+        ("atendida", "Atendida"),
+        ("no_asistio", "No asistió"),
+        ("cancelada", "Cancelada"),
+    ]
+
+    titular = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="citas")
+    # Para quién es: el titular, una de sus cargas o un trabajador de su empresa (solo nombre y RUT)
+    beneficiario = models.ForeignKey(Beneficiario, on_delete=models.SET_NULL, null=True, blank=True, related_name="citas")
+    para = models.CharField("para", max_length=150)
+    para_rut = models.CharField("RUT de quien se atiende", max_length=12)
+    # Vacío = en la óptica; si no, en el operativo en terreno de su convenio
+    operativo = models.ForeignKey("Operativo", on_delete=models.CASCADE, null=True, blank=True, related_name="citas")
+    dia = models.DateField("día")
+    hora = models.TimeField()
+    motivo = models.CharField(max_length=100, default="Examen visual (receta nueva)")
+    estado = models.CharField(max_length=10, choices=ESTADOS, default="agendada")
+    creada = models.DateTimeField(auto_now_add=True)
+    # Quién del personal la marcó atendida, no asistió o cancelada
+    registrada_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                       related_name="citas_registradas")
+
+    class Meta:
+        ordering = ["dia", "hora"]
+
+    # Los nombres que leen las plantillas
+    @property
+    def numero(self):
+        return f"C-{self.pk:04d}"
+
+    @property
+    def dia_texto(self):
+        return texto_dia(self.dia)
+
+    @property
+    def estado_texto(self):
+        return self.get_estado_display()
+
+    @property
+    def proxima(self):
+        return self.estado == "agendada" and self.dia >= timezone.localdate()
+
+    @property
+    def lugar(self):
+        return self.operativo.lugar if self.operativo_id else "Óptica Amaru"
+
+    def __str__(self):
+        return f"Cita {self.numero} · {self.dia:%d/%m/%Y} {self.hora:%H:%M} · {self.para}"
+
+
+class HoraBloqueada(models.Model):
+    """Día u hora en que la óptica no recibe citas: la desactiva la gerente (HU07).
+
+    Sin hora = el día completo. Para volver a activarla se borra la fila.
+    """
+
+    dia = models.DateField("día")
+    hora = models.TimeField(null=True, blank=True)
+    motivo = models.CharField(max_length=100, blank=True)
+    creada_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    creada = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["dia", "hora"]
+        verbose_name = "hora bloqueada"
+        verbose_name_plural = "horas bloqueadas"
+
+    def __str__(self):
+        cuando = f"{self.hora:%H:%M}" if self.hora else "todo el día"
+        return f"{self.dia:%d/%m/%Y} · {cuando}"
+
+
+class Operativo(models.Model):
+    """Operativo en terreno: la óptica atiende fuera de la tienda (HU07).
+
+    Puede ser una empresa con convenio, un jardín infantil, una feria o un
+    evento social: la gerente escribe a dónde va en "nombre". Es un
+    calendario interno: los clientes no agendan en él (la empresa o quien
+    organiza le manda a la óptica la lista de quienes se atienden). Las
+    horas van cada 30 minutos entre "desde" y "hasta", hasta "cupo" citas
+    por hora (pueden ir varios ópticos). No usa los bloqueos de la óptica.
+    """
+
+    # A dónde va: texto libre (antes era solo un convenio). db_default: el
+    # script .sql de datos de muestra puede insertar operativos sin nombre.
+    nombre = models.CharField("a dónde va", max_length=100, default="", db_default="",
+                              help_text="Ej.: Minera Ejemplo, Jardín infantil Los Copihues, feria de salud")
+    # Opcional: los operativos antiguos guardan el convenio con el que se crearon
+    convenio = models.ForeignKey("convenios.Convenio", on_delete=models.SET_NULL, null=True, blank=True,
+                                 related_name="operativos")
+    dia = models.DateField("día")
+    desde = models.TimeField()
+    hasta = models.TimeField(help_text="Hora en que termina: la última cita empieza 30 minutos antes.")
+    lugar = models.CharField("dirección", max_length=150, help_text="Ej.: Faena Radomiro Tomic, policlínico")
+    cupo = models.PositiveSmallIntegerField("citas por hora", default=1,
+                                            validators=[MinValueValidator(1), MaxValueValidator(10)])
+    creado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["dia", "desde"]
+        verbose_name_plural = "operativos"
+
+    # ----- Próximos y realizados -----
+    # Un operativo queda "realizado" cuando ya pasó su día o, si es hoy,
+    # cuando ya pasó su hora de término ("hasta").
+    @staticmethod
+    def _ya_termino():
+        ahora = timezone.localtime()
+        return models.Q(dia__lt=ahora.date()) | models.Q(dia=ahora.date(), hasta__lte=ahora.time())
+
+    @classmethod
+    def proximos(cls):
+        return cls.objects.exclude(cls._ya_termino())
+
+    @classmethod
+    def realizados(cls):
+        return cls.objects.filter(cls._ya_termino())
+
+    @property
+    def realizado(self):
+        ahora = timezone.localtime()
+        return self.dia < ahora.date() or (self.dia == ahora.date() and self.hasta <= ahora.time())
+
+    def clean(self):
+        if self.desde and self.hasta and self.desde >= self.hasta:
+            raise ValidationError({"hasta": "Debe terminar después de la hora de inicio."})
+
+    def horas(self):
+        """"08:00", "08:30", ... hasta media hora antes de "hasta"."""
+        inicio = datetime.combine(self.dia, self.desde)
+        fin = datetime.combine(self.dia, self.hasta)
+        horas = []
+        while inicio + timedelta(minutes=30) <= fin:
+            horas.append(inicio.strftime("%H:%M"))
+            inicio += timedelta(minutes=30)
+        return horas
+
+    @property
+    def dia_texto(self):
+        return texto_dia(self.dia)
+
+    @property
+    def nombre_visible(self):
+        """El nombre escrito o, en los antiguos, la empresa del convenio."""
+        return self.nombre or (self.convenio.empresa if self.convenio_id else "Operativo en terreno")
+
+    def __str__(self):
+        return f"{self.nombre_visible} · {self.dia:%d/%m/%Y} {self.desde:%H:%M}-{self.hasta:%H:%M} · {self.lugar}"

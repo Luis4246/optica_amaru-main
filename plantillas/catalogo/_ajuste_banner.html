@@ -1,0 +1,23 @@
+{# ========================================================================= #}
+{# AJUSTE DE LA IMAGEN DEL BANNER, con una vista previa del recuadro como   #}
+{# lo verá el cliente: la imagen y detrás la misma imagen difuminada        #}
+{# (js/banners_admin.js la actualiza al elegir otra imagen, ajuste o        #}
+{# enfoque).                                                                 #}
+{# Uso: {% include "catalogo/_ajuste_banner.html" with form=form imagen="" %} #}
+{#   imagen: URL de la imagen actual (al editar) o vacío (banner nuevo).    #}
+{# ========================================================================= #}
+<div class="ajuste-banner" data-ajuste-banner>
+  <div class="ajuste-banner__campos">
+    {% include "parciales/_campo_formulario.html" with campo=form.ajuste %}
+    {% include "parciales/_campo_formulario.html" with campo=form.enfoque %}
+  </div>
+  <figure class="ajuste-banner__vista">
+    <div class="mosaico__casilla ajuste-banner__recuadro">
+      <img src="{{ imagen }}" alt="" class="mosaico__fondo" data-vista-fondo{% if not imagen %} hidden{% endif %}>
+      <img src="{{ imagen }}" alt="" class="mosaico__imagen banners__imagen--{{ form.ajuste.value|default:'completa' }} banners__imagen--{{ form.enfoque.value|default:'centro' }}"
+           data-vista-imagen{% if not imagen %} hidden{% endif %}>
+      <span class="ajuste-banner__vacio" data-vista-vacio{% if imagen %} hidden{% endif %}>Elige una imagen para ver cómo queda</span>
+    </div>
+    <figcaption class="formulario__ayuda">Así la ven los clientes.</figcaption>
+  </figure>
+</div>

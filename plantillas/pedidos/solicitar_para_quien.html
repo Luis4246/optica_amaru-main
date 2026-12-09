@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="{% static 'css/paginas/pedido.css' %}?v={{ version }}">
 {% endblock %}
 
-{% block clase_cuerpo %}pagina-pedido{% endblock %}
+{% block clase_cuerpo %}pagina-pedido pagina-ancha{% endblock %}
 
 {% block encabezado %}
   {% url 'usuarios:inicio_cliente' as url_inicio %}
@@ -19,7 +19,7 @@
 {# ======================================================================= #}
 {# SOLICITAR LENTES · PASO 1: para quién y receta (HU08, HU05, HU09)       #}
 {#                                                                         #}
-{# Lo que necesita esta plantilla (PENDIENTE backend · Jorge y Guido):     #}
+{# Lo que recibe esta plantilla:                                           #}
 {#   titular: nombre y rut del cliente con sesión.                         #}
 {#   receta: la última receta del cliente (emitida, vence, estado) o None. #}
 {#   parentescos: pares (valor, texto) para la carga familiar.             #}
@@ -36,7 +36,7 @@
 <section class="pedido" aria-labelledby="titulo-paso">
   {% include "parciales/_pasos_pedido.html" with paso=1 %}
 
-  <form method="post" enctype="multipart/form-data" class="pedido__formulario" novalidate>
+  <form method="post" enctype="multipart/form-data" class="pedido__formulario columnas-pc" novalidate>
     {% csrf_token %}
 
     {% if form %}{% include "parciales/_alerta_formulario.html" with formulario=form %}{% endif %}
@@ -143,19 +143,19 @@
       </div>
 
       <label class="opcion-pedido">
-        <input type="radio" name="receta" value="sin_receta" class="opcion-pedido__control" id="receta-sin">
+        <input type="radio" name="receta" value="sin_receta" class="opcion-pedido__control" id="receta-sin" {% if seleccion.receta == "sin_receta" %}checked{% endif %}>
         <span class="opcion-pedido__marca" aria-hidden="true"></span>
         <span class="opcion-pedido__texto">
-          <span class="opcion-pedido__nombre">No tengo receta</span>
-          <span class="opcion-pedido__detalle">Necesitas un examen visual antes de pedir</span>
+          <span class="opcion-pedido__nombre">Sin graduación</span>
+          <span class="opcion-pedido__detalle">No tengo receta: solo el armazón (lentes de sol o de seguridad sin aumento)</span>
         </span>
       </label>
 
-      {# Sin receta: agenda su examen visual en la app (HU07, views_citas.py) #}
+      {# Sin graduación: se cobra solo el armazón. Si necesita aumento, agenda su examen (HU07) #}
       <div class="opcion-extra opcion-extra--sin-receta">
         <div class="aviso-pedido">
           {% include "iconos/calendario.svg" %}
-          <p>Primero necesitas un examen visual. <a href="{% url 'pedidos:nueva_cita' %}">Agenda tu cita aquí</a> y, con tu receta nueva, vuelves a solicitar tus lentes.</p>
+          <p>Se cobra solo el armazón, sin cristales con aumento. Si necesitas graduación, <a href="{% url 'pedidos:nueva_cita' %}">agenda tu examen visual</a>.</p>
         </div>
       </div>
     </fieldset>

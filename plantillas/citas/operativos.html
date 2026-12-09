@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Operativos en terreno · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/panel_personal.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/administracion.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/citas.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-panel{% endblock %}
+
+{% block encabezado %}
+  {% include "parciales/_cabecera_panel.html" with panel=panel activa="operativos" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# OPERATIVOS EN TERRENO (HU07) · views_citas.operativos_citas · gerente   #}
+{# Diseño: tarjetas de administración (administracion.css). El enlace    #}
+{# está en el menú de gerencia.                                            #}
+{#                                                                         #}
+{# Recibe:                                                                 #}
+{#   panel: "gerencia".                                                    #}
+{#   operativos: de hoy en adelante; realizados: el historial (los ya      #}
+{#   pasados, del más nuevo al más antiguo). Cada uno (Operativo):          #}
+{#   nombre_visible, dia_texto, desde,                                      #}
+{#     hasta, lugar, cupo (citas por hora), agendadas y atendidas.         #}
+{#   hoy: la fecha de hoy (para marcar el de hoy). Un operativo pasa al   #}
+{#   historial cuando ya pasó su día o, si es hoy, su hora de término.     #}
+{# "Informe en PDF": views_citas.informe_operativos (todos los operativos).#}
+{# Al programar uno se avisa por correo al equipo (correos.py).            #}
+{#   form: OperativoForm (nombre, lugar, dia, cupo, desde, hasta); si      #}
+{#     hubo error, trae lo escrito y los errores.                          #}
+{# Crear (POST): los campos del form. Eliminar (POST): accion=eliminar y   #}
+{#   operativo=<id>. No elimina si tiene citas sin cancelar.               #}
+{# Solo para el personal: el cliente no agenda en un operativo (quien     #}
+{# organiza le manda a la óptica la lista de quienes se atienden).         #}
+{# "A dónde va" es texto libre: empresa, jardín infantil, feria, evento.  #}
+{# ======================================================================= #}
+<section class="admin" aria-labelledby="titulo-operativos">
+  <div class="admin__cabecera">
+    <a href="{% url 'usuarios:inicio_gerencia' %}" class="admin__volver">{% include "iconos/flecha_izquierda.svg" %} Panel de gerencia</a>
+    <h1 id="titulo-operativos" class="admin__titulo">Operativos en terreno</h1>
+    <p class="admin__intro">Días en que la óptica atiende fuera de la tienda: en una empresa con convenio, un jardín infantil, una feria o un evento. Los clientes no los ven: se atiende a las personas de la lista que envía quien organiza.</p>
+    <div class="admin__acciones">
+      <a href="{% url 'pedidos:horario_citas' %}" class="boton boton--secundario admin__accion">
+        {% include "iconos/reloj.svg" %} Horario de la óptica
+      </a>
+      <a href="{% url 'pedidos:informe_operativos' %}" class="boton boton--secundario admin__accion">
+        {% include "iconos/documento.svg" %} Informe en PDF
+      </a>
+    </div>
+  </div>
+
+
+  {# ----- Programar un operativo: primero el botón, al tocarlo el formulario ----- #}
+  {# (<details>, como en Certificaciones). Si al guardar hubo un error, vuelve    #}
+  {# abierto para corregirlo. "Cancelar" vuelve a cargar la página (cerrado).     #}
+  <details class="agregar-desplegable"{% if form.errors %} open{% endif %}>
+  <summary class="boton boton--principal agregar-desplegable__boton">{% include "iconos/mas.svg" %} Programar operativo</summary>
+  <form method="post" class="tarjeta-formulario formulario" novalidate>
+    {% csrf_token %}
+    {% include "parciales/_alerta_formulario.html" with formulario=form %}
+    <fieldset class="tarjeta-formulario__grupo">
+      <legend class="tarjeta-formulario__subtitulo">Nuevo operativo</legend>
+      <div class="formulario__dos-columnas">
+        {% include "parciales/_campo_formulario.html" with campo=form.nombre %}
+        {% include "parciales/_campo_formulario.html" with campo=form.lugar %}
+      </div>
+      <div class="formulario__dos-columnas">
+        {% include "parciales/_campo_formulario.html" with campo=form.dia %}
+        {% include "parciales/_campo_formulario.html" with campo=form.cupo %}
+      </div>
+      <div class="formulario__dos-columnas">
+        {% include "parciales/_campo_formulario.html" with campo=form.desde %}
+        {% include "parciales/_campo_formulario.html" with campo=form.hasta %}
+      </div>
+      <p class="formulario__ayuda">De lunes a viernes, desde mañana y hasta 30 días más. Las citas se dan cada 30 minutos.</p>
+    </fieldset>
+    <div class="formulario-botones">
+      <button type="submit" class="boton boton--principal">{% include "iconos/check.svg" %} Guardar operativo</button>
+      <a href="{% url 'pedidos:operativos_citas' %}" class="boton boton--secundario">Cancelar</a>
+    </div>
+  </form>
+  </details>
+
+  {% if operativos %}
+    <h2 class="admin__subtitulo">Próximos</h2>
+    <p class="admin__conteo">{{ operativos|length }} operativo{{ operativos|length|pluralize }} programado{{ operativos|length|pluralize }}</p>
+    <ul class="lista-admin">
+      {% for operativo in operativos %}
+        <li class="fila-admin">
+          <span class="fila-admin__avatar" aria-hidden="true">{% include "iconos/calendario.svg" %}</span>
+          <div class="fila-admin__datos">
+            <p class="fila-admin__nombre">{{ operativo.nombre_visible }}</p>
+            <p class="fila-admin__detalle">{{ operativo.dia_texto|capfirst }} · {{ operativo.desde|time:"H:i" }} a {{ operativo.hasta|time:"H:i" }}</p>
+            <p class="fila-admin__detalle">{{ operativo.lugar }}</p>
+            <div class="fila-admin__etiquetas">
+              {% if operativo.dia == hoy %}<span class="insignia insignia--aviso">Hoy</span>{% endif %}
+              <span class="insignia insignia--activa">{{ operativo.agendadas }} cita{{ operativo.agendadas|pluralize }}</span>
+              <span class="insignia">{{ operativo.cupo }} por hora</span>
+            </div>
+          </div>
+          <div class="fila-admin__acciones operativo__acciones">
+            {# Editar: el formulario se abre en la misma tarjeta (<details>) #}
+            <details class="operativo__editar">
+              <summary class="boton-pequeno">Editar</summary>
+              <form method="post" class="formulario operativo__formulario" novalidate>
+                {% csrf_token %}
+                <input type="hidden" name="accion" value="editar">
+                <input type="hidden" name="operativo" value="{{ operativo.pk }}">
+                {% include "parciales/_campo_formulario.html" with campo=operativo.edicion.nombre %}
+                {% include "parciales/_campo_formulario.html" with campo=operativo.edicion.lugar %}
+                {% include "parciales/_campo_formulario.html" with campo=operativo.edicion.dia %}
+                <div class="formulario__dos-columnas">
+                  {% include "parciales/_campo_formulario.html" with campo=operativo.edicion.desde %}
+                  {% include "parciales/_campo_formulario.html" with campo=operativo.edicion.hasta %}
+                </div>
+                {% include "parciales/_campo_formulario.html" with campo=operativo.edicion.cupo %}
+                <button type="submit" class="boton boton--secundario">Guardar cambios</button>
+              </form>
+            </details>
+            {# Eliminar solo si aún no ocurre; el de hoy queda y pasa al historial mañana #}
+            {% if operativo.dia > hoy %}
+              <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="operativo" value="{{ operativo.pk }}">
+                <button type="submit" name="accion" value="eliminar" class="boton-pequeno boton-pequeno--peligro">Eliminar</button>
+              </form>
+            {% endif %}
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="vacio">
+      <span class="vacio__icono">{% include "iconos/calendario.svg" %}</span>
+      <p class="vacio__titulo">No hay operativos programados</p>
+      <p class="vacio__detalle">Programa uno con el botón de arriba.</p>
+    </div>
+  {% endif %}
+
+  {# ----- Historial: los operativos que ya pasaron (no se eliminan) ----- #}
+  {% if realizados %}
+    <details class="historial-operativos">
+      <summary class="historial-operativos__titulo">
+        {% include "iconos/reloj.svg" %} Historial · {{ realizados|length }} operativo{{ realizados|length|pluralize }} realizado{{ realizados|length|pluralize }}
+      </summary>
+      <ul class="lista-admin">
+        {% for operativo in realizados %}
+          <li class="fila-admin fila-admin--inactiva">
+            <span class="fila-admin__avatar" aria-hidden="true">{% include "iconos/check.svg" %}</span>
+            <div class="fila-admin__datos">
+              <p class="fila-admin__nombre">{{ operativo.nombre_visible }}</p>
+              <p class="fila-admin__detalle">{{ operativo.dia|date:"d/m/Y" }} · {{ operativo.desde|time:"H:i" }} a {{ operativo.hasta|time:"H:i" }}</p>
+              <p class="fila-admin__detalle">{{ operativo.lugar }}</p>
+              <div class="fila-admin__etiquetas">
+                <span class="insignia insignia--realizado">{% include "iconos/check.svg" %} Operativo realizado</span>
+                <span class="insignia insignia--activa">{{ operativo.atendidas }} atendida{{ operativo.atendidas|pluralize }}</span>
+              </div>
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    </details>
+  {% endif %}
+
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/menu_lateral.js' %}?v={{ version }}"></script>
+{% endblock %}

@@ -14,7 +14,7 @@
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  max-width: 440px;
+  max-width: var(--ancho-pagina);
   margin: 0 auto;
   padding: 0.75rem var(--espacio-medio) 0;
 }

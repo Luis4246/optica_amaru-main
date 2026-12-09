@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="{% static 'css/paginas/pedido.css' %}?v={{ version }}">
 {% endblock %}
 
-{% block clase_cuerpo %}pagina-pedido{% endblock %}
+{% block clase_cuerpo %}pagina-pedido pagina-ancha{% endblock %}
 
 {% block encabezado %}
   {% url 'usuarios:inicio_cliente' as url_inicio %}
@@ -19,7 +19,7 @@
 {# ======================================================================= #}
 {# MI RECETA (HU05, HU06)                                                  #}
 {#                                                                         #}
-{# Lo que necesita esta plantilla (PENDIENTE backend · Guido):             #}
+{# Lo que recibe esta plantilla (modelo Receta, apps/recetas):             #}
 {#   receta: la última del cliente o None. Con archivo (nombre), emitida,  #}
 {#     vence, subida y estado: por_revisar | revisada | vencida.          #}
 {#   cargas: [{nombre, receta}] la última receta de cada carga familiar.  #}
@@ -30,8 +30,11 @@
 {# máx. 5 MB) y fecha_emision. La óptica no aprueba ni rechaza la receta:  #}
 {# solo revisa que no tenga más de un año (HU06).                          #}
 {# ======================================================================= #}
-<section class="receta" aria-labelledby="titulo-receta">
+<section class="receta columnas-pc" aria-labelledby="titulo-receta">
   <h2 id="titulo-receta" class="solo-lector">Mi receta</h2>
+
+  {# En el computador: las recetas a la izquierda y "Subir" a la derecha #}
+  <div class="columnas-pc__col">
 
   {# ===================================================================== #}
   {# Receta actual                                                          #}
@@ -91,6 +94,9 @@
     </ul>
   {% endif %}
 
+  </div>
+
+  <div class="columnas-pc__col">
   {# ===================================================================== #}
   {# Subir una receta (propia o de otro profesional)                        #}
   {# ===================================================================== #}
@@ -120,6 +126,7 @@
     {% include "iconos/candado.svg" %}
     <span>Tu receta es un dato de salud: solo la ve el personal de la óptica que atiende tu pedido.</span>
   </p>
+  </div>
 </section>
 {% endblock %}
 

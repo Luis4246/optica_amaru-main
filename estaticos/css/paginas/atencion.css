@@ -377,13 +377,15 @@
 
 .montos-atencion li {
   display: flex;
+  flex-wrap: wrap;                     /* si no cabe, el monto baja a otra línea */
   justify-content: space-between;
-  gap: 1rem;
+  column-gap: 1rem;
   padding: 0.45rem 0;
   border-bottom: 1px dashed var(--color-borde);
 }
 
 .montos-atencion li span:last-child {
+  margin-left: auto;                   /* siempre a la derecha */
   text-align: right;
   white-space: nowrap;
 }
@@ -1008,9 +1010,14 @@
    COMPUTADOR DE LA ÓPTICA
    ============================================================================= */
 @media (min-width: 640px) {
+  /* Tablet: quién es arriba (ancho completo); la fecha y el botón abajo, lado a lado */
   .fila-receta {
-    grid-template-columns: 1fr 17rem 11rem;
+    grid-template-columns: minmax(0, 1fr) 11rem;
     align-items: center;
+  }
+
+  .fila-receta__datos {
+    grid-column: 1 / -1;
   }
 
   .fila-receta--cerrada {
@@ -1055,6 +1062,17 @@
 
   .pedido-del-lote__acciones .responder {
     flex-direction: column;
+  }
+}
+
+@media (min-width: 1024px) {
+  /* Computador: quién es, la fecha y el botón en una sola fila */
+  .fila-receta {
+    grid-template-columns: minmax(0, 1fr) 17rem 11rem;
+  }
+
+  .fila-receta__datos {
+    grid-column: auto;
   }
 }
 
@@ -1226,4 +1244,261 @@
 
 .pago-cliente--vencido .icono {
   color: var(--color-error);
+}
+
+/* =============================================================================
+   COPIAR LA GRADUACIÓN (parciales/_graduacion.html): detalle del pedido del
+   personal y Recetas por revisar
+   ============================================================================= */
+.graduacion {
+  grid-column: 1 / -1;
+  margin-top: 0.6rem;
+}
+
+.graduacion summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--color-naranja-oscuro);
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.graduacion summary::-webkit-details-marker {
+  display: none;
+}
+
+.graduacion summary .icono {
+  width: 16px;
+  height: 16px;
+}
+
+.graduacion__formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-top: 0.6rem;
+  padding: 0.75rem;
+  border: 1.5px solid var(--color-borde-campo);
+  border-radius: var(--radio-campo);
+  background: var(--color-pantalla);
+}
+
+.graduacion__ayuda {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--color-texto-suave);
+}
+
+.graduacion__tabla {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0.3rem;
+  table-layout: fixed;
+}
+
+.graduacion__tabla th {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--color-texto-suave);
+  text-align: center;
+}
+
+.graduacion__tabla th[scope="row"] {
+  width: 2.2rem;
+  color: var(--color-naranja-oscuro);
+}
+
+.graduacion__campo {
+  width: 100%;
+  min-width: 0;
+  padding: 0.45rem 0.15rem;
+  border: 1.5px solid var(--color-borde-campo);
+  border-radius: 8px;
+  background: var(--color-pantalla);
+  color: var(--color-texto);
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+/* Sin las flechitas del número: en la columna angosta tapan el valor (-1.75) */
+.graduacion__campo {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.graduacion__campo::-webkit-inner-spin-button,
+.graduacion__campo::-webkit-outer-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+.graduacion__campo:focus {
+  border-color: var(--color-coral);
+  outline: none;
+}
+
+.graduacion__dp {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.graduacion__dp .graduacion__campo {
+  max-width: 6rem;
+}
+
+.graduacion .boton-pequeno {
+  align-self: flex-end;
+}
+
+
+/* ---------- Firma del cliente (imagen que dibujó al aceptar) ----------
+   Fondo blanco también en modo nocturno: el trazo es oscuro. */
+.firma-cliente__imagen {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--color-borde);
+  border-radius: 10px;
+  background: #FFFFFF;
+}
+
+
+/* ---------- Datos de la óptica: boleta y nota interna ----------
+   Guardados: se ven como texto y "Editar datos" abre el formulario.
+   Sin datos: el formulario se ve abierto y sin el botón. */
+.datos-optica {
+  margin-top: 0.85rem;
+}
+
+.datos-optica--vacio {
+  margin-top: 0;
+}
+
+.datos-optica__editar {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.35rem 0.9rem;
+  border: 1.5px solid var(--color-naranja-logo);
+  border-radius: 999px;
+  background: var(--color-pantalla);
+  color: var(--color-naranja-oscuro);
+  font-size: 0.85rem;
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+}
+
+.datos-optica__editar::-webkit-details-marker {
+  display: none;
+}
+
+.datos-optica__editar:hover {
+  background: var(--color-naranja-suave);
+}
+
+/* Abierto: el botón dice "Cancelar" y el formulario queda debajo */
+.datos-optica[open] .datos-optica__editar {
+  margin-bottom: 0.85rem;
+  font-size: 0;
+}
+
+.datos-optica[open] .datos-optica__editar::after {
+  content: "Cancelar";
+  font-size: 0.85rem;
+}
+
+.datos-optica--vacio .datos-optica__editar {
+  display: none;
+}
+
+.datos-optica__nota {
+  font-weight: 400;
+  white-space: normal;
+}
+
+
+/* ---------- Avisar al cliente por WhatsApp (tarjeta Cliente) ----------
+   Verde de WhatsApp (el mismo de Contáctanos), con buen contraste. */
+.aviso-whatsapp {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.9rem;
+  padding-top: 0.9rem;
+  border-top: 1px dashed var(--color-borde);
+}
+
+.aviso-whatsapp__boton {
+  gap: 0.45rem;
+  background: #1C8C4E;
+  color: #FFFFFF;
+}
+
+.aviso-whatsapp__boton:hover {
+  background: #17763F;
+  color: #FFFFFF;
+}
+
+.aviso-whatsapp__boton .icono {
+  width: 18px;
+  height: 18px;
+}
+
+.aviso-whatsapp__vista summary {
+  color: var(--color-naranja-oscuro);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.aviso-whatsapp__vista p {
+  margin: 0.5rem 0 0;
+  padding: 0.65rem 0.8rem;
+  border-radius: 10px;
+  background: #E3F3EA;
+  color: #1A1A1A;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.aviso-whatsapp__nota {
+  margin: 0.5rem 0 0;
+  font-size: 0.78rem;
+  color: var(--color-texto-suave);
+}
+
+
+/* ---------- Garantía recibida: los dos primeros pasos ----------
+   1. Pedir que traiga los lentes (correo automático + WhatsApp).
+   2. Cuando los trae, empezar la revisión. */
+.pasos-garantia {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin: 0;
+  padding-left: 1.25rem;
+  font-size: 0.9rem;
+}
+
+.pasos-garantia li::marker {
+  color: var(--color-naranja-oscuro);
+  font-weight: 700;
+}
+
+.pasos-garantia .aviso-whatsapp {
+  margin-top: 0.6rem;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.pasos-garantia__accion {
+  margin-top: 0.6rem;
 }

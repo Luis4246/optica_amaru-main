@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Servicios · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/panel_personal.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/administracion.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-panel{% endblock %}
+
+{% block encabezado %}
+  {% include "parciales/_cabecera_panel.html" with panel="gerencia" activa="opciones" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# SERVICIOS DE LA ÓPTICA · solo gerencia · views_opciones.inicio_opciones #}
+{# Un mini menú con tres partes para no llenar el panel de gerencia:       #}
+{# Cada tarjeta se da vuelta al pasar el mouse y muestra cuántos activos  #}
+{# hay (lentes, laboratorios y garantías), igual que el panel de gerencia #}
+{# (js/buscar_panel.js).                                                   #}
+{# ======================================================================= #}
+<section class="admin" aria-labelledby="titulo-servicios">
+  <div class="admin__cabecera">
+    <a href="{% url 'usuarios:inicio_gerencia' %}" class="admin__volver">
+      {% include "iconos/flecha_izquierda.svg" %} Panel de gerencia
+    </a>
+    <h1 id="titulo-servicios" class="admin__titulo">Servicios</h1>
+    <p class="admin__intro">Lo que vende la óptica y cómo lo atiende. Elige qué quieres revisar.</p>
+  </div>
+
+  <nav class="modulos" aria-label="Servicios de la óptica">
+    <div class="modulo-giro" data-giro>
+      <a href="{% url 'pedidos:opciones_lentes' %}" class="modulo">
+        <span class="modulo__icono">{% include "iconos/gafas.svg" %}</span>
+        <span class="modulo__titulo">Lentes</span>
+        <span class="modulo__detalle">Cristales y tratamientos que eligen los clientes, con su precio y plazo de entrega.</span>
+        <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
+      </a>
+      <a href="{% url 'pedidos:opciones_lentes' %}" class="modulo-reverso" inert tabindex="-1">
+        <span class="modulo-reverso__marca" aria-hidden="true">{% include "iconos/gafas.svg" %}</span>
+        <span class="modulo-reverso__numero">{{ lentes }}</span>
+        <span class="modulo-reverso__palabra">activo{{ lentes|pluralize }}</span>
+      </a>
+      <button type="button" class="modulo-giro__volver" aria-label="Volver a Lentes" hidden>
+        {% include "iconos/girar.svg" %} Volver
+      </button>
+    </div>
+    <div class="modulo-giro" data-giro>
+      <a href="{% url 'pedidos:opciones_laboratorios' %}" class="modulo">
+        <span class="modulo__icono">{% include "iconos/paquete.svg" %}</span>
+        <span class="modulo__titulo">Laboratorios</span>
+        <span class="modulo__detalle">Dónde se fabrican los lentes. Salen en la orden de trabajo y en las garantías.</span>
+        <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
+      </a>
+      <a href="{% url 'pedidos:opciones_laboratorios' %}" class="modulo-reverso" inert tabindex="-1">
+        <span class="modulo-reverso__marca" aria-hidden="true">{% include "iconos/paquete.svg" %}</span>
+        <span class="modulo-reverso__numero">{{ laboratorios }}</span>
+        <span class="modulo-reverso__palabra">activo{{ laboratorios|pluralize }}</span>
+      </a>
+      <button type="button" class="modulo-giro__volver" aria-label="Volver a Laboratorios" hidden>
+        {% include "iconos/girar.svg" %} Volver
+      </button>
+    </div>
+    <div class="modulo-giro" data-giro>
+      <a href="{% url 'pedidos:opciones_garantias' %}" class="modulo">
+        <span class="modulo__icono">{% include "iconos/escudo.svg" %}</span>
+        <span class="modulo__titulo">Garantía</span>
+        <span class="modulo__detalle">Qué cubre la garantía de los lentes y por cuántos meses.</span>
+        <span class="modulo__entrar">Entrar {% include "iconos/flecha_derecha.svg" %}</span>
+      </a>
+      <a href="{% url 'pedidos:opciones_garantias' %}" class="modulo-reverso" inert tabindex="-1">
+        <span class="modulo-reverso__marca" aria-hidden="true">{% include "iconos/escudo.svg" %}</span>
+        <span class="modulo-reverso__numero">{{ garantias }}</span>
+        <span class="modulo-reverso__palabra">activa{{ garantias|pluralize }}</span>
+      </a>
+      <button type="button" class="modulo-giro__volver" aria-label="Volver a Garantía" hidden>
+        {% include "iconos/girar.svg" %} Volver
+      </button>
+    </div>
+  </nav>
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/menu_lateral.js' %}?v={{ version }}"></script>
+  <script src="{% static 'js/buscar_panel.js' %}?v={{ version }}"></script>
+{% endblock %}

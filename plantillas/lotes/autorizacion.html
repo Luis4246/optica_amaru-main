@@ -16,14 +16,45 @@
 {% block contenido %}
 {# ======================================================================= #}
 {# AUTORIZACIÓN DE DESCUENTO DE UN PEDIDO (HU37)                           #}
-{# "Imprimir o guardar PDF" usa el diálogo del navegador.                  #}
-{# PENDIENTE (backend): PDF generado en el servidor y adjunto al pedido.   #}
+{# "Descargar PDF" o "Imprimir" (js/imprimir.js). Abajo se adjunta        #}
+{# la autorización firmada y escaneada (lotes:subir_autorizacion); no se   #}
+{# imprime (css/documento.css).                                            #}
 {# ======================================================================= #}
 {% include "lotes/_autorizacion.html" with pedido=pedido %}
+
+{# ----- Adjuntar la autorización firmada y escaneada (no se imprime) ----- #}
+<section class="adjuntar-autorizacion" aria-labelledby="titulo-adjuntar">
+  <h2 id="titulo-adjuntar" class="adjuntar-autorizacion__titulo">Autorización escaneada</h2>
+  <p class="adjuntar-autorizacion__texto">
+    Si la empresa o el sindicato la pide en papel (por ejemplo, con la huella), imprímela,
+    hazla firmar y súbela aquí escaneada o como foto.
+  </p>
+
+  {% if pedido.autorizacion_escaneada %}
+    <a href="{% url 'lotes:ver_autorizacion' pedido.numero %}" target="_blank" rel="noopener" class="adjuntar-autorizacion__ver">
+      {% include "iconos/documento.svg" %} Ver la autorización escaneada
+    </a>
+  {% endif %}
+
+  <form method="post" action="{% url 'lotes:subir_autorizacion' pedido.numero %}" enctype="multipart/form-data"
+        class="adjuntar-autorizacion__formulario">
+    {% csrf_token %}
+    <input type="file" id="campo-escaneada" name="escaneada" class="subir-archivo__campo" accept=".pdf,.jpg,.jpeg,.png" required>
+    <label for="campo-escaneada" class="subir-archivo">
+      {% include "iconos/subir.svg" %}
+      <span class="subir-archivo__texto">
+        <strong>{% if pedido.autorizacion_escaneada %}Reemplazar la autorización{% else %}Elegir la autorización escaneada{% endif %}</strong>
+        <span>PDF, JPG o PNG</span>
+      </span>
+    </label>
+    <button type="submit" class="boton boton--principal">Adjuntar</button>
+  </form>
+</section>
 {% endblock %}
 
 {% block pie %}{% endblock %}
 
 {% block scripts %}
   <script src="{% static 'js/imprimir.js' %}?v={{ version }}"></script>
+  <script src="{% static 'js/archivo_elegido.js' %}?v={{ version }}"></script>
 {% endblock %}

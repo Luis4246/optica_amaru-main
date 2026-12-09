@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="{% static 'css/paginas/citas.css' %}?v={{ version }}">
 {% endblock %}
 
-{% block clase_cuerpo %}pagina-pedido{% endblock %}
+{% block clase_cuerpo %}pagina-pedido pagina-ancha{% endblock %}
 
 {% block encabezado %}
   {% url 'pedidos:mis_citas' as url_citas %}
@@ -28,6 +28,8 @@
 {# Campos (POST): dia, hora y para (titular, el id de la carga u "otra" con #}
 {# nombre_beneficiario, rut_beneficiario y parentesco).                    #}
 {#   calendario: los mismos días como calendario (views_citas.calendario).#}
+{# La cita siempre es en la óptica: los operativos en terreno no se       #}
+{# agendan aquí (la empresa le manda la lista de pacientes a la óptica).   #}
 {# Al tocar un día se abre una ventana (<dialog>) con sus horas libres;   #}
 {# al elegir la hora se cierra y queda el resumen (js/citas.js).          #}
 {# ======================================================================= #}
@@ -48,7 +50,7 @@
     {% endif %}
 
     {# ----- 1. Para quién ----- #}
-    <fieldset class="grupo-pedido">
+    <fieldset class="grupo-pedido agendar__para">
       <legend class="grupo-pedido__titulo">¿Para quién es el examen?</legend>
       {% if es_empresa %}<p class="formulario__ayuda">Para ti o para uno de los trabajadores de tu empresa.</p>{% endif %}
       <div class="fichas fichas--envolver">
@@ -110,7 +112,7 @@
 
     {# ----- 2. Día: calendario de lunes a viernes (views_citas.calendario) ----- #}
     {# Solo se pueden elegir los días con horas libres; los demás van en gris.  #}
-    <fieldset class="grupo-pedido">
+    <fieldset class="grupo-pedido agendar__dia">
       <legend class="grupo-pedido__titulo">Día</legend>
       <div class="calendario" role="radiogroup" aria-label="Elige el día">
         {% for mes in calendario %}
@@ -145,7 +147,7 @@
 
     {# ----- 3. Hora: se elige en una ventana al tocar el día (js/citas.js) ----- #}
     {# Aquí queda el resumen del día y la hora elegidos, con "Cambiar".         #}
-    <fieldset class="grupo-pedido">
+    <fieldset class="grupo-pedido agendar__hora">
       <legend class="grupo-pedido__titulo">Hora</legend>
       <div class="hora-elegida" data-hora-elegida>
         <span class="hora-elegida__icono">{% include "iconos/reloj.svg" %}</span>
@@ -179,7 +181,7 @@
       <p class="formulario__ayuda">Cada cita dura unos 30 minutos. Solo se muestran las horas libres.</p>
     </dialog>
 
-    <p class="pedido__privacidad">
+    <p class="pedido__privacidad agendar__nota">
       {% include "iconos/reloj.svg" %}
       <span>El examen dura unos 30 minutos. Trae tu cédula y, si tienes, tus lentes actuales.</span>
     </p>

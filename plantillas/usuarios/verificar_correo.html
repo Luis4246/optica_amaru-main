@@ -19,8 +19,8 @@
 {# ========================================================================= #}
 {# VERIFICAR CORREO CON CÓDIGO (RF01 · HU01, V2.6)                           #}
 {# Después de crear la cuenta llega un código de 6 dígitos al correo.        #}
-{# PENDIENTE (backend): enviar el código, validarlo (vence en 5 minutos,     #}
-{# máximo 3 intentos) y reenviarlo cuando accion == "reenviar".              #}
+{# La vista envía el código, lo valida (vence en 5 minutos, máximo 3         #}
+{# intentos) y lo reenvía cuando accion == "reenviar" (usuarios/servicios.py). #}
 {# ========================================================================= #}
 <section class="cuenta">
   <div class="cuenta__tarjeta">

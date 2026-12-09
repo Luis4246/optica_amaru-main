@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}{% if opcion %}Editar {{ opcion.nombre }}{% elif es_garantia %}Nueva garantía{% elif request.GET.tipo == "tratamiento" %}Nuevo tratamiento{% else %}Nuevo cristal{% endif %} · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/panel_personal.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/administracion.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-panel{% endblock %}
+
+{% block encabezado %}
+  {% include "parciales/_cabecera_panel.html" with panel="gerencia" activa="opciones" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# Agregar o editar un cristal, tratamiento o garantía · solo gerencia    #}
+{# Usa los estilos de formulario de administración (administracion.css).   #}
+{# form: OpcionLenteForm (views_opciones.py): tipo (solo al crear),        #}
+{#   nombre, detalle, precio, plazo y dias_plazo (estos dos solo cristal). #}
+{#   O PoliticaGarantiaForm: nombre, cobertura y meses.                    #}
+{# opcion: la que se edita, o None si es nueva.                            #}
+{# es_garantia: True si es una garantía de la óptica (cambia el título).   #}
+{# ======================================================================= #}
+<section class="admin admin--formulario" aria-labelledby="titulo-opcion">
+  <div class="admin__cabecera">
+    {% if es_garantia %}
+      <a href="{% url 'pedidos:opciones_garantias' %}" class="admin__volver">{% include "iconos/flecha_izquierda.svg" %} Garantía</a>
+    {% else %}
+      <a href="{% url 'pedidos:opciones_lentes' %}" class="admin__volver">{% include "iconos/flecha_izquierda.svg" %} Lentes</a>
+    {% endif %}
+    <h1 id="titulo-opcion" class="admin__titulo">{% if opcion %}Editar {{ opcion }}{% elif es_garantia %}Nueva garantía{% elif request.GET.tipo == "tratamiento" %}Nuevo tratamiento{% else %}Nuevo cristal{% endif %}</h1>
+    <p class="admin__intro">Los cambios valen desde ahora; los pedidos ya firmados no cambian.</p>
+  </div>
+
+  <form method="post" class="formulario datos-contacto" novalidate>
+    {% csrf_token %}
+    {% include "parciales/_alerta_formulario.html" with formulario=form %}
+    {% for campo in form %}
+      {% include "parciales/_campo_formulario.html" with campo=campo %}
+    {% endfor %}
+    <div class="tarjeta-formulario__botones">
+      <a href="{% if es_garantia %}{% url 'pedidos:opciones_garantias' %}{% else %}{% url 'pedidos:opciones_lentes' %}{% endif %}" class="boton boton--secundario">Cancelar</a>
+      <button type="submit" class="boton boton--principal">Guardar cambios</button>
+    </div>
+  </form>
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/menu_lateral.js' %}?v={{ version }}"></script>
+{% endblock %}

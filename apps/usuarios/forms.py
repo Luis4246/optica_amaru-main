@@ -1,12 +1,25 @@
 """Formulario de registro de clientes de Óptica Amaru."""
 
+from datetime import timedelta
+
 from django import forms
 from django.conf import settings
 from django.contrib.auth.forms import AuthenticationForm, BaseUserCreationForm
+from django.utils import timezone
 
 from apps.convenios.models import Convenio
 from .models import Usuario
 from .validadores import normalizar_rut
+
+
+MENSAJE_CODIGO_CONVENIO = "El código de convenio no existe o ya no está vigente."
+
+
+def convenio_con_codigo(codigo):
+    """El convenio vigente con ese código (ya en mayúsculas), o None.
+    Lo usan el registro y "Mi cuenta" (views_cuenta.CodigoConvenioForm)."""
+    convenio = Convenio.objects.filter(codigo=codigo).first()
+    return convenio if convenio and convenio.esta_vigente() else None
 
 
 class RegistroForm(BaseUserCreationForm):
@@ -16,7 +29,9 @@ class RegistroForm(BaseUserCreationForm):
     BaseUserCreationForm aporta password1 y password2,
     comprueba las contraseñas y prepara su hash al guardar.
     Si el cliente es "Empresa (sin convenio)", también exige los datos
-    de la empresa para la factura (se guardan en DatosEmpresa).
+    de la empresa para la factura (se guardan en DatosEmpresa). La cuenta
+    de empresa entra con el RUT de la EMPRESA: clean() lo pasa a
+    "username" y deja el RUT del encargado en cleaned_data["encargado_rut"].
     """
 
     tipo_cliente = forms.ChoiceField(
@@ -182,6 +197,10 @@ class RegistroForm(BaseUserCreationForm):
         # Esta asignación todavía no escribe en la base de datos.
         self.instance.convenio = None
 
+        if tipo_cliente == "empresa" and datos.get("empresa_rut") and datos.get("username"):
+            datos["encargado_rut"] = datos["username"]
+            datos["username"] = datos["empresa_rut"]
+
         if tipo_cliente in ("empresa", "particular"):
             datos["codigo_convenio"] = ""
             return datos
@@ -201,15 +220,9 @@ class RegistroForm(BaseUserCreationForm):
             )
             return datos
 
-        # Busca un convenio con ese código.
-        # Si no encuentra ninguno, devuelve None.
-        convenio = Convenio.objects.filter(codigo=codigo).first()
-
-        if convenio is None or not convenio.esta_vigente():
-            self.add_error(
-                "codigo_convenio",
-                "El código de convenio no existe o ya no está vigente.",
-            )
+        convenio = convenio_con_codigo(codigo)
+        if convenio is None:
+            self.add_error("codigo_convenio", MENSAJE_CODIGO_CONVENIO)
             return datos
 
         # Asocia el convenio encontrado al usuario que prepara el formulario.
@@ -217,8 +230,52 @@ class RegistroForm(BaseUserCreationForm):
 
         return datos
 
+    def _post_clean(self):
+        """Con empresa, el RUT repetido es el de la empresa: el error va bajo ese campo."""
+        super()._post_clean()
+        if "encargado_rut" in self.cleaned_data and self.has_error("username", "unique"):
+            del self.errors["username"]
+            self.add_error("empresa_rut", "Esta empresa ya tiene cuenta. Si cambió el encargado, recupera "
+                                          "la contraseña con el correo de la empresa o contacta a la óptica.")
 
-class IngresoClienteForm(AuthenticationForm):
+
+MAX_INTENTOS_INGRESO = 5
+BLOQUEO_INGRESO_MINUTOS = 15
+
+
+class LimiteIntentosMixin:
+    """
+    Bloquea la cuenta (el RUT) BLOQUEO_INGRESO_MINUTOS después de
+    MAX_INTENTOS_INGRESO contraseñas incorrectas seguidas (PS-05, defecto D-01).
+    Mientras está bloqueada no se revisa la contraseña, ni siquiera la correcta.
+    Un ingreso correcto vuelve el contador a cero.
+    """
+
+    mensaje_bloqueo = (f"Hiciste demasiados intentos. Espera {BLOQUEO_INGRESO_MINUTOS} minutos "
+                       "o recupera tu contraseña.")
+
+    def clean(self):
+        cuenta = Usuario.objects.filter(username=self.cleaned_data.get("username")).first()
+        ahora = timezone.now()
+        if cuenta and cuenta.bloqueado_hasta and cuenta.bloqueado_hasta > ahora:
+            raise forms.ValidationError(self.mensaje_bloqueo, code="bloqueado")
+        try:
+            datos = super().clean()
+        except forms.ValidationError:
+            if cuenta:
+                cuenta.intentos_fallidos += 1
+                if cuenta.intentos_fallidos >= MAX_INTENTOS_INGRESO:
+                    cuenta.intentos_fallidos = 0
+                    cuenta.bloqueado_hasta = ahora + timedelta(minutes=BLOQUEO_INGRESO_MINUTOS)
+                cuenta.save(update_fields=["intentos_fallidos", "bloqueado_hasta"])
+            raise
+        if cuenta and (cuenta.intentos_fallidos or cuenta.bloqueado_hasta):
+            cuenta.intentos_fallidos, cuenta.bloqueado_hasta = 0, None
+            cuenta.save(update_fields=["intentos_fallidos", "bloqueado_hasta"])
+        return datos
+
+
+class IngresoClienteForm(LimiteIntentosMixin, AuthenticationForm):
     """Comprueba las credenciales de una cuenta de cliente existente."""
 
     username = forms.CharField(
@@ -260,7 +317,7 @@ class IngresoClienteForm(AuthenticationForm):
         ):
             raise self.get_invalid_login_error()
 
-class IngresoPersonalForm(AuthenticationForm):
+class IngresoPersonalForm(LimiteIntentosMixin, AuthenticationForm):
     """Autentica cuentas activas de trabajadores y gerencia."""
 
     username = forms.CharField(

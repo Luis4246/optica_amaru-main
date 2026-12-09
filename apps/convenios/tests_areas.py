@@ -10,7 +10,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from apps.catalogo.models import Armazon, ArmazonVariante
-from apps.pedidos import temporal
+from apps.pedidos import presentar
 from apps.pedidos.tests import firma_dibujada
 from apps.usuarios.models import Usuario
 
@@ -22,7 +22,7 @@ OPERACIONES = {"nombre": "Operaciones", "tipo_descuento": "monto", "valor_descue
 
 
 class ConDatosTemporales(TestCase):
-    """Cada prueba usa su propia carpeta multimedia (y su archivo temporal)."""
+    """Cada prueba usa su propia carpeta multimedia."""
 
     def setUp(self):
         carpeta = tempfile.mkdtemp()
@@ -96,10 +96,6 @@ class FormularioAreasPruebas(ConDatosTemporales):
     def test_nombre_repetido(self):
         respuesta = self.guardar(("Mantención", "porcentaje", "60", "4"), ("mantención", "monto", "1000", "2"))
         self.assertContains(respuesta, "ya hay otra área con ese nombre")
-
-    def test_sin_areas_no_crea_el_archivo_temporal(self):
-        self.guardar()
-        self.assertFalse(temporal.ruta_archivo().exists())
 
 
 class CoberturaAreaPruebas(TestCase):
@@ -176,7 +172,7 @@ class ResumenConAreasPruebas(ConDatosTemporales):
         self.assertRedirects(self.client.post(self.resumen, {"area": "Mantención", "cuotas": "2", "mes_inicio": "Enero 2027"}),
                              reverse("pedidos:firmar"))
         self.client.post(reverse("pedidos:firmar"), {"metodo": "dibujo", "firma": firma_dibujada(), "acepto": "on"})
-        pedido = temporal.pedidos_del_cliente(self.cliente.username)[0]
+        pedido = presentar.pedidos_del_cliente(self.cliente)[0]
         self.assertEqual(pedido["area"], "Mantención")
         self.assertEqual(pedido["descuento_texto"], "Mantención · 60 %")
 

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static qr %}
 
 {% block titulo %}Pedido {{ pedido.numero }} · Óptica Amaru{% endblock %}
 
@@ -20,7 +20,7 @@
 {# ======================================================================= #}
 {# DETALLE DEL PEDIDO EN EL PANEL DEL PERSONAL (HU10, HU11, HU12)          #}
 {#                                                                         #}
-{# Lo que necesita esta plantilla (PENDIENTE backend · Jorge):             #}
+{# Lo que recibe esta plantilla (presentar.py):                            #}
 {#   pedido: numero, fecha, estado, estado_texto, cliente (nombre, rut,    #}
 {#     correo, telefono, domicilio), beneficiario, lineas, total_clp,      #}
 {#     con_convenio, empresa, descuento_texto, cubre_clp, paga_clp, cuotas,#}
@@ -71,7 +71,7 @@
             Revisa el dibujo antes de continuar con la gestión.
           </p>
           <img src="{% url 'pedidos:personal_firma' pedido.numero %}" alt="Firma dibujada para el pedido {{ pedido.numero }}"
-               width="600" height="260" style="display: block; max-width: 100%; height: auto; background: white;">
+               width="600" height="260" class="firma-cliente__imagen">
           <a href="{% url 'pedidos:personal_firma' pedido.numero %}" target="_blank" rel="noopener" class="boton boton--secundario">
             Abrir imagen de la firma
           </a>
@@ -153,8 +153,13 @@
               <div><dt>Retiró</dt><dd>{{ pedido.retiro.nombre }}{% if pedido.retiro.quien == "tercero" %} ({{ pedido.retiro.relacion|lower }}){% endif %}</dd></div>
               <div><dt>RUT</dt><dd>{{ pedido.retiro.rut }}</dd></div>
               <div><dt>Conformidad</dt><dd>{{ pedido.retiro.metodo|capfirst }}</dd></div>
+              {% if pedido.retiro.serie_cedula %}<div><dt>N° de serie de la cédula</dt><dd>{{ pedido.retiro.serie_cedula }}</dd></div>{% endif %}
               <div><dt>Fecha</dt><dd>{{ pedido.retiro.fecha }} · {{ pedido.retiro.responsable }}</dd></div>
             </dl>
+          {% endif %}
+          {% if not pedido.grupal %}
+            {# HU17: el cliente lo escanea para pedir la garantía #}
+            <div class="hoja__qr">{% qr_garantia pedido.numero 2 %}<p class="tarjeta-atencion__nota">QR de la garantía: el cliente lo escanea para hacer un reclamo.</p></div>
           {% endif %}
 
         {% else %}
@@ -325,7 +330,7 @@
           {% for texto, monto in pedido.lineas %}
             <li><span>{{ texto }}</span><span>{{ monto }}</span></li>
           {% endfor %}
-          <li class="montos-atencion__total"><span>Total</span><span>{{ pedido.total_clp }}</span></li>
+          <li class="montos-atencion__total"><span>Total <small class="nota-iva">IVA incluido</small></span><span>{{ pedido.total_clp }}</span></li>
           {% if pedido.con_convenio %}
             <li class="montos-atencion__cubre"><span>Cubre {{ pedido.empresa }} ({{ pedido.descuento_texto }})</span><span>− {{ pedido.cubre_clp }}</span></li>
             <li class="montos-atencion__total"><span>Paga el cliente</span><span>{{ pedido.paga_clp }}</span></li>
@@ -350,24 +355,39 @@
 
       {# ----------------------------------------------------------------- #}
       {# Datos que completa la óptica: boleta y nota interna (HU10)         #}
+      {# Ya guardados: se muestran como texto y "Editar datos" abre el      #}
+      {# formulario (<details>, sin JavaScript). Sin datos: el formulario   #}
+      {# se ve abierto de una vez.                                          #}
       {# ----------------------------------------------------------------- #}
+      {% if pedido.grupal %}{% firstof "N° de factura" as nombre_boleta %}{% else %}{% firstof "N° de boleta" as nombre_boleta %}{% endif %}
       <article class="tarjeta-atencion" aria-labelledby="titulo-datos">
         <h2 id="titulo-datos" class="tarjeta-atencion__titulo">Datos de la óptica</h2>
-        <form method="post" action="{% url 'pedidos:personal_accion' pedido.numero %}" class="formulario-atencion">
-          {% csrf_token %}
-          <input type="hidden" name="accion" value="datos">
-          <div class="formulario__campo">
-            {# A la empresa sin convenio se le factura; al resto, boleta #}
-            <label for="campo-boleta" class="formulario__etiqueta">{% if pedido.grupal %}N° de factura{% else %}N° de boleta{% endif %}</label>
-            <input type="text" id="campo-boleta" name="boleta" value="{{ pedido.boleta }}" class="formulario__control" placeholder="{% if pedido.grupal %}Ej.: F-1203{% else %}Ej.: B-20431{% endif %}">
-            {% if not pedido.grupal %}<p class="formulario__ayuda">Va en la autorización de descuento del sindicato.</p>{% endif %}
-          </div>
-          <div class="formulario__campo">
-            <label for="campo-notas" class="formulario__etiqueta">Nota interna <span class="opcional">(no la ve el cliente)</span></label>
-            <textarea id="campo-notas" name="notas" rows="2" class="formulario__control">{{ pedido.notas }}</textarea>
-          </div>
-          <button type="submit" class="boton boton--secundario">Guardar datos</button>
-        </form>
+
+        {% if pedido.boleta or pedido.notas %}
+          <dl class="ficha-atencion">
+            <div><dt>{{ nombre_boleta }}</dt><dd>{{ pedido.boleta|default:"Sin ingresar" }}</dd></div>
+            {% if pedido.notas %}<div class="ficha-atencion__ancho"><dt>Nota interna</dt><dd class="datos-optica__nota">{{ pedido.notas|linebreaksbr }}</dd></div>{% endif %}
+          </dl>
+        {% endif %}
+
+        <details class="datos-optica{% if not pedido.boleta and not pedido.notas %} datos-optica--vacio{% endif %}"{% if not pedido.boleta and not pedido.notas %} open{% endif %}>
+          <summary class="datos-optica__editar">Editar datos</summary>
+          <form method="post" action="{% url 'pedidos:personal_accion' pedido.numero %}" class="formulario-atencion">
+            {% csrf_token %}
+            <input type="hidden" name="accion" value="datos">
+            <div class="formulario__campo">
+              {# A la empresa sin convenio se le factura; al resto, boleta #}
+              <label for="campo-boleta" class="formulario__etiqueta">{{ nombre_boleta }}</label>
+              <input type="text" id="campo-boleta" name="boleta" value="{{ pedido.boleta }}" class="formulario__control" placeholder="{% if pedido.grupal %}Ej.: F-1203{% else %}Ej.: B-20431{% endif %}">
+              {% if pedido.con_convenio %}<p class="formulario__ayuda">Va en la autorización de descuento del sindicato.</p>{% endif %}
+            </div>
+            <div class="formulario__campo">
+              <label for="campo-notas" class="formulario__etiqueta">Nota interna <span class="opcional">(no la ve el cliente)</span></label>
+              <textarea id="campo-notas" name="notas" rows="2" class="formulario__control">{{ pedido.notas }}</textarea>
+            </div>
+            <button type="submit" class="boton boton--secundario">Guardar datos</button>
+          </form>
+        </details>
       </article>
     </div>
 
@@ -384,6 +404,11 @@
           {% if pedido.cliente.telefono %}<li>{% include "iconos/telefono.svg" %} {{ pedido.cliente.telefono }}</li>{% endif %}
           {% if pedido.cliente.domicilio %}<li>{% include "iconos/ubicacion.svg" %} {{ pedido.cliente.domicilio }}</li>{% endif %}
         </ul>
+
+        {# ----- Avisar al cliente por WhatsApp (pedidos/whatsapp.py, HU19) ----- #}
+        {# Abre WhatsApp con su número y un mensaje según el estado del pedido. #}
+        {# Los correos de cada cambio de estado ya salen solos.                 #}
+        {% include "pedidos/personal/_aviso_whatsapp.html" with whatsapp=whatsapp %}
       </article>
 
       {% if pedido.grupal %}
@@ -420,6 +445,9 @@
           {% elif receta.revisada_por %}
             <p class="tarjeta-atencion__nota">La revisó {{ receta.revisada_por }} el {{ receta.revisada_el }}.</p>
           {% endif %}
+          {% include "parciales/_graduacion.html" with receta=receta volver=request.path %}
+        {% elif pedido.sin_graduacion %}
+          <p class="tarjeta-atencion__texto">Pedido sin graduación: solo el armazón, no necesita receta.</p>
         {% else %}
           <p class="tarjeta-atencion__texto">El cliente no tiene receta cargada en la app.</p>
         {% endif %}

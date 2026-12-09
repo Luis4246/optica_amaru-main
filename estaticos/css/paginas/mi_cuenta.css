@@ -57,23 +57,31 @@
   background: var(--color-pantalla);
 }
 
+/* Cada dato: la etiqueta arriba y el valor abajo, alineados a la izquierda
+   (así un correo largo no queda separado de su etiqueta) */
 .ficha-cuenta div {
   display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.ficha-cuenta div:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
 }
 
 .ficha-cuenta dt {
   color: var(--color-texto-suave);
-  font-size: 0.88rem;
+  font-size: 0.8rem;
+  font-weight: 600;
 }
 
 .ficha-cuenta dd {
   margin: 0;
   font-weight: 600;
-  text-align: right;
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .ficha-cuenta__ok {

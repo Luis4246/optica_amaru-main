@@ -46,7 +46,8 @@
 }
 
 .barra-documento__volver .icono,
-.barra-documento__imprimir .icono {
+.barra-documento__imprimir .icono,
+.barra-documento__boton .icono {
   width: 18px;
   height: 18px;
 }
@@ -60,6 +61,47 @@
 
 .barra-documento .barra-documento__imprimir:hover {
   background: var(--color-naranja-boton-hover);
+}
+
+/* Imprimir (borde blanco) y Descargar PDF (naranja), juntos a la derecha */
+.barra-documento__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.barra-documento .barra-documento__boton {
+  width: auto;
+  padding: 0.6rem 1rem;
+  border-color: rgba(255, 255, 255, 0.7);
+  background: transparent;
+  color: #FFFFFF;
+}
+
+.barra-documento .barra-documento__boton:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.barra-documento .barra-documento__imprimir:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+/* Celular: Volver e Imprimir solo con el ícono, todo en una fila */
+@media (max-width: 479px) {
+  .barra-documento__texto {
+    display: none;
+  }
+
+  .barra-documento__volver .icono {
+    width: 22px;
+    height: 22px;
+  }
+
+  .barra-documento__acciones {
+    flex-wrap: nowrap;
+  }
 }
 
 /* ---------- La hoja (tamaño carta) ---------- */
@@ -258,6 +300,36 @@
   text-align: center;
 }
 
+/* Firma del trabajador: la imagen que dibujó en la app va sobre la línea */
+.hoja__firma-bloque {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.hoja__firma-bloque .hoja__firma {
+  flex: none;
+  width: 100%;
+}
+
+.hoja__firma-imagen {
+  display: block;
+  max-width: 100%;
+  max-height: 4.5rem;
+  margin-bottom: -0.35rem;            /* el trazo toca la línea, como en papel */
+}
+
+/* Respaldo de la firma electrónica (fecha, hora y código del presupuesto) */
+.hoja__firmado {
+  margin: 1rem 0 0;
+  padding: 0.6rem 0.75rem;
+  border: 1px dashed #CFC4BE;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  color: #3D3532;
+}
+
 .hoja__huella {
   display: flex;
   flex-direction: column;
@@ -277,6 +349,78 @@
   color: #5C5350;
 }
 
+/* ---------- Adjuntar la autorización escaneada (lotes/autorizacion.html) ----------
+   Tarjeta bajo la hoja, del mismo ancho. No se imprime (ver más abajo). */
+.adjuntar-autorizacion {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 216mm;
+  padding: 1.25rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+  color: var(--color-texto);
+}
+
+.adjuntar-autorizacion__titulo {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.adjuntar-autorizacion__texto {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--color-texto-suave);
+}
+
+.adjuntar-autorizacion__ver {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  align-self: flex-start;
+  color: var(--color-naranja-oscuro);
+  font-weight: 600;
+}
+
+.adjuntar-autorizacion__ver .icono {
+  width: 18px;
+  height: 18px;
+}
+
+.adjuntar-autorizacion__formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/* En pantallas anchas: el recuadro y el botón en una fila */
+@media (min-width: 640px) {
+  .adjuntar-autorizacion__formulario {
+    flex-direction: row;
+    align-items: stretch;
+  }
+
+  .adjuntar-autorizacion__formulario .subir-archivo {
+    flex: 1;
+  }
+
+  .adjuntar-autorizacion__formulario .boton {
+    width: auto;
+    padding-inline: 1.5rem;
+  }
+}
+
+/* Celular: las tablas anchas se deslizan de lado dentro de la hoja
+   (sin mover la página completa). Al imprimir se ven enteras. */
+@media screen and (max-width: 639px) {
+  .hoja__tabla {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
 @media (min-width: 640px) {
   .hoja {
     padding: 2.25rem 2.5rem;
@@ -290,6 +434,15 @@
 /* =============================================================================
    AL IMPRIMIR: sin barra, sin sombras y una hoja por página
    ============================================================================= */
+/* QR de la garantía (HU17) */
+.hoja__qr {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  break-inside: avoid;
+}
+
 @media print {
   @page {
     size: letter;
@@ -297,6 +450,7 @@
   }
 
   .barra-documento,
+  .adjuntar-autorizacion,
   .mensajes {
     display: none;
   }
@@ -350,4 +504,9 @@
 .hoja__tabla--detalle .hoja__fila-destacada th,
 .hoja__tabla--detalle .hoja__fila-destacada td {
   font-weight: 700;
+}
+
+/* Celdas que no se cortan en dos líneas (N° y fecha del registro de actividad) */
+.hoja__sin-cortar {
+  white-space: nowrap;
 }

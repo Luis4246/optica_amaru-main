@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="{% static 'css/paginas/citas.css' %}?v={{ version }}">
 {% endblock %}
 
-{% block clase_cuerpo %}pagina-pedido{% endblock %}
+{% block clase_cuerpo %}pagina-pedido pagina-lista{% endblock %}
 
 {% block encabezado %}
   {% url 'usuarios:inicio_cliente' as url_inicio %}
@@ -20,7 +20,7 @@
 {# ======================================================================= #}
 {# MIS CITAS (HU07) · apps/pedidos/views_citas.py                          #}
 {#   proximas y pasadas: citas con numero, dia_texto, hora, para, motivo,  #}
-{#     estado y estado_texto. Cancelar: POST con "cita" = numero.          #}
+{#     lugar, estado y estado_texto. Cancelar: POST con "cita" = numero.   #}
 {# ======================================================================= #}
 <section class="citas" aria-labelledby="titulo-citas">
   <div class="citas__intro">
@@ -43,7 +43,7 @@
             <span class="cita__hora">{{ cita.hora }}</span>
             <span class="cita__dia">{{ cita.dia_texto|capfirst }}</span>
           </div>
-          <p class="cita__detalle">{{ cita.motivo }} · para {{ cita.para }}</p>
+          <p class="cita__detalle">{{ cita.motivo }} · para {{ cita.para }} · {{ cita.lugar }}</p>
           <form method="post" class="cita__cancelar">
             {% csrf_token %}
             <input type="hidden" name="cita" value="{{ cita.numero }}">
@@ -64,7 +64,7 @@
             <span class="cita__hora">{{ cita.hora }}</span>
             <span class="cita__dia">{{ cita.dia_texto|capfirst }}</span>
           </div>
-          <p class="cita__detalle">{{ cita.motivo }} · para {{ cita.para }}</p>
+          <p class="cita__detalle">{{ cita.motivo }} · para {{ cita.para }} · {{ cita.lugar }}</p>
           <span class="estado-cita estado-cita--{{ cita.estado }}">{{ cita.estado_texto }}</span>
         </li>
       {% endfor %}

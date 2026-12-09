@@ -220,7 +220,7 @@ if USAR_S3:
 # navegador descargue el archivo nuevo y no use uno viejo guardado en caché.
 # Cuando se cambien estilos o scripts, subir este número (1, 2, 3...).
 # =============================================================================
-VERSION_ESTATICOS = "73"
+VERSION_ESTATICOS = "132"
 
 # =============================================================================
 # ENVÍO DE CORREOS (códigos de verificación y de recuperación de contraseña)
@@ -246,3 +246,10 @@ EMAIL_TIMEOUT = 20
 
 # Remitente: la cuenta de Gmail, o una dirección de ejemplo si no hay cuenta
 DEFAULT_FROM_EMAIL = f"Óptica Amaru <{EMAIL_HOST_USER or 'no-responder@opticaamaru.cl'}>"
+
+# Funciones incorporadas en diciembre de 2026.
+MOSTRAR_VISTA_PRUEBA = os.getenv("VISTA_PRUEBA", "1" if DEBUG else "0") == "1"
+X_FRAME_OPTIONS = "SAMEORIGIN" if MOSTRAR_VISTA_PRUEBA else "DENY"
+CARPETA_FIRMAS = BASE_DIR / "privado" / "firmas"
+TEST_RUNNER = "apps.nucleo.pruebas.EjecutorPruebas"
+EQUIPO_DESARROLLO = "Grupo JEG"

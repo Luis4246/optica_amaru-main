@@ -7,6 +7,8 @@
   <link rel="stylesheet" href="{% static 'css/paginas/cuenta.css' %}?v={{ version }}">
   <link rel="stylesheet" href="{% static 'css/paginas/pedido.css' %}?v={{ version }}">
   <link rel="stylesheet" href="{% static 'css/paginas/citas.css' %}?v={{ version }}">
+  {# Los días que se abren al tocarlos (.actividad__dia), igual que el registro de la gerente #}
+  <link rel="stylesheet" href="{% static 'css/paginas/registro_actividad.css' %}?v={{ version }}">
 {% endblock %}
 
 {% block clase_cuerpo %}pagina-pedido{% endblock %}
@@ -19,15 +21,29 @@
 {% block contenido %}
 {# ======================================================================= #}
 {# NOTIFICACIONES (HU19) · views_actividad.notificaciones                  #}
-{#   avisos: [{texto, fecha, url, tipo, nuevo}] del más nuevo al más       #}
-{#   antiguo. "nuevo": llegó después de la última vez que entró aquí.      #}
+{#   meses: [{texto, items}] con los avisos del más nuevo al más antiguo;  #}
+{#   cada aviso: {texto, fecha, url, tipo, nuevo}. "nuevo": llegó después  #}
+{#   de la última vez que entró aquí. Se abren el mes más reciente y los   #}
+{#   que tienen avisos nuevos. "Limpiar todo" (POST accion=limpiar) los    #}
+{#   oculta.                                                                #}
 {# ======================================================================= #}
 <section class="actividad" aria-labelledby="titulo-avisos">
   <h2 id="titulo-avisos" class="solo-lector">Notificaciones</h2>
 
-  {% if avisos %}
-    <ul class="avisos">
-      {% for aviso in avisos %}
+  {% if meses %}
+    <form method="post" class="avisos__limpiar">
+      {% csrf_token %}
+      <button type="submit" name="accion" value="limpiar" class="boton boton--enlace">Limpiar todo</button>
+    </form>
+    <div class="actividad__dias">
+    {% for dia in meses %}
+    <details class="actividad__dia"{% if forloop.first or dia.items.0.nuevo %} open{% endif %}>
+      <summary class="actividad__resumen">
+        <span class="actividad__fecha">{{ dia.texto|capfirst }}</span>
+        <span class="actividad__cuenta">{{ dia.items|length }}</span>
+      </summary>
+    <ul class="avisos actividad__lista">
+      {% for aviso in dia.items %}
         <li>
           <a href="{{ aviso.url }}" class="aviso{% if aviso.nuevo %} aviso--nuevo{% endif %}">
             <span class="aviso__icono" aria-hidden="true">
@@ -41,6 +57,9 @@
         </li>
       {% endfor %}
     </ul>
+    </details>
+    {% endfor %}
+    </div>
   {% else %}
     <p class="citas__vacio">No tienes notificaciones. Aquí te avisaremos cuando tus lentes cambien de estado.</p>
   {% endif %}

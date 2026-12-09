@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block titulo %}Cuentas para transferencias · Óptica Amaru{% endblock %}
+{% block titulo %}Datos bancarios · Óptica Amaru{% endblock %}
 
 {% block estilos %}
   <link rel="stylesheet" href="{% static 'css/paginas/panel_personal.css' %}?v={{ version }}">
@@ -16,7 +16,7 @@
 
 {% block contenido %}
 {# ======================================================================= #}
-{# Cuentas para transferencias de la seña del 50 % · solo gerencia         #}
+{# Datos bancarios: cuentas para transferir la seña del 50 % · gerencia   #}
 {#                                                                         #}
 {# cuentas: todas (activas primero). Cada una: pk, titular, rut, banco,    #}
 {#   tipo_cuenta, numero_cuenta, correo y activa.                          #}
@@ -28,7 +28,7 @@
     <a href="{% url 'usuarios:inicio_gerencia' %}" class="admin__volver">
       {% include "iconos/flecha_izquierda.svg" %} Panel de gerencia
     </a>
-    <h1 id="titulo-cuentas" class="admin__titulo">Cuentas para transferencias</h1>
+    <h1 id="titulo-cuentas" class="admin__titulo">Datos bancarios</h1>
     <p class="admin__intro">Los clientes ven las cuentas activas al pagar la seña del 50 %. Si hay un problema con un banco, desactiva esa cuenta.</p>
     <a href="{% url 'pagos:nueva' %}" class="boton boton--principal cuentas__nueva">{% include "iconos/mas.svg" %} Agregar cuenta</a>
   </div>

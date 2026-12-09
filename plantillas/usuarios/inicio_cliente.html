@@ -35,8 +35,8 @@
 
   {# ===================================================================== #}
   {# Receta vencida (HU06): la del cliente o la de una carga familiar.      #}
-  {# Por ahora el aviso es dentro de la app; el correo llega con HU19 y el  #}
-  {# enlace a agendar con HU07 (Ciclo 3).                                   #}
+  {# El aviso lleva a agendar la cita (HU07); al marcarla vencida la óptica #}
+  {# también envía un correo (HU19, recetas/views.py).                      #}
   {# Es UN solo aviso (aunque sean varias personas) y se puede cerrar con   #}
   {# la ×: vuelve a aparecer a los 7 días o si vence la receta de otra      #}
   {# persona (aviso_receta.js). En "Mi receta" y al solicitar lentes el     #}
@@ -64,6 +64,31 @@
       </button>
     </div>
   {% endif %}
+
+  {# Convenio vencido: la cuenta sigue ligada y pide como particular.      #}
+  {# Se va solo cuando la gerente renueva el convenio. Diseño: Elizabeth.  #}
+  {% with vencido=user.convenio_vencido %}
+    {% if vencido %}
+      {# Informativo (ámbar), no de error: el cliente puede seguir pidiendo.  #}
+      {# No se cierra: se va solo al renovarse o al cambiarlo en Mi cuenta.   #}
+      <div class="aviso-convenio" role="status">
+        <span class="aviso-convenio__icono">{% include "iconos/info.svg" %}</span>
+        <div class="aviso-convenio__texto">
+          <p class="aviso-convenio__titulo">Tu convenio con {{ vencido.empresa }} venció</p>
+          <p class="aviso-convenio__detalle">Venció el {{ vencido.vigente_hasta|date:"d/m/Y" }}. Mientras tu empresa no lo renueve, tus pedidos se cobran como particular. ¿Ya no trabajas ahí?</p>
+          <a class="aviso-convenio__boton" href="{% url 'usuarios:mi_cuenta' %}">Cámbialo en Mi cuenta {% include "iconos/flecha_derecha.svg" %}</a>
+        </div>
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  {# ===================================================================== #}
+  {# Columna principal: perfil, Solicitar lentes y el pedido en curso.     #}
+  {# En el computador va a la izquierda y "Sugeridos" con los accesos a la #}
+  {# derecha (css/paginas/inicio_cliente.css). En el celular, una debajo   #}
+  {# de la otra, en el mismo orden.                                         #}
+  {# ===================================================================== #}
+  <div class="inicio-cliente__principal">
 
   {# ===================================================================== #}
   {# Tarjeta de perfil: ilustración según el tipo de cliente               #}
@@ -100,10 +125,12 @@
     <span class="tarjeta__flecha">{% include "iconos/flecha_derecha.svg" %}</span>
   </a>
 
+  {# Banners de publicidad (los sube la gerente; si no hay, nada): un recuadro que va rotando #}
+  {% include "parciales/_banners.html" with una=True %}
+
   {# ===================================================================== #}
   {# Pedido en curso (HU13): el más reciente que aún no se retira          #}
-  {# TEMPORAL: lo trae la etiqueta pedidos_en_curso (panel_temporal.py).   #}
-  {# PENDIENTE (backend · Jorge): enviarlo desde la vista con el ORM.      #}
+  {# Lo trae la etiqueta pedidos_en_curso (panel_temporal.py) desde la BD. #}
   {# ===================================================================== #}
   {% pedidos_en_curso user as en_curso %}
   {% with pedido=en_curso.ultimo %}
@@ -135,6 +162,12 @@
       </div>
     {% endif %}
   {% endwith %}
+  </div>
+
+  {# ===================================================================== #}
+  {# Columna lateral: sugeridos y accesos principales                       #}
+  {# ===================================================================== #}
+  <div class="inicio-cliente__lateral">
 
   {# ===================================================================== #}
   {# Sugeridos para ti (HU36): carrusel de Bootstrap                        #}
@@ -209,7 +242,8 @@
   {% endif %}
 
   {# ===================================================================== #}
-  {# Accesos principales (el resto de opciones está en el menú lateral)     #}
+  {# Accesos principales (Mi historial, Notificaciones y Mi cuenta están   #}
+  {# en el menú lateral; las notificaciones también en la campana)          #}
   {# ===================================================================== #}
   <nav class="menu-tarjetas" aria-label="Accesos principales">
     <a href="{% url 'catalogo:listado' %}" class="tarjeta">             {# HU34 · Ciclo 1 #}
@@ -227,6 +261,12 @@
       <span class="tarjeta__detalle">{% if senas %}Seña pendiente{% else %}Estado e historial{% endif %}</span>
     </a>
 
+    <a href="{% url 'recetas:mi_receta' %}" class="tarjeta">              {# HU05 · Ciclo 2 #}
+      <span class="tarjeta__icono">{% include "iconos/receta.svg" %}</span>
+      <span class="tarjeta__titulo">Mi receta</span>
+      <span class="tarjeta__detalle">Tu receta y la de tu familia</span>
+    </a>
+
     {# Siempre lleva a "Mis citas" (desde ahí se agenda). Si tiene una cita, muestra el día y la hora #}
     {% proxima_cita user as cita %}
     <a href="{% url 'pedidos:mis_citas' %}" class="tarjeta">              {# HU07 · Ciclo 3 #}
@@ -235,12 +275,19 @@
       <span class="tarjeta__detalle">{% if cita %}{{ cita.dia_texto|capfirst }} · {{ cita.hora }}{% else %}Agenda tu examen visual{% endif %}</span>
     </a>
 
+    <a href="{% url 'pedidos:mis_garantias' %}" class="tarjeta">          {# HU17 · Ciclo 3 #}
+      <span class="tarjeta__icono">{% include "iconos/escudo.svg" %}</span>
+      <span class="tarjeta__titulo">Garantía</span>
+      <span class="tarjeta__detalle">Reclamos de tus lentes</span>
+    </a>
+
     <a href="{% url 'contacto:contacto' %}" class="tarjeta">            {# HU33 · Ciclo 1 #}
       <span class="tarjeta__icono">{% include "iconos/mensaje.svg" %}</span>
       <span class="tarjeta__titulo">Contáctanos</span>
       <span class="tarjeta__detalle">WhatsApp y redes</span>
     </a>
   </nav>
+  </div>
 </section>
 {% endblock %}
 
@@ -250,6 +297,7 @@
 {% block scripts %}
   <script src="{% static 'js/menu_lateral.js' %}?v={{ version }}"></script>
   <script src="{% static 'js/aviso_receta.js' %}?v={{ version }}"></script>
+  <script src="{% static 'js/banners.js' %}?v={{ version }}"></script>
   {# JavaScript de Bootstrap: hace funcionar el carrusel #}
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
           integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>

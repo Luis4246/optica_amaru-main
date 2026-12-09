@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="{% static 'css/paginas/garantia.css' %}?v={{ version }}">
 {% endblock %}
 
-{% block clase_cuerpo %}pagina-pedido{% endblock %}
+{% block clase_cuerpo %}pagina-pedido pagina-lista{% endblock %}
 
 {% block encabezado %}
   {% url 'usuarios:inicio_cliente' as url_inicio %}
@@ -21,7 +21,9 @@
 {# GARANTÍA: MIS RECLAMOS (HU17) · apps/pedidos/views_garantia.py          #}
 {#   garantias: reclamos del cliente con numero, fecha, pedido, motivo,    #}
 {#     estado, estado_texto, laboratorio, accion, respuesta e historial.   #}
-{#   meses: meses de garantía desde el retiro.                             #}
+{#   meses: meses de garantía desde el retiro (el plazo más largo).        #}
+{#   politicas: garantías de la óptica (nombre, cobertura, meses), las     #}
+{#     define la gerente. Van como tarjetas (garantia.css, .politica).    #}
 {# ======================================================================= #}
 <section class="garantia" aria-labelledby="titulo-garantia">
 
@@ -33,6 +35,23 @@
       <p class="garantia__texto">Si tienen un problema dentro de {{ meses }} meses desde que los retiraste, cuéntanos y la óptica lo revisa.</p>
     </div>
   </div>
+
+  {% if politicas %}
+    {# Garantías de la óptica: tarjeta con el nombre, los meses y qué cubre #}
+    <h3 class="garantia__subtitulo">Qué cubre la garantía</h3>
+    <ul class="garantia__politicas">
+      {% for politica in politicas %}
+        <li class="politica">
+          <div class="politica__fila">
+            <span class="politica__nombre">{{ politica.nombre }}</span>
+            <span class="politica__plazo">{% include "iconos/reloj.svg" %} {{ politica.meses }} meses</span>
+          </div>
+          <p class="politica__cobertura">{{ politica.cobertura|linebreaksbr }}</p>
+          <p class="politica__desde">Desde el día en que retiras tus lentes.</p>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
 
   <a href="{% url 'pedidos:nueva_garantia' %}" class="boton boton--principal">{% include "iconos/mas.svg" %} Nuevo reclamo</a>
 
@@ -53,10 +72,12 @@
 
           {# Qué pasa ahora, según el estado #}
           <p class="reclamo__paso">
-            {% if garantia.estado == "recibida" %}La óptica revisará tu reclamo y te contactará.
-            {% elif garantia.estado == "en_revision" %}Lleva tus lentes a la óptica para revisarlos.
+            {% if garantia.estado == "recibida" %}Trae tus lentes a la óptica para revisarlos (te enviamos la dirección y el horario a tu correo).
+            {% elif garantia.estado == "en_revision" %}La óptica está revisando tus lentes.
             {% elif garantia.estado == "en_laboratorio" %}Tus lentes están en el laboratorio {{ garantia.laboratorio }}.
+            {% elif garantia.estado == "recibida_laboratorio" %}Tus lentes volvieron del laboratorio. La óptica los está revisando.
             {% elif garantia.estado == "resuelta" %}<strong>Resuelta:</strong> {{ garantia.accion|lower }}. Puedes retirarlos en la óptica.
+            {% elif garantia.estado == "entregada" %}<strong>Entregada</strong> el {{ garantia.entrega.fecha }}: {{ garantia.accion|lower }}.
             {% else %}<strong>No corresponde la garantía.</strong>{% endif %}
           </p>
           {% if garantia.respuesta %}<p class="reclamo__respuesta">{% include "iconos/mensaje.svg" %} {{ garantia.respuesta }}</p>{% endif %}

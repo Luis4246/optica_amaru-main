@@ -1,0 +1,21 @@
+{% autoescape off %}{% comment %}
+=============================================================================
+CORREO: LENTES EN FABRICACIÓN (apps/pedidos/correos.py · enviar_aviso_pedido)
+Se envía cuando el personal envía el pedido al laboratorio (HU19).
+pedido: presentar.pedido_dict del Pedido. url_estado: enlace completo para
+ver el estado. contacto: DatosContacto.
+=============================================================================
+{% endcomment %}Hola, {{ pedido.cliente.nombre }}:
+
+{% if pedido.grupal %}Los lentes del pedido {{ pedido.numero }} ya se están fabricando.{% else %}Tus lentes ya se están fabricando.{% endif %}
+
+N° DEL PEDIDO: {{ pedido.numero }}
+{% if pedido.plazo %}Estarán listos en aproximadamente {{ pedido.plazo }}.
+{% endif %}Te avisaremos por correo cuando puedas retirarlos.
+
+VER EL ESTADO DE TU PEDIDO
+{{ url_estado }}{% if pedido.invitado %}
+Como pediste sin cuenta, entra con el N° {{ pedido.numero }} y tu RUT.{% endif %}
+
+Óptica Amaru
+{% endautoescape %}

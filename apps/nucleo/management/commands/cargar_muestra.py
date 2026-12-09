@@ -56,4 +56,4 @@ class Command(BaseCommand):
         accion = "Agregadas" if options["aplicar"] else "Simuladas (sin guardar)"
         self.stdout.write(self.style.SUCCESS(f"{accion}: {len(filas)} filas."))
         self.stdout.write("Las cuentas ficticias no tienen contraseña utilizable. Tu cuenta actual se conserva.")
-        self.stdout.write("No ejecutar reiniciar_datos_temporales: los IDs nuevos difieren de los del SQL original.")
+        self.stdout.write("Esta carga conserva cuentas existentes; no importar el SQL destructivo sobre la instancia.")

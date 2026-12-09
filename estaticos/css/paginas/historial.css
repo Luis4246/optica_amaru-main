@@ -7,7 +7,14 @@
 
 /* ---------- Filtros: fechas, estado, tipo y buscar ---------- */
 .filtros--historial {
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;          /* celular angosto: un filtro por fila */
+}
+
+/* Desde 420 px caben dos filtros por fila (Desde y Hasta juntos) */
+@media (min-width: 420px) {
+  .filtros--historial {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
 }
 
 .filtros--historial .filtros__buscar,
@@ -27,6 +34,25 @@
   .filtros--historial .filtros__botones {
     grid-column: auto;
     align-self: end;
+  }
+}
+
+/* ---------- Totales: cifras (administracion.css) ----------
+   En el celular el monto total (ej. $1.234.567) va arriba a lo ancho y
+   debajo Pedidos y Entregados; desde 640px, las tres en una fila. */
+.cifras--tres .cifra--monto {
+  grid-column: 1 / -1;
+  order: -1;
+}
+
+@media (min-width: 640px) {
+  .cifras--tres {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .cifras--tres .cifra--monto {
+    grid-column: auto;
+    order: 0;
   }
 }
 

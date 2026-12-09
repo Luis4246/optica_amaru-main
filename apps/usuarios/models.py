@@ -50,6 +50,17 @@ class Usuario(AbstractUser):
     datos_personales_leidos_en = models.DateTimeField("fecha de toma de conocimiento",null=True,blank=True,editable=False)
     datos_personales_version = models.CharField("versión del aviso leído",max_length=30,blank=True,default="",editable=False)
     correo_verificado_en = models.DateTimeField("fecha de verificación del correo",null=True,blank=True,editable=False,)
+    # HU19: los avisos anteriores a esta fecha ya los leyó (la campana no los cuenta)
+    notificaciones_vistas_en = models.DateTimeField("última vez que vio sus notificaciones", null=True, blank=True,
+                                                    editable=False)
+    # "Limpiar todo" en Notificaciones: los avisos anteriores a esta fecha ya no se muestran
+    notificaciones_limpiadas_en = models.DateTimeField("última vez que limpió sus notificaciones", null=True,
+                                                       blank=True, editable=False)
+    # Límite de intentos de ingreso (PS-05): tras MAX_INTENTOS_INGRESO contraseñas
+    # incorrectas seguidas, la cuenta queda bloqueada BLOQUEO_INGRESO_MINUTOS.
+    # db_default: el script .sql de datos de muestra inserta usuarios sin estas columnas.
+    intentos_fallidos = models.PositiveSmallIntegerField(default=0, db_default=0, editable=False)
+    bloqueado_hasta = models.DateTimeField(null=True, blank=True, editable=False)
 
     def necesita_aviso_datos(self):
         """Indica si el cliente debe confirmar el aviso vigente."""
@@ -57,6 +68,25 @@ class Usuario(AbstractUser):
             self.datos_personales_leidos_en is None
             or self.datos_personales_version != settings.VERSION_AVISO_DATOS
         )
+
+    def convenio_vigente(self):
+        """El convenio con que pide hoy, o None. Vencido no da descuento, pero la
+        cuenta sigue ligada: si la gerente amplía la vigencia, el descuento vuelve solo."""
+        if self.tipo_cliente == "convenio" and self.convenio and self.convenio.esta_vigente():
+            return self.convenio
+        return None
+
+    def convenio_vencido(self):
+        """El convenio de la cuenta si ya venció (para avisarle en su inicio), o None."""
+        if self.tipo_cliente == "convenio" and self.convenio and not self.convenio.esta_vigente():
+            return self.convenio
+        return None
+
+    def rut_persona(self):
+        """El RUT de la persona que usa la cuenta. La empresa sin convenio entra
+        con el RUT de la empresa: ahí es el del encargado (DatosEmpresa)."""
+        datos = getattr(self, "datos_empresa", None) if self.tipo_cliente == "empresa" else None
+        return datos.encargado_rut if datos and datos.encargado_rut else self.username
 
     def save(self, *args, **kwargs):
         # El RUT siempre se guarda con el mismo formato: 15.234.678-9
@@ -73,10 +103,14 @@ class Usuario(AbstractUser):
 class DatosEmpresa(models.Model):
     """Datos de la empresa representada por una cuenta de cliente.
 
-    Solo para "Empresa (sin convenio)": la cuenta (Usuario) es la del
-    encargado, que entra con SU RUT. A estas empresas la óptica les hace
-    factura, por eso se guardan RUT, razón social, giro y dirección
-    (entrevista con la clienta, 12-11-2026).
+    Solo para "Empresa (sin convenio)". La cuenta es de la EMPRESA: entra con
+    el RUT de la empresa (Usuario.username = rut) y el correo de la empresa.
+    El encargado es un dato de contacto que se cambia en "Mi cuenta" cuando
+    cambia la persona; para su propio uso tiene una cuenta particular con su
+    RUT. Las cuentas antiguas (encargado_rut vacío) entran con el RUT del
+    encargado y siguen funcionando igual.
+    A estas empresas la óptica les hace factura, por eso se guardan RUT,
+    razón social, giro y dirección (entrevista con la clienta, 12-11-2026).
     """
 
     usuario = models.OneToOneField(
@@ -93,10 +127,15 @@ class DatosEmpresa(models.Model):
     giro = models.CharField(max_length=150)
     direccion = models.CharField("dirección", max_length=150)
     cargo = models.CharField("cargo del encargado", max_length=80)
+    # db_default: el script .sql de datos de muestra inserta empresas sin esta columna.
+    encargado_rut = models.CharField("RUT del encargado", max_length=12, blank=True, default="", db_default="",
+                                     validators=[validar_rut])
 
     def save(self, *args, **kwargs):
         # Guarda el RUT siempre con puntos y guion (76.123.456-7)
         self.rut = formatear_rut(self.rut)
+        if self.encargado_rut:
+            self.encargado_rut = formatear_rut(self.encargado_rut)
         super().save(*args, **kwargs)
 
     def __str__(self):

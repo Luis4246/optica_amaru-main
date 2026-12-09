@@ -1,16 +1,20 @@
-"""Cuentas del personal de la óptica (HU20 a HU23 y HU42). Solo la gerente las administra."""
+"""Cuentas del personal de la óptica (HU20 a HU23 y HU42). Solo la gerente las administra.
+También cambia el correo de una cuenta de cliente que perdió el acceso (correo_cliente)."""
+
+import secrets
 
 from django.contrib import messages
 from django.contrib.admin.models import ADDITION, CHANGE, LogEntry
 from django.contrib.auth import update_session_auth_hash
 from django.db import transaction
+from django.utils import timezone
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from apps.usuarios.decoradores import solo_gerente
-from apps.usuarios.models import Usuario
+from apps.usuarios.models import CodigoVerificacion, Usuario
 
-from .forms import ROLES_PERSONAL, EdicionCuentaForm, NuevaCuentaForm, RestablecerContrasenaForm
+from .forms import ROLES_PERSONAL, CorreoClienteForm, EdicionCuentaForm, NuevaCuentaForm, RestablecerContrasenaForm
 
 
 def cuentas_personal():
@@ -36,7 +40,15 @@ def listado_cuentas(request):
     if estado in ("activa", "inactiva"):
         cuentas = cuentas.filter(is_active=estado == "activa")
 
-    contexto = {"cuentas": cuentas, "roles": ROLES_PERSONAL, "rol": rol, "estado": estado}
+    # Números de todo el personal (sin filtros), arriba de la lista
+    todas = cuentas_personal()
+    cifras = {
+        "activas": todas.filter(is_active=True).count(),
+        "inactivas": todas.filter(is_active=False).count(),
+        "trabajadores": todas.filter(is_active=True, rol="trabajador").count(),
+        "gerentes": todas.filter(is_active=True, rol="gerente").count(),
+    }
+    contexto = {"cuentas": cuentas, "cifras": cifras, "roles": ROLES_PERSONAL, "rol": rol, "estado": estado}
     return render(request, "personal/listado_cuentas.html", contexto)
 
 
@@ -118,3 +130,29 @@ def cambiar_estado(request, pk):
     messages.success(request, f"Se {estado} la cuenta de {cuenta.get_full_name() or cuenta.username}.")
     return redirect("personal:listado")
 
+
+@solo_gerente
+def correo_cliente(request):
+    """
+    Cambia el correo de una cuenta de cliente, después de comprobar la solicitud
+    con la empresa o el titular. Además le pone una contraseña al azar: quien la
+    conocía (ej.: el encargado que se fue) queda fuera, también de sus sesiones
+    abiertas. La empresa entra con "¿Olvidaste tu contraseña?" y el código llega
+    al correo nuevo, que queda como verificado porque la gerente lo comprobó.
+    """
+    form = CorreoClienteForm(request.POST or None)
+    if form.is_valid():
+        cuenta, correo = form.cleaned_data["rut"], form.cleaned_data["correo"]
+        ahora = timezone.now()
+        with transaction.atomic():
+            cuenta.email, cuenta.correo_verificado_en = correo, ahora
+            cuenta.set_password(secrets.token_urlsafe(32))
+            cuenta.save(update_fields=["email", "correo_verificado_en", "password"])
+            # Los códigos enviados al correo anterior ya no sirven
+            CodigoVerificacion.objects.filter(usuario=cuenta, usado_en__isnull=True,
+                                              invalidado_en__isnull=True).update(invalidado_en=ahora)
+            registrar_cambio(request, cuenta, CHANGE, "La gerente cambió el correo y la contraseña de la cuenta")
+        messages.success(request, f"Listo. Pide que ingresen con «¿Olvidaste tu contraseña?» y el RUT "
+                                  f"{cuenta.username}: el código llegará a {correo}.")
+        return redirect("personal:correo_cliente")
+    return render(request, "personal/correo_cliente.html", {"form": form})

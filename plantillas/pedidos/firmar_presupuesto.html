@@ -18,7 +18,7 @@
 {# ======================================================================= #}
 {# FIRMAR EL PRESUPUESTO (HU24 · RF24 y RF31)                              #}
 {#                                                                         #}
-{# Lo que necesita esta plantilla (PENDIENTE backend · Jorge):             #}
+{# Lo que recibe esta plantilla:                                           #}
 {#   paso_anterior: dirección del resumen (botón volver).                  #}
 {#   pedido: numero, paga_clp, con_convenio, empresa y cubre_clp.          #}
 {#   titular: rut y correo_enmascarado (a donde se envía el código).       #}
@@ -29,9 +29,9 @@
 {#   codigo: los 6 dígitos (si es "codigo", parciales/_codigo_...)         #}
 {#   acepto: casilla obligatoria                                           #}
 {# El botón se activa solo con la casilla marcada y la firma dibujada o   #}
-{# el código completo (js/firma_presupuesto.js). El backend registra el   #}
-{# método, la fecha, la hora y el usuario, y deja el pedido "recibido" o  #}
-{# "por autorizar" si tiene convenio.                                      #}
+{# el código completo (js/firma_presupuesto.js). La vista guarda el       #}
+{# Pedido (método, firma y fecha; views.guardar_pedido): queda "recibido" #}
+{# o "por autorizar" si tiene convenio.                                    #}
 {# ======================================================================= #}
 <section class="pedido" aria-labelledby="titulo-firma">
 

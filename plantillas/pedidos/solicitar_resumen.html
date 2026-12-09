@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="{% static 'css/paginas/pedido.css' %}?v={{ version }}">
 {% endblock %}
 
-{% block clase_cuerpo %}pagina-pedido{% endblock %}
+{% block clase_cuerpo %}pagina-pedido pagina-ancha{% endblock %}
 
 {% block encabezado %}
   {% include "parciales/_cabecera_cuenta.html" with titulo="Resumen" volver_url=paso_anterior %}
@@ -18,7 +18,7 @@
 {# ======================================================================= #}
 {# SOLICITAR LENTES · PASO 3: resumen, cobertura y cuotas (HU14, HU15)     #}
 {#                                                                         #}
-{# Lo que necesita esta plantilla (PENDIENTE backend · Jorge y Elizabeth): #}
+{# Lo que recibe esta plantilla:                                           #}
 {#   paso_anterior: dirección del paso 2 (botón volver).                   #}
 {#   pedido:                                                               #}
 {#     lineas: pares (texto, monto en pesos) del armazón, cristal y        #}
@@ -45,13 +45,15 @@
 <section class="pedido" aria-labelledby="titulo-paso">
   {% include "parciales/_pasos_pedido.html" with paso=3 %}
 
-  <form method="post" class="pedido__formulario" novalidate>
+  <form method="post" class="pedido__formulario columnas-pc" novalidate>
     {% csrf_token %}
 
     {% if form %}{% include "parciales/_alerta_formulario.html" with formulario=form %}{% endif %}
 
     <h2 id="titulo-paso" class="solo-lector">Resumen del pedido</h2>
 
+    {# En el computador: datos a la izquierda, montos y pago a la derecha #}
+    <div class="columnas-pc__col">
     {# ===================================================================== #}
     {# Para quién, con qué receta y cuándo está listo                         #}
     {# ===================================================================== #}
@@ -81,6 +83,9 @@
       </fieldset>
     {% endif %}
 
+    </div>
+
+    <div class="columnas-pc__col">
     {# ===================================================================== #}
     {# Desglose de montos (HU15): siempre visible antes de confirmar          #}
     {# ===================================================================== #}
@@ -89,7 +94,7 @@
         {% for texto, monto in pedido.lineas %}
           <li class="montos__linea"><span>{{ texto }}</span><span>{{ monto }}</span></li>
         {% endfor %}
-        <li class="montos__linea montos__linea--total"><span>Total</span><span>{{ pedido.total_clp }}</span></li>
+        <li class="montos__linea montos__linea--total"><span>Total <small class="nota-iva">IVA incluido</small></span><span>{{ pedido.total_clp }}</span></li>
         {% if pedido.falta_area %}
           <li class="montos__linea montos__linea--pendiente"><span>Cubre {{ pedido.empresa }}</span><span>Elige tu área</span></li>
         {% elif pedido.con_convenio and pedido.cubre %}
@@ -159,7 +164,7 @@
       {# Sin convenio: 50 % de adelanto y 50 % al retirar #}
       {% include "pedidos/_forma_pago.html" with adelanto=pedido.adelanto_clp saldo=pedido.saldo_clp %}
     {% endif %}
-
+    </div>
 
     <div class="barra-pedido barra-pedido--monto">
       <span class="barra-pedido__monto">

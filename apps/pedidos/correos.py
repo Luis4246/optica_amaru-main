@@ -42,7 +42,7 @@ from apps.contacto.models import DatosContacto
 from apps.pagos.models import DatosTransferencia
 from apps.usuarios.servicios import ESPERA_REENVIO_SEGUNDOS, MAX_INTENTOS, VIGENCIA_MINUTOS
 
-from . import temporal
+from . import presentar
 
 
 def enviar(asunto, plantilla, contexto, correo):
@@ -71,22 +71,19 @@ def enviar_pedido_recibido(request, pedido, url_estado):
     el dominio de la página. Si el correo no sale, el pedido sigue igual y
     queda anotado en su historial para que la óptica lo sepa.
     """
-    correo = pedido["cliente"].get("correo")
+    datos = presentar.pedido_dict(pedido)
+    correo = datos["cliente"]["correo"]
     if not correo:
         return False
     contexto = {
-        "pedido": pedido,
+        "pedido": datos,
         "url_estado": request.build_absolute_uri(url_estado),
-        "cuentas": DatosTransferencia.activas() if pedido.get("pago") else [],
+        "cuentas": DatosTransferencia.activas() if datos["pago"] else [],
     }
-    enviado = enviar(f"Recibimos tu pedido {pedido['numero']} · Óptica Amaru",
+    enviado = enviar(f"Recibimos tu pedido {pedido.numero} · Óptica Amaru",
                      "correos/pedido_recibido.txt", contexto, correo)
     if not enviado:
-        datos = temporal.leer()
-        guardado = temporal.buscar_pedido(datos, pedido["numero"])
-        if guardado:
-            temporal.registrar(guardado, f"No se pudo enviar el correo con el pedido a {correo}", "Sistema")
-            temporal.guardar(datos)
+        pedido.registrar(f"No se pudo enviar el correo con el pedido a {correo}", "Sistema")
     return enviado
 
 
@@ -95,35 +92,87 @@ def enviar_pedido_recibido(request, pedido, url_estado):
 # =============================================================================
 # aviso: (asunto, plantilla)
 AVISOS_PEDIDO = {
+    "autorizado": ("Tu empresa autorizó el pedido {numero}", "correos/pedido_autorizado.txt"),
+    "en_laboratorio": ("Tus lentes se están fabricando · Pedido {numero}", "correos/pedido_en_laboratorio.txt"),
     "listo": ("Tus lentes están listos · Pedido {numero}", "correos/pedido_listo.txt"),
     "no_autorizado": ("Tu empresa no autorizó el pedido {numero}", "correos/pedido_no_autorizado.txt"),
+    "cancelado": ("Cancelamos tu pedido {numero}", "correos/pedido_cancelado.txt"),
 }
 
 
-def enviar_aviso_pedido(request, pedido, aviso):
+def enviar_aviso_pedido(request, pedido, aviso, motivo=""):
     """
-    Avisa al cliente un cambio de estado de su pedido. aviso: "listo" o
-    "no_autorizado". Devuelve True si el correo salió.
+    Avisa al cliente un cambio de estado de su pedido. aviso: una llave de
+    AVISOS_PEDIDO. motivo: solo para "cancelado". Devuelve True si el correo
+    salió.
 
-    Si no sale, lo anota en el historial del pedido. No guarda: lo hace la
-    vista que llama, que ya tiene los datos abiertos (temporal.guardar).
+    Si no sale, lo anota en el historial del pedido.
     """
-    correo = pedido["cliente"].get("correo")
+    datos = presentar.pedido_dict(pedido)
+    correo = datos["cliente"]["correo"]
     if not correo:
         return False
     asunto, plantilla = AVISOS_PEDIDO[aviso]
     # Sin cuenta, el estado se ve con el N° del pedido y el RUT
-    url = reverse("pedidos:invitado_estado") if pedido.get("invitado") \
-        else reverse("pedidos:detalle", args=[pedido["numero"]])
+    url = reverse("pedidos:invitado_estado") if pedido.invitado_id \
+        else reverse("pedidos:detalle", args=[pedido.numero])
     contexto = {
-        "pedido": pedido,
+        "pedido": datos,
         "url_estado": request.build_absolute_uri(url),
         "contacto": DatosContacto.obtener(),
+        "motivo": motivo,
     }
-    enviado = enviar(asunto.format(numero=pedido["numero"]) + " · Óptica Amaru", plantilla, contexto, correo)
+    enviado = enviar(asunto.format(numero=pedido.numero) + " · Óptica Amaru", plantilla, contexto, correo)
     if not enviado:
-        temporal.registrar(pedido, f"No se pudo enviar el correo de aviso a {correo}", "Sistema")
+        pedido.registrar(f"No se pudo enviar el correo de aviso a {correo}", "Sistema")
     return enviado
+
+
+# =============================================================================
+# OPERATIVO EN TERRENO PROGRAMADO: aviso al equipo de la óptica (HU07)
+# =============================================================================
+def enviar_aviso_operativo(request, operativo):
+    """
+    Avisa por correo a quienes trabajan en la óptica (trabajadores y gerencia
+    activos con correo, menos quien lo programó) que hay un operativo en
+    terreno. Devuelve a cuántas personas les llegó.
+    """
+    from django.contrib.auth import get_user_model
+
+    equipo = (get_user_model().objects.filter(rol__in=["trabajador", "gerente"], is_active=True)
+              .exclude(email="").exclude(pk=request.user.pk))
+    contexto = {"operativo": operativo, "url": request.build_absolute_uri(reverse("pedidos:agenda"))}
+    asunto = f"Operativo en terreno el {operativo.dia_texto}: {operativo.nombre} · Óptica Amaru"
+    return sum(1 for persona in equipo
+               if enviar(asunto, "correos/operativo_programado.txt", dict(contexto, persona=persona), persona.email))
+
+
+# =============================================================================
+# AVISOS DE LA GARANTÍA (HU38)
+# =============================================================================
+AVISOS_GARANTIA = {
+    "recibida": ("Recibimos tu reclamo {numero}: trae tus lentes a la óptica", "correos/garantia_recibida.txt"),
+    "resuelta": ("Tus lentes del reclamo {numero} están listos", "correos/garantia_resuelta.txt"),
+    "rechazada": ("Revisamos tu reclamo {numero}", "correos/garantia_rechazada.txt"),
+}
+
+
+def enviar_aviso_garantia(request, garantia, aviso):
+    """
+    Avisa al cliente un paso de su reclamo. garantia: el diccionario de
+    views_garantia._presentar_garantia. aviso: una llave de AVISOS_GARANTIA.
+    Devuelve True si el correo salió.
+    """
+    correo = garantia["cliente"]["correo"]
+    if not correo:
+        return False
+    asunto, plantilla = AVISOS_GARANTIA[aviso]
+    contexto = {
+        "garantia": garantia,
+        "url": request.build_absolute_uri(reverse("pedidos:mis_garantias")),
+        "contacto": DatosContacto.obtener(),
+    }
+    return enviar(asunto.format(numero=garantia["numero"]) + " · Óptica Amaru", plantilla, contexto, correo)
 
 
 def enviar_receta_vencida(request, receta):
@@ -140,6 +189,8 @@ def enviar_receta_vencida(request, receta):
         "emitida": f"{receta.fecha_emision:%d/%m/%Y}",
         "url_contacto": request.build_absolute_uri(reverse("contacto:contacto")),
         "contacto": DatosContacto.obtener(),
+        # El invitado no tiene cuenta para agendar en la app: solo WhatsApp
+        "url_cita": "" if receta.invitado else request.build_absolute_uri(reverse("pedidos:nueva_cita")),
     }
     return enviar("Tu receta venció: agenda tu examen visual · Óptica Amaru",
                   "correos/receta_vencida.txt", contexto, correo)

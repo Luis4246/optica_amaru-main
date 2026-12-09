@@ -1,0 +1,33 @@
+{# ========================================================================= #}
+{# UNA CITA DE LA AGENDA (citas/agenda.html)                                 #}
+{# Uso: {% include "citas/_cita_agenda.html" with cita=cita marcar=True %}   #}
+{#   marcar: True si ya es el día (o pasó): muestra Atendida y No asistió.   #}
+{#   dia_texto: opcional, para las citas sin marcar de días anteriores.      #}
+{# ========================================================================= #}
+<li class="fila-admin">
+  <span class="fila-admin__avatar agenda__hora" aria-hidden="true">{{ cita.hora }}</span>
+  <div class="fila-admin__datos">
+    <p class="fila-admin__nombre">{{ cita.para }}</p>
+    <p class="fila-admin__detalle">{% if dia_texto %}<strong>{{ dia_texto|capfirst }}</strong> · {% endif %}{{ cita.motivo }} · {{ cita.lugar }} · agendó {{ cita.titular.get_full_name }} ({{ cita.titular.username }}){% if cita.titular.telefono %} · {{ cita.titular.telefono }}{% endif %}</p>
+  </div>
+  {% if marcar %}
+    <form method="post" class="fila-admin__acciones">
+      {% csrf_token %}
+      <input type="hidden" name="cita" value="{{ cita.numero }}">
+      <button type="submit" name="estado" value="atendida" class="boton-pequeno boton-pequeno--exito">Atendida</button>
+      <button type="submit" name="estado" value="no_asistio" class="boton-pequeno boton-pequeno--peligro">No asistió</button>
+    </form>
+  {% else %}
+    <p class="fila-admin__acciones formulario__ayuda agenda__despues">Se marca si vino el día de la cita.</p>
+  {% endif %}
+  {# Cancelar: pide confirmar antes (por ejemplo, para desactivar esa hora) #}
+  <details class="agenda__cancelar">
+    <summary>{% include "iconos/cerrar.svg" %} Cancelar cita</summary>
+    <form method="post" class="agenda__confirmar">
+      {% csrf_token %}
+      <input type="hidden" name="cita" value="{{ cita.numero }}">
+      <p>¿Cancelar la cita de <strong>{{ cita.para }}</strong>? Se libera la hora y le avisamos por correo a quien la agendó.</p>
+      <button type="submit" name="estado" value="cancelada" class="boton-pequeno boton-pequeno--peligro">Sí, cancelar la cita</button>
+    </form>
+  </details>
+</li>

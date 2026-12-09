@@ -21,10 +21,11 @@ DatosEmpresa de apps/usuarios, usuario.datos_empresa). En el paso 1 se
 muestran cerrados y se pueden cambiar; si la cuenta se creó antes de que el
 registro los pidiera, se piden ahí la primera vez y se guardan en el modelo.
 
-TEMPORAL (frontend): la lista se guarda en la sesión entre el paso 1 y 2, y
-al aceptar el pedido queda en temporal.py como los demás pedidos.
-PENDIENTE (backend · Jorge): modelos Pedido y PedidoTrabajador (o líneas
-del pedido) y la factura.
+La lista va en la sesión entre el paso 1 y 2. Al aceptar se guarda como
+Pedido: cada trabajador es una LineaPedido con su nombre, RUT y receta.
+Al aceptar, los datos de la factura se copian al Pedido (factura_*): si la
+empresa cambia DatosEmpresa después, el pedido guarda los que aceptó. El N°
+de factura lo anota el personal en el detalle del pedido (Pedido.boleta).
 """
 
 import re
@@ -42,8 +43,8 @@ from apps.recetas.models import un_anio_despues
 from apps.usuarios.models import DatosEmpresa
 from apps.usuarios.validadores import normalizar_rut
 
-from . import correos, opciones, temporal
-from .views import solo_clientes
+from . import correos, opciones
+from .views import guardar_pedido, solo_clientes
 
 # Máximo de trabajadores en un pedido (para que el formulario no se desborde)
 MAXIMO_TRABAJADORES = 60
@@ -120,6 +121,9 @@ def guardar_factura(usuario, factura):
 def leer_factura(request):
     """Lee y revisa los datos de la factura del formulario. Devuelve (datos, errores)."""
     datos = {campo: request.POST.get(f"empresa_{campo}", "").strip() for campo, _ in CAMPOS_FACTURA}
+    # La cuenta entra con el RUT de la empresa: ese no se cambia en el pedido
+    if request.user.rut_persona() != request.user.username:
+        datos["rut"] = request.user.username
     errores = [mensaje for campo, mensaje in CAMPOS_FACTURA if not datos[campo]]
     if datos["rut"]:
         try:
@@ -182,7 +186,7 @@ def validar_filas(request, filas, armazones):
 
         # Graduación (opcional): tipo de cristal y receta de menos de un año
         if fila["graduacion"]:
-            if not opciones.buscar(opciones.CRISTALES, fila["cristal"]):
+            if not opciones.buscar(opciones.cristales(), fila["cristal"]):
                 errores.append("Elige el tipo de cristal.")
             prefijo = f"t{fila['indice']}"
             # Ya subió su receta antes (volvió desde el resumen) y no eligió otra
@@ -227,18 +231,18 @@ def armar_pedido_empresa(filas, armazones):
     por_pk = {str(a["pk"]): a for a in armazones}
     trabajadores = []
     total = 0
-    plazo = "1 día hábil"
+    plazo, dias_plazo = "1 día hábil", 1
     for fila in filas:
         armazon = por_pk[fila["armazon"]]
         monto = armazon["precio"]
         detalle = f"{armazon['modelo']} · {fila['color']} · talla {fila['talla']}"
         if fila["graduacion"]:
-            cristal = opciones.buscar(opciones.CRISTALES, fila["cristal"])
+            cristal = opciones.buscar(opciones.cristales(), fila["cristal"])
             monto += cristal["precio"]
             detalle += f" · cristal {cristal['nombre'].lower()}"
             # El plazo del pedido es el del cristal que más demora
-            if opciones.CRISTALES.index(cristal) > [c["plazo"] for c in opciones.CRISTALES].index(plazo):
-                plazo = cristal["plazo"]
+            if cristal["dias_plazo"] > dias_plazo:
+                plazo, dias_plazo = cristal["plazo"], cristal["dias_plazo"]
         else:
             detalle += " · sin graduación"
         total += monto
@@ -307,7 +311,7 @@ def pedido_empresa(request):
     return render(request, "pedidos/empresa_trabajadores.html", {
         "filas": filas,
         "armazones": armazones,
-        "cristales": opciones.CRISTALES,
+        "cristales": opciones.cristales(),
         "factura": factura,
         "errores_factura": errores_factura,
         "maximo": MAXIMO_TRABAJADORES,
@@ -335,52 +339,22 @@ def resumen_empresa(request):
             messages.error(request, "Marca la casilla para aceptar el presupuesto.")
             return redirect("pedidos:empresa_resumen")
 
-        # TEMPORAL (frontend): el pedido se guarda en temporal.py.
-        # PENDIENTE (backend · Jorge): Pedido de empresa con sus líneas y la factura.
         usuario = request.user
         nombre = usuario.get_full_name() or usuario.username
         empresa = factura["razon_social"]
-        cantidad = pedido["cantidad"]
-        nuevo = temporal.agregar_pedido({
-            "fecha": temporal.hoy(),
-            "cliente": {"nombre": nombre, "rut": usuario.username, "correo": usuario.email,
-                        "domicilio": usuario.domicilio, "telefono": usuario.telefono},
-            "beneficiario": f"{cantidad} trabajador{'es' if cantidad != 1 else ''} de {empresa}",
-            "estado": "recibido",
-            "descripcion": f"Pedido grupal · {cantidad} lente{'s' if cantidad != 1 else ''}",
-            "con_convenio": False,
-            "empresa": empresa,
-            "sindicato": "",
-            "plazo": pedido["plazo"],
-            "lineas": [(f"{t['nombre']} · {t['detalle']}", t["monto_clp"]) for t in pedido["trabajadores"]],
-            "total_clp": pedido["total_clp"],
-            "descuento_texto": "",
-            "cubre": 0,
-            "cubre_clp": "$0",
-            "paga_clp": pedido["total_clp"],
-            "cuotas": 0,
-            "valor_cuota_clp": "",
-            "mes_inicio": "",
-            "metodo_firma": "Aceptado por el encargado de la empresa",
-            "receta": "",
-            "receta_id": None,
-            # Lo propio del pedido grupal
-            "grupal": True,
-            "trabajadores": pedido["trabajadores"],
-            "factura": dict(factura, neto_clp=pedido["neto_clp"], iva_clp=pedido["iva_clp"]),
-            "historial": [
-                {"estado": "recibido", "texto": "Pedido grupal recibido desde la app", "fecha": temporal.ahora(), "responsable": nombre},
-                {"estado": "firmado", "texto": f"Presupuesto aceptado por {nombre} ({empresa})", "fecha": temporal.ahora(), "responsable": nombre},
-            ],
-            "orden": None,
-            "lote": "",
-            "respuesta_empresa": "",
-            "boleta": "",
-            "notas": "",
-        })
+        nuevo = guardar_pedido(
+            lineas=[{"descripcion": f"{t['nombre']} · {t['detalle']}", "monto": t["monto"],
+                     "trabajador_nombre": t["nombre"], "trabajador_rut": t["rut"], "receta_id": t["receta_id"] or None}
+                    for t in pedido["trabajadores"]],
+            historial=[("recibido", "Pedido grupal recibido desde la app", nombre),
+                       ("firmado", f"Presupuesto aceptado por {nombre} ({empresa})", nombre)],
+            cliente=usuario, tipo_cliente="empresa", total=pedido["total"], plazo=pedido["plazo"],
+            metodo_firma="casilla",
+            **{f"factura_{campo}": factura[campo] for campo in ("rut", "razon_social", "giro", "direccion")},
+        )
         # El N° del pedido y su detalle llegan al correo del encargado
-        correos.enviar_pedido_recibido(request, nuevo, reverse("pedidos:detalle", args=[nuevo["numero"]]))
-        request.session["pedido_enviado"] = nuevo
+        correos.enviar_pedido_recibido(request, nuevo, reverse("pedidos:detalle", args=[nuevo.numero]))
+        request.session["pedido_enviado"] = nuevo.numero
         request.session.pop("pedido_empresa", None)
         return redirect("pedidos:enviado")
 

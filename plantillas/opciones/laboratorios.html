@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Laboratorios · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/panel_personal.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/administracion.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-panel{% endblock %}
+
+{% block encabezado %}
+  {% include "parciales/_cabecera_panel.html" with panel="gerencia" activa="opciones" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# SERVICIOS · LABORATORIOS · solo gerencia · views_opciones.laboratorios #}
+{#   laboratorios: todos (activos primero). Agregar: POST con "nombre".    #}
+{# ======================================================================= #}
+<section class="admin" aria-labelledby="titulo-laboratorios">
+  <div class="admin__cabecera">
+    <a href="{% url 'pedidos:opciones' %}" class="admin__volver">
+      {% include "iconos/flecha_izquierda.svg" %} Servicios
+    </a>
+    <h1 id="titulo-laboratorios" class="admin__titulo">Laboratorios</h1>
+    <p class="admin__intro">Dónde se fabrican los lentes. El personal los elige al crear la orden de trabajo y al enviar una garantía.</p>
+  </div>
+
+  <ul class="cuentas-banco">
+    {% for laboratorio in laboratorios %}
+      <li class="cuenta-banco cuenta-banco--clara{% if not laboratorio.activo %} cuenta-banco--inactiva{% endif %}">
+        <div class="cuenta-banco__cabecera">
+          <span class="cuenta-banco__banco">{{ laboratorio.nombre }}</span>
+          <span class="insignia insignia--{% if laboratorio.activo %}activa">Activo{% else %}inactiva">Desactivado{% endif %}</span>
+        </div>
+        <form method="post" action="{% url 'pedidos:opciones_estado' 'laboratorio' laboratorio.pk %}" class="cuenta-banco__acciones">
+          {% csrf_token %}
+          <button type="submit" class="boton-pequeno{% if laboratorio.activo %} boton-pequeno--peligro">Desactivar{% else %} boton-pequeno--exito">Activar{% endif %}</button>
+        </form>
+      </li>
+    {% endfor %}
+  </ul>
+  <form method="post" class="formulario">
+    {% csrf_token %}
+    <label for="campo-laboratorio" class="formulario__etiqueta">Nuevo laboratorio</label>
+    <input type="text" id="campo-laboratorio" name="nombre" maxlength="100" class="formulario__control">
+    <button type="submit" class="boton boton--principal">{% include "iconos/mas.svg" %} Agregar laboratorio</button>
+  </form>
+
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/menu_lateral.js' %}?v={{ version }}"></script>
+{% endblock %}

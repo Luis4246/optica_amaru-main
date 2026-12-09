@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="{% static 'css/paginas/pedido.css' %}?v={{ version }}">
 {% endblock %}
 
-{% block clase_cuerpo %}pagina-pedido{% endblock %}
+{% block clase_cuerpo %}pagina-pedido pagina-ancha{% endblock %}
 
 {% block encabezado %}
   {# paso_anterior: dirección del paso 1 (la envía la vista) #}
@@ -19,7 +19,7 @@
 {# ======================================================================= #}
 {# SOLICITAR LENTES · PASO 2: armazón, cristal y tratamientos (HU09)       #}
 {#                                                                         #}
-{# Lo que necesita esta plantilla (PENDIENTE backend · Jorge):             #}
+{# Lo que recibe esta plantilla:                                           #}
 {#   armazon: el que eligió en el catálogo (modelo, tipo, certificacion,   #}
 {#            precio_clp, foto, colores y tallas con stock) o None.       #}
 {#   seleccion: lo que ya eligió (color, talla, cristal, tratamientos).    #}
@@ -33,11 +33,13 @@
 <section class="pedido" aria-labelledby="titulo-paso">
   {% include "parciales/_pasos_pedido.html" with paso=2 %}
 
-  <form method="post" class="pedido__formulario" novalidate>
+  <form method="post" class="pedido__formulario columnas-pc" novalidate>
     {% csrf_token %}
 
     {% if form %}{% include "parciales/_alerta_formulario.html" with formulario=form %}{% endif %}
 
+    {# En el computador: armazón a la izquierda, cristal y tratamientos a la derecha #}
+    <div class="columnas-pc__col">
     {# ===================================================================== #}
     {# Armazón elegido en el catálogo                                         #}
     {# ===================================================================== #}
@@ -97,7 +99,16 @@
         <a href="{% url 'catalogo:listado' %}" class="boton boton--naranja">Ir al catálogo</a>
       </div>
     {% endif %}
+    </div>
 
+    <div class="columnas-pc__col">
+    {% if sin_graduacion %}
+    {# Sin graduación (paso 1): solo el armazón, sin cristal ni tratamientos #}
+    <p class="aviso-pedido">
+      {% include "iconos/receta.svg" %}
+      <span>Pediste lentes sin graduación: se cobra solo el armazón. ¿Necesitas aumento? <a href="{{ paso_anterior }}">Vuelve al paso 1</a> y elige tu receta.</span>
+    </p>
+    {% else %}
     {# ===================================================================== #}
     {# Tipo de cristal (con el plazo de entrega)                              #}
     {# ===================================================================== #}
@@ -139,7 +150,8 @@
       {% include "iconos/receta.svg" %}
       <span>La graduación y la distancia pupilar se toman de tu receta: no tienes que escribirlas.</span>
     </p>
-
+    {% endif %}
+    </div>
 
     <div class="barra-pedido">
       <button type="submit" class="boton boton--principal" {% if not armazon %}disabled{% endif %}>Ver resumen</button>

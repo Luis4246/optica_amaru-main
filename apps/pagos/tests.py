@@ -19,23 +19,29 @@ class CuentasTransferenciaPruebas(TestCase):
         datos.update(cambios)
         return datos
 
-    def test_la_primera_vez_hay_una_de_ejemplo(self):
-        self.assertEqual(DatosTransferencia.activas().get().rut, "77.777.777-7")
+    def cuenta(self):
+        self.client.post(reverse("pagos:nueva"), self.datos())
+        return DatosTransferencia.activas().get()
 
-    def test_agregar_otra_cuenta(self):
-        DatosTransferencia.activas()
+    def test_sin_cuentas_no_se_inventa_ninguna(self):
+        """Nunca se muestra al cliente una cuenta de ejemplo."""
+        self.assertEqual(self.client.get(reverse("pagos:cuentas")).status_code, 200)
+        self.assertFalse(DatosTransferencia.activas().exists())
+
+    def test_agregar_cuentas(self):
         self.assertRedirects(self.client.post(reverse("pagos:nueva"), self.datos()), reverse("pagos:cuentas"))
+        self.client.post(reverse("pagos:nueva"), self.datos(banco="Banco Chile"))
         self.assertEqual(DatosTransferencia.activas().count(), 2)
         self.assertEqual(DatosTransferencia.objects.get(banco="BancoEstado").rut, "76.086.428-5")
 
     def test_editar_una_cuenta(self):
-        cuenta = DatosTransferencia.activas().get()
+        cuenta = self.cuenta()
         self.client.post(reverse("pagos:editar", args=[cuenta.pk]), self.datos(banco="Banco Chile"))
         cuenta.refresh_from_db()
         self.assertEqual(cuenta.banco, "Banco Chile")
 
     def test_desactivar_la_oculta_al_cliente(self):
-        cuenta = DatosTransferencia.activas().get()
+        cuenta = self.cuenta()
         self.client.post(reverse("pagos:estado", args=[cuenta.pk]))
         self.assertEqual(DatosTransferencia.activas().count(), 0)
 

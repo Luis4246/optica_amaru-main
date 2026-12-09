@@ -9,7 +9,6 @@
 .pagina-panel {
   min-height: 100vh;
   background: linear-gradient(180deg, var(--color-pantalla) 0%, var(--color-superficie) 100%);
-  padding-bottom: var(--espacio-grande);
 }
 
 /* ---------- Contenido ---------- */
@@ -377,13 +376,9 @@ a.modulo:hover .modulo__entrar .icono {
 /* ---------- Computador de la óptica ---------- */
 /* En pantallas anchas el panel se ensancha y las tarjetas van en 4 columnas */
 @media (min-width: 900px) {
-  .pagina-panel .contenido-principal {
-    max-width: 880px;
-  }
-
-  /* La cabecera fija (componentes.css) se alinea con el panel ancho */
-  .pagina-panel .cabecera-panel {
-    padding-inline: max(var(--espacio-medio), calc(50% - 440px + var(--espacio-medio)));
+  /* La cabecera fija (componentes.css) se alinea sola con este ancho */
+  .pagina-panel {
+    --ancho-pagina: 880px;
   }
 
   .pagina-panel .menu-tarjetas {
@@ -413,4 +408,278 @@ a.modulo:hover .modulo__entrar .icono {
     align-items: stretch;
     margin-right: 5rem;               /* deja ver el círculo coral */
   }
+}
+
+/* =============================================================================
+   PANEL DE GERENCIA: buscador de opciones y categorías (js/buscar_panel.js)
+   ============================================================================= */
+.buscar-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.buscar-panel__etiqueta {
+  font-weight: 700;
+}
+
+.buscar-panel__caja {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.9rem;
+  border: 1.5px solid var(--color-borde-campo);
+  border-radius: 999px;
+  background: var(--color-pantalla);
+  color: var(--color-texto-suave);
+  transition: border-color 0.15s ease;
+}
+
+.buscar-panel__caja:focus-within {
+  border-color: var(--color-coral);
+}
+
+.buscar-panel__caja .icono {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+}
+
+.buscar-panel__campo {
+  flex: 1;
+  min-width: 0;
+  padding: 0.75rem 0;
+  border: none;
+  background: transparent;
+  color: var(--color-texto);
+  font: inherit;
+  outline: none;
+}
+
+.buscar-panel__vacio {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radio-campo);
+  background: var(--color-aviso-fondo);
+  color: var(--color-aviso);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.buscar-panel__vacio[hidden],
+.categoria-panel[hidden],
+.modulo[hidden] {
+  display: none;
+}
+
+/* Cada categoría: su título y sus tarjetas */
+.categoria-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.categoria-panel .panel-inicio__subtitulo {
+  margin: 0;
+}
+
+/* =============================================================================
+   TARJETAS QUE SE DAN VUELTA SOLAS (Catálogo y Cuentas del personal)
+   Las dos caras ocupan la misma celda. El reverso es solo un número grande y
+   una palabra (el detalle está dentro de la sección). js/buscar_panel.js
+   ============================================================================= */
+.modulo-giro {
+  position: relative;
+  display: grid;
+  perspective: 1000px;
+}
+
+.modulo-giro[hidden] {
+  display: none;
+}
+
+.modulo-giro > .modulo,
+.modulo-reverso {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transition: transform 0.6s ease;
+}
+
+.modulo-reverso {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  padding: var(--espacio-medio);
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radio-borde);
+  /* Textura: dos círculos claros, líneas finas en diagonal y el degradado naranja */
+  background:
+    radial-gradient(circle at 88% 12%, rgba(255, 255, 255, 0.18) 0 18%, transparent 18.5%),
+    radial-gradient(circle at 8% 105%, rgba(255, 255, 255, 0.12) 0 32%, transparent 32.5%),
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0 2px, transparent 2px 12px),
+    linear-gradient(135deg, var(--color-coral) 0%, var(--color-naranja-logo) 100%);
+  color: #FFFFFF;
+  text-decoration: none;
+  transform: rotateY(180deg);
+}
+
+/* El ícono de la tarjeta, grande y transparente de fondo */
+.modulo-reverso__marca {
+  position: absolute;
+  left: -0.8rem;
+  bottom: -0.8rem;
+  opacity: 0.18;
+}
+
+.modulo-reverso__marca .icono {
+  width: 6.5rem;
+  height: 6.5rem;
+}
+
+.modulo-reverso__numero,
+.modulo-reverso__palabra {
+  position: relative;
+}
+
+.modulo-giro--vuelta > .modulo {
+  transform: rotateY(-180deg);
+}
+
+.modulo-giro--vuelta .modulo-reverso {
+  transform: rotateY(0deg);
+}
+
+.modulo-reverso__numero {
+  font-family: var(--fuente-titulos);
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.modulo-reverso__palabra {
+  font-size: 1rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* "Volver": solo cuando se ve el reverso, abajo a la derecha */
+.modulo-giro__volver {
+  position: absolute;
+  right: 0.6rem;
+  bottom: 0.6rem;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.7rem;
+  border: 1.5px solid #FFFFFF;
+  border-radius: 999px;
+  background: transparent;
+  color: #FFFFFF;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.modulo-giro__volver[hidden] {
+  display: none;
+}
+
+.modulo-giro__volver:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.modulo-giro__volver .icono {
+  width: 14px;
+  height: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modulo-giro > .modulo,
+  .modulo-reverso {
+    transition: none;
+  }
+}
+
+/* =============================================================================
+   PENDIENTES (Atención diaria): otro color para lo que hay que atender
+   Al frente, un globito con el número; al reverso, oscuro con el número en ámbar.
+   ============================================================================= */
+.modulo__contador--pendiente {
+  min-width: 1.6rem;
+  background: #B45309;              /* ámbar fijo: se lee igual en modo oscuro */
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.modulo-giro--pendiente .modulo-reverso {
+  background:
+    radial-gradient(circle at 88% 12%, rgba(242, 180, 143, 0.16) 0 18%, transparent 18.5%),
+    radial-gradient(circle at 8% 105%, rgba(242, 180, 143, 0.1) 0 32%, transparent 32.5%),
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0 2px, transparent 2px 12px),
+    linear-gradient(135deg, #1A1A1A 0%, #3A3330 100%);
+}
+
+.modulo-giro--pendiente .modulo-reverso__numero {
+  color: #F3B67A;
+}
+
+.modulo-giro--pendiente .modulo-reverso__numero .icono {
+  width: 3rem;
+  height: 3rem;
+}
+
+.modulo-reverso__extra {
+  position: relative;
+  font-size: 0.9rem;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+
+/* ---------- Aviso de operativo en terreno (panel del trabajador) ----------
+   Sale si hay uno de hoy a 14 días. Fondo ámbar suave, como los avisos. */
+.aviso-operativo {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--color-borde);
+  border-left: 5px solid #B45309;
+  border-radius: var(--radio-borde);
+  background: var(--color-aviso-fondo);
+}
+
+.aviso-operativo__icono {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 12px;
+  background: #B45309;
+  color: #FFFFFF;
+}
+
+.aviso-operativo__icono .icono {
+  width: 20px;
+  height: 20px;
+}
+
+.aviso-operativo__titulo {
+  margin: 0;
+  font-weight: 700;
+  color: var(--color-aviso);
+}
+
+.aviso-operativo__detalle {
+  margin: 0.1rem 0 0;
+  font-size: 0.88rem;
+  color: var(--color-texto);
 }

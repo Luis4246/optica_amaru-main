@@ -13,7 +13,7 @@
 }
 
 .pagina-pedido .contenido-principal {
-  max-width: 440px;
+  max-width: var(--ancho-pagina);
   padding-top: 0.25rem;
   padding-bottom: 0;
 }
@@ -269,45 +269,7 @@
 
 /* Estado de la receta: .estado-receta está en css/componentes.css */
 
-/* ---------- Subir la receta (foto o PDF) ---------- */
-.subir-archivo__campo {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-}
-
-.subir-archivo {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem 0.9rem;
-  border: 1.5px dashed var(--color-naranja-logo);
-  border-radius: var(--radio-campo);
-  background: var(--color-naranja-suave);
-  color: var(--color-naranja-oscuro);
-  cursor: pointer;
-}
-
-.subir-archivo:hover {
-  border-style: solid;
-  background: var(--color-naranja-suave-hover);
-}
-
-.subir-archivo__campo:focus-visible + .subir-archivo {
-  outline: 2px solid var(--color-naranja-logo);
-  outline-offset: 2px;
-}
-
-.subir-archivo__texto {
-  display: flex;
-  flex-direction: column;
-  font-size: 0.85rem;
-}
-
-.subir-archivo__texto span {
-  color: var(--color-texto-suave);
-}
+/* Subir un archivo (receta, comprobante, foto): .subir-archivo está en css/componentes.css */
 
 /* ---------- Avisos dentro del pedido ---------- */
 .aviso-pedido {
@@ -676,10 +638,14 @@
   align-items: center;
   gap: 0.75rem;
   margin: 0 calc(var(--espacio-medio) * -1);
-  padding: 0.75rem var(--espacio-medio) calc(0.75rem + env(safe-area-inset-bottom));
+  padding: 0.5rem var(--espacio-medio) calc(0.5rem + env(safe-area-inset-bottom));
   border-top: 1px solid var(--color-borde);
   background: var(--color-pantalla);
-  box-shadow: 0 -6px 18px rgba(26, 26, 26, 0.06);
+  box-shadow: 0 -4px 12px rgba(26, 26, 26, 0.05);
+}
+
+.barra-pedido .boton {
+  padding-block: 0.7rem;
 }
 
 /* Con el monto a la izquierda y el botón a la derecha */
@@ -1992,4 +1958,68 @@
    ========================================================================= */
 .aviso-pedido--seguimiento {
   border-left: 4px solid var(--color-naranja-logo);
+}
+
+/* =============================================================================
+   COMPUTADOR (desde 900 px): las páginas del cliente se ensanchan
+   En el celular todo va en una columna. En el computador:
+   - .pagina-pedido: 640 px (firma, pedido enviado, resumen de la empresa...).
+   - .pagina-ancha (y .pagina-lista, componentes.css): 880 px. Con
+     .columnas-pc el formulario va en dos columnas: cada hijo ocupa una
+     casilla (o .columnas-pc__col junta varios en una); los avisos, la barra
+     de abajo y .columnas-pc__ancho van de lado a lado.
+   ============================================================================= */
+.columnas-pc__col {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+@media (min-width: 900px) {
+  .pagina-pedido {
+    --ancho-pagina: 640px;
+  }
+
+  .pagina-pedido.pagina-ancha,
+  .pagina-pedido.pagina-lista {
+    --ancho-pagina: 880px;
+  }
+
+  /* Con el body delante: gana a los display: flex de cada página (mi_cuenta.css...) */
+  .pagina-ancha .columnas-pc {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem 2rem;
+    align-items: start;
+  }
+
+  .pagina-ancha .columnas-pc > .alerta-formulario,
+  .pagina-ancha .columnas-pc > .barra-pedido,
+  .pagina-ancha .columnas-pc > .columnas-pc__ancho {
+    grid-column: 1 / -1;
+  }
+
+  /* En el computador la barra no queda fija ni ocupa una franja: es solo el
+     botón al final del formulario, a la derecha */
+  .barra-pedido {
+    position: static;
+    justify-content: flex-end;
+    margin: 0;
+    padding: 0;
+    border-top: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  /* Con monto: el monto a la izquierda y el botón (Aceptar presupuesto...) a la derecha, sin estirarse */
+  .barra-pedido__monto {
+    margin-right: auto;
+  }
+
+  .barra-pedido .boton {
+    flex: none;
+    width: auto;
+    min-width: 260px;
+  }
 }

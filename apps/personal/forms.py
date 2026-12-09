@@ -60,3 +60,34 @@ class RestablecerContrasenaForm(SetPasswordForm):
         self.fields["new_password2"].help_text = ""   # el texto de Django ("la misma contraseña anterior") confunde
         for campo in self.fields.values():
             campo.widget.attrs["class"] = "formulario__control"
+
+
+class CorreoClienteForm(forms.Form):
+    """La gerente cambia el correo de una cuenta de cliente que perdió el acceso
+    (ej.: el encargado de una pyme se fue y la cuenta usaba su correo)."""
+
+    rut = forms.CharField(label="RUT de la cuenta", max_length=12, help_text="Empresa: el RUT de la empresa.",
+                          error_messages={"required": "Ingresa el RUT de la cuenta."})
+    correo = forms.EmailField(label="Correo nuevo", error_messages={
+        "required": "Ingresa el correo nuevo.", "invalid": "Ingresa un correo válido."})
+    comprobado = forms.BooleanField(
+        label="Comprobé con la empresa o el titular que la solicitud es real",
+        error_messages={"required": "Primero comprueba la solicitud con la empresa o el titular."})
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for nombre, campo in self.fields.items():
+            campo.widget.attrs["class"] = "casilla__control" if nombre == "comprobado" else "formulario__control"
+
+    def clean_rut(self):
+        cuenta = Usuario.objects.filter(username=normalizar_rut(self.cleaned_data["rut"]), rol="cliente").first()
+        if cuenta is None:
+            raise forms.ValidationError("No hay una cuenta de cliente con ese RUT.")
+        return cuenta
+
+    def clean(self):
+        datos = super().clean()
+        cuenta, correo = datos.get("rut"), datos.get("correo")
+        if cuenta and correo and Usuario.objects.filter(email__iexact=correo).exclude(pk=cuenta.pk).exists():
+            self.add_error("correo", "Ya existe otra cuenta con este correo.")
+        return datos

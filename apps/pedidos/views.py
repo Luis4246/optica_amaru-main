@@ -3,13 +3,12 @@
 Historias: HU08 (beneficiario), HU05 (receta), HU09 (solicitar lentes),
 HU14 y HU15 (cobertura, cuotas y montos) y HU24 (firmar el presupuesto).
 
-TEMPORAL (frontend): mientras no existan los modelos Pedido, Receta y
-Beneficiario, lo que elige el cliente se guarda en la sesión
-(request.session["solicitud"]) para pasarlo de un paso a otro. Al firmar,
-el pedido se guarda en el archivo de datos temporales (temporal.py) para
-que el personal lo vea en su panel.
-PENDIENTE (backend · Jorge y Guido): guardar el pedido, la receta, el
-beneficiario y la firma; asignar el número del pedido.
+Mientras el cliente avanza, lo que elige va en la sesión
+(request.session["solicitud"]); la receta y la carga se guardan en la base
+en el paso 1. Al firmar, guardar_pedido() guarda el Pedido con sus líneas,
+historial, receta, carga y firma y le da el número (ContadorPedido).
+Mis pedidos, el detalle y la seña leen el modelo Pedido (presentar.py arma
+lo que muestran las plantillas).
 """
 
 from pathlib import Path
@@ -18,7 +17,6 @@ from uuid import uuid4
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.core.files.storage import default_storage
 from django.db import transaction
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -26,7 +24,8 @@ from django.utils import timezone
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
 
-from apps.catalogo.models import Armazon
+from apps.catalogo.models import Armazon, ArmazonVariante
+from apps.nucleo.archivos import archivo_alterado, contenido_valido
 from apps.convenios import areas as areas_convenio   # HU43
 from apps.pagos.models import DatosTransferencia
 from apps.recetas.forms import BeneficiarioForm, RecetaForm
@@ -40,8 +39,9 @@ import re
 from io import BytesIO
 from PIL import Image, UnidentifiedImageError
 from .firma import (comprobar_codigo_firma, enviar_codigo_firma, huella_presupuesto, estado_codigo_firma,)
-from . import correos, opciones, temporal
-from .archivos_firma import carpeta_firmas
+from . import correos, opciones, presentar
+from .archivos_firma import carpeta_firmas, firma_integra, guardar_imagen_firma, NOMBRE_FIRMA
+from .models import ContadorPedido, HistorialPedido, LineaPedido, Pago, Pedido
 
 
 # =============================================================================
@@ -59,7 +59,7 @@ def solo_clientes(vista):
 
 
 def leer_solicitud(request):
-    """Lo que el cliente lleva elegido en esta solicitud (TEMPORAL: sesión)."""
+    """Lo que el cliente lleva elegido en esta solicitud (borrador en la sesión hasta firmar)."""
     return request.session.get("solicitud", {})
 
 
@@ -73,6 +73,16 @@ def receta_vigente(usuario, persona):
     """Última receta con menos de un año del titular (persona=None) o de su carga."""
     receta = usuario.recetas.filter(beneficiario=persona).exclude(estado="vencida").first()
     return receta if receta and not receta.esta_vencida() else None
+
+
+# Lo que se elige en "Receta" del paso 1. "sin_receta": lentes sin graduación,
+# se cobra solo el armazón (sin cristal ni tratamientos), como en el pedido de empresa.
+RECETAS_PASO_1 = ("guardada", "subir", "sin_receta")
+PLAZO_SIN_GRADUACION = "1 día hábil"
+
+
+def sin_graduacion(solicitud):
+    return solicitud.get("receta") == "sin_receta"
 
 
 def armazon_elegido(request):
@@ -106,23 +116,25 @@ def armar_resumen(request):
     """Desglose del pedido con la cobertura del convenio (HU14 y HU15)."""
     solicitud = leer_solicitud(request)
     armazon = armazon_elegido(request)
-    cristal = opciones.buscar(opciones.CRISTALES, solicitud.get("cristal"))
-    if not armazon or not cristal:
+    # Sin graduación: solo el armazón (sin cristal ni tratamientos)
+    cristal = None if sin_graduacion(solicitud) else opciones.buscar(opciones.cristales(), solicitud.get("cristal"))
+    if not armazon or not (cristal or sin_graduacion(solicitud)):
         return None
 
-    lineas = [
-        (f"Armazón {armazon.modelo} · {solicitud.get('color')} · {solicitud.get('talla')}", armazon.precio),
-        (f"Cristales {cristal['nombre'].lower()}", cristal["precio"]),
-    ]
-    for valor in solicitud.get("tratamientos", []):
-        tratamiento = opciones.buscar(opciones.TRATAMIENTOS, valor)
-        if tratamiento:
-            lineas.append((tratamiento["nombre"], tratamiento["precio"]))
+    lineas = [(f"Armazón {armazon.modelo} · {solicitud.get('color')} · {solicitud.get('talla')}", armazon.precio)]
+    if cristal:
+        lineas.append((f"Cristales {cristal['nombre'].lower()}", cristal["precio"]))
+        tratamientos = opciones.tratamientos()
+        for valor in solicitud.get("tratamientos", []):
+            tratamiento = opciones.buscar(tratamientos, valor)
+            if tratamiento:
+                lineas.append((tratamiento["nombre"], tratamiento["precio"]))
 
     total = sum(monto for _, monto in lineas)
     # Sin sesión es un invitado (views_invitado.py): pedido particular, sin convenio
     usuario = request.user if request.user.is_authenticated else None
-    con_convenio = bool(usuario) and usuario.tipo_cliente == "convenio" and usuario.convenio is not None
+    # Con el convenio vencido se cobra como particular (Usuario.convenio_vigente)
+    con_convenio = bool(usuario) and usuario.convenio_vigente() is not None
     # Cobertura (porcentaje o monto fijo) y cuotas del convenio: los define la gerente
     cubre = usuario.convenio.cobertura(total) if con_convenio else 0
     cuotas_maximo = usuario.convenio.cuotas_maximo if con_convenio else 1
@@ -139,7 +151,7 @@ def armar_resumen(request):
     paga = total - cubre
 
     return {
-        "numero": None,                       # PENDIENTE (backend): número del pedido
+        "numero": None,                       # se asigna al firmar (guardar_pedido)
         "con_convenio": con_convenio,
         "empresa": usuario.convenio.empresa if con_convenio else "",
         "lineas": [(texto, opciones.pesos(monto)) for texto, monto in lineas],
@@ -159,7 +171,7 @@ def armar_resumen(request):
         "cuotas_opciones": list(range(1, cuotas_maximo + 1)),
         "cuotas": min(int(solicitud.get("cuotas", 3)), cuotas_maximo),
         "meses_inicio": opciones.meses_inicio(),
-        "plazo": cristal["plazo"],
+        "plazo": cristal["plazo"] if cristal else PLAZO_SIN_GRADUACION,
         "beneficiario": solicitud.get("beneficiario_texto", usuario.get_full_name() if usuario else ""),
         "receta": solicitud.get("receta_texto", "Receta por revisar"),
     }
@@ -179,16 +191,15 @@ def solicitar_para_quien(request):
         return redirect(destino)
     armazon_elegido(request)            # si viene ?armazon=<id> desde el catálogo
     seleccion = leer_solicitud(request)
+    # Volvió del catálogo con el armazón y ya hizo el paso 1: sigue en el paso 2
+    if request.method == "GET" and request.GET.get("armazon") and seleccion.get("receta") in RECETAS_PASO_1:
+        return redirect("pedidos:solicitar_lente")
     formulario = None                   # datos de la otra persona (HU08)
 
     if request.method == "POST":
         beneficiario = request.POST.get("beneficiario", "titular")
         receta = request.POST.get("receta", "")
 
-        # Sin receta no se puede pedir: primero el examen visual
-        if receta == "sin_receta":
-            messages.info(request, "Primero necesitas una receta. Agenda tu examen visual y vuelve a solicitar tus lentes.")
-            return redirect("pedidos:solicitar")
         # HU08: datos de la otra persona (si es para el titular no se piden)
         if beneficiario == "otra":
             formulario = BeneficiarioForm(request.POST)
@@ -196,7 +207,7 @@ def solicitar_para_quien(request):
         if formulario and not formulario.is_valid():
             # Se vuelve a mostrar la página con lo escrito y el error bajo cada campo
             seleccion = dict(seleccion, beneficiario="otra")
-        elif receta not in ("guardada", "subir"):
+        elif receta not in RECETAS_PASO_1:
             messages.error(request, "Elige qué receta vas a usar.")
             return redirect("pedidos:solicitar")
         else:
@@ -222,18 +233,24 @@ def solicitar_para_quien(request):
             else:
                 # Si la carga ya estaba registrada (mismo RUT) se reutiliza: no se duplica.
                 # Para el titular no se crea beneficiario: beneficiario_id queda en None.
-                # PENDIENTE (Jorge, HU10): Pedido.beneficiario y Pedido.receta a partir de la sesión.
+                # La carga y la receta quedan en la base; al firmar se enlazan al Pedido (HU10).
                 with transaction.atomic():
                     otra_persona = formulario.guardar(usuario) if formulario else None
                     if receta_form:
                         usada = receta_form.guardar(usuario, otra_persona)
+                if receta == "sin_receta":
+                    receta_texto = "Sin graduación (sin receta)"
+                elif receta_form:
+                    receta_texto = "Receta subida hoy (por revisar)"
+                else:
+                    receta_texto = f"Receta emitida el {usada.fecha_emision:%d/%m/%Y}"
                 guardar_solicitud(request, {
                     "beneficiario": beneficiario,
                     "beneficiario_id": otra_persona.pk if otra_persona else None,
                     "beneficiario_texto": otra_persona.nombre if otra_persona else f"{usuario.get_full_name()} (titular)",
                     "receta": receta,
-                    "receta_id": usada.pk,
-                    "receta_texto": "Receta subida hoy (por revisar)" if receta_form else f"Receta emitida el {usada.fecha_emision:%d/%m/%Y}",
+                    "receta_id": usada.pk if usada else None,
+                    "receta_texto": receta_texto,
                 })
                 return redirect("pedidos:solicitar_lente")
 
@@ -273,17 +290,39 @@ def solicitar_lente(request):
             "cristal": request.POST.get("cristal", ""),
             "tratamientos": request.POST.getlist("tratamientos"),
         }
-        if not armazon or not datos["color"] or not datos["talla"] or not opciones.buscar(opciones.CRISTALES, datos["cristal"]):
-            messages.error(request, "Elige el armazón, el color, la talla y el tipo de cristal.")
+
+        variante = None
+        if armazon and datos["color"] and datos["talla"]:
+            variante = armazon.variantes.filter(
+                color=datos["color"],
+                talla=datos["talla"],
+                stock__gt=0,
+            ).first()
+
+        # Sin graduación no se elige cristal ni tratamientos
+        sin_cristal = sin_graduacion(leer_solicitud(request))
+        if sin_cristal:
+            datos.update(cristal="", tratamientos=[])
+        if (
+            not armazon
+            or not (sin_cristal or opciones.buscar(opciones.cristales(), datos["cristal"]))
+            or variante is None
+        ):
+            messages.error(
+                request,
+                "Elige un color y una talla disponibles para ese armazón, además del tipo de cristal.",
+            )
             return redirect("pedidos:solicitar_lente")
+
         guardar_solicitud(request, datos)
         return redirect("pedidos:solicitar_resumen")
 
     return render(request, "pedidos/solicitar_lente.html", {
         "armazon": datos_armazon(armazon) if armazon else None,
-        "cristales": opciones.CRISTALES,
-        "tratamientos": opciones.TRATAMIENTOS,
+        "cristales": opciones.cristales(),
+        "tratamientos": opciones.tratamientos(),
         "seleccion": leer_solicitud(request),
+        "sin_graduacion": sin_graduacion(leer_solicitud(request)),
         "paso_anterior": reverse("pedidos:solicitar"),
     })
 
@@ -503,25 +542,21 @@ def firmar_presupuesto(request):
             codigo_firma_id = pendiente["registro_id"]
             metodo = "código por correo"
 
-        receta = usuario.recetas.filter(pk=solicitud.get("receta_id")).first()   # la elegida en el paso 1
-        nombre = usuario.get_full_name() or usuario.username
-        cliente = {"nombre": nombre, "rut": usuario.username, "correo": usuario.email,
-                   "domicilio": usuario.domicilio, "telefono": usuario.telefono}
-        # Guarda el pedido temporal. Si se eligió dibujo,
-        # temporal.agregar_pedido() guarda la imagen como archivo PNG.
-        nuevo = temporal.agregar_pedido(datos_pedido_nuevo(
-            request, pedido, solicitud, cliente,
-            receta=receta.nombre_original if receta else "",
-            receta_id=receta.pk if receta else None,
+        # Guarda el pedido (y la firma dibujada como archivo PNG)
+        nuevo = guardar_pedido(
+            **datos_pedido_nuevo(request, pedido, solicitud, presentar.nombre_de(usuario)),
+            **campos_del_resumen(request, pedido, solicitud),
             firma_imagen=firma_imagen,
+            cliente=usuario,
+            tipo_cliente="convenio" if pedido["con_convenio"] else "particular",
+            beneficiario=usuario.beneficiarios.filter(pk=solicitud.get("beneficiario_id")).first(),
+            receta=usuario.recetas.filter(pk=solicitud.get("receta_id")).first(),   # la elegida en el paso 1
             codigo_firma_id=codigo_firma_id,
-            aceptado_en=timezone.now().isoformat(),
-            aceptado_por_id=usuario.pk,
             presupuesto_huella=huella,
-        ))
+        )
         # El N° del pedido y su detalle llegan al correo del cliente
-        correos.enviar_pedido_recibido(request, nuevo, reverse("pedidos:detalle", args=[nuevo["numero"]]))
-        request.session["pedido_enviado"] = nuevo
+        correos.enviar_pedido_recibido(request, nuevo, reverse("pedidos:detalle", args=[nuevo.numero]))
+        request.session["pedido_enviado"] = nuevo.numero
         request.session.pop("solicitud", None)
         request.session.pop("firma_presupuesto", None)
 
@@ -599,53 +634,68 @@ def datos_codigo_firma(request):
     }
 
 
-def datos_pedido_nuevo(request, pedido, solicitud, cliente, receta="", receta_id=None, **extra):
+def datos_pedido_nuevo(request, pedido, solicitud, nombre):
     """
-    El pedido que se guarda al firmar el presupuesto (TEMPORAL: temporal.py).
+    Lo que se guarda del presupuesto firmado (armar_resumen) que no sale de
+    campos_del_resumen: estado, plazo, cuotas, líneas e historial.
 
     Lo usan el cliente con cuenta (firmar_presupuesto) y el invitado
-    (views_invitado.firmar_invitado). cliente: nombre, rut, correo,
-    domicilio y teléfono de quien pide. extra: datos que se agregan tal cual
-    (por ejemplo, invitado=True).
+    (views_invitado.firmar_invitado). nombre: quien firmó.
     """
-    nombre = cliente["nombre"]
     # Sin monto por pagar (cobertura de 100 %) no hay cuotas
     cuotas = min(int(solicitud.get("cuotas", 1)), pedido["cuotas_maximo"]) if pedido["con_convenio"] and pedido["paga"] else 0
     metodo = "firma dibujada" if request.POST.get("metodo") == "dibujo" else "código por correo"
     return {
-        "fecha": temporal.hoy(),
-        "cliente": cliente,
-        "beneficiario": pedido["beneficiario"],
         "estado": "por_autorizar" if pedido["con_convenio"] else "recibido",
-        "descripcion": pedido["lineas"][0][0].replace("Armazón ", "") + " · " + pedido["lineas"][1][0],
-        "con_convenio": pedido["con_convenio"],
-        "empresa": pedido["empresa"],
-        "sindicato": f"Sindicato de Trabajadores {pedido['empresa']}" if pedido["con_convenio"] else "",
-        "area": pedido["area"],              # HU43: área del sindicato ("" si no tiene)
         "plazo": pedido["plazo"],
-        "lineas": pedido["lineas"],
-        "total_clp": pedido["total_clp"],
+        "cuotas": cuotas,
+        "mes_inicio": solicitud.get("mes_inicio", "") if cuotas else "",
+        "lineas": [{"descripcion": texto, "monto": opciones.pesos_a_numero(monto)} for texto, monto in pedido["lineas"]],
+        "historial": [("recibido", "Pedido recibido desde la app", nombre),
+                      ("firmado", f"Presupuesto aceptado con {metodo}", nombre)],
+    }
+
+
+def campos_del_resumen(request, pedido, solicitud):
+    """Campos de Pedido que salen del resumen (armar_resumen) y de la solicitud
+    del cliente con cuenta o del invitado: armazón, cristal, montos y firma."""
+    return {
+        "variante": ArmazonVariante.objects.filter(armazon_id=solicitud.get("armazon_id"), color=solicitud.get("color"),
+                                                   talla=solicitud.get("talla")).first(),
+        "cristal": solicitud.get("cristal", ""),
+        "total": pedido["cubre"] + pedido["paga"],
+        "convenio": request.user.convenio if pedido["con_convenio"] else None,
+        "area": pedido["area"],
         "descuento_texto": pedido["descuento_texto"],
         "cubre": pedido["cubre"],
-        "cubre_clp": pedido["cubre_clp"],
-        "paga_clp": pedido["paga_clp"],
-        "cuotas": cuotas,
-        "valor_cuota_clp": opciones.pesos(-(-pedido["paga"] // cuotas)) if cuotas else "",
-        "mes_inicio": solicitud.get("mes_inicio", "") if cuotas else "",
-        "metodo_firma": metodo.capitalize(),
-        "receta": receta,                 # nombre del archivo de la receta
-        "receta_id": receta_id,           # HU05: la receta real (apps.recetas); None si es de un invitado
-        "historial": [
-            {"estado": "recibido", "texto": "Pedido recibido desde la app", "fecha": temporal.ahora(), "responsable": nombre},
-            {"estado": "firmado", "texto": f"Presupuesto aceptado con {metodo}", "fecha": temporal.ahora(), "responsable": nombre},
-        ],
-        "orden": None,
-        "lote": "",
-        "respuesta_empresa": "",
-        "boleta": "",
-        "notas": "",
-        **extra,
+        "metodo_firma": "dibujo" if request.POST.get("metodo") == "dibujo" else "codigo",
     }
+
+
+def guardar_pedido(lineas, historial, firma_imagen="", **campos):
+    """
+    Guarda el pedido con sus líneas e historial y le da el número siguiente.
+
+    lineas: campos de cada LineaPedido. historial: (estado, texto, responsable).
+    campos: los del modelo Pedido. Devuelve el Pedido.
+    """
+    firma_archivo = guardar_imagen_firma(firma_imagen) if firma_imagen else ""
+
+    with transaction.atomic():
+        contador, _ = ContadorPedido.objects.get_or_create(pk=1, defaults={"ultimo_numero": 0})
+        contador = ContadorPedido.objects.select_for_update().get(pk=contador.pk)
+        ultimo = Pedido.objects.order_by("-pk").values_list("pk", flat=True).first() or 0
+        numero = max(contador.ultimo_numero, ultimo) + 1
+
+        nuevo = Pedido.objects.create(pk=numero, firma_archivo=firma_archivo, **campos)
+        LineaPedido.objects.bulk_create(LineaPedido(pedido=nuevo, **linea) for linea in lineas)
+        HistorialPedido.objects.bulk_create(
+            HistorialPedido(pedido=nuevo, estado=estado, texto=texto, responsable=responsable)
+            for estado, texto, responsable in historial
+        )
+        contador.ultimo_numero = numero
+        contador.save(update_fields=["ultimo_numero"])
+    return nuevo
 
 
 # =============================================================================
@@ -653,13 +703,13 @@ def datos_pedido_nuevo(request, pedido, solicitud, cliente, receta="", receta_id
 # =============================================================================
 @solo_clientes
 def pedido_enviado(request):
-    pedido = request.session.get("pedido_enviado")
+    pedido = presentar.buscar(request.session.get("pedido_enviado", ""), request.user.pedidos.all())
     if not pedido:
         return redirect("usuarios:inicio_cliente")
     return render(request, "pedidos/pedido_enviado.html", {
-        "pedido": pedido,
+        "pedido": presentar.pedido_dict(pedido),
         "cuentas_transferencia": DatosTransferencia.activas(),
-        "url_estado": reverse("pedidos:detalle", args=[pedido["numero"]]) if pedido.get("numero") else "",
+        "url_estado": reverse("pedidos:detalle", args=[pedido.numero]),
     })
 
 
@@ -685,19 +735,16 @@ ETAPA_DEL_ESTADO = {
     "retirado": "retirado",
 }
 
-ESTADOS = temporal.ESTADOS
-
-
-def mis_pedidos_guardados(request):
-    """TEMPORAL: pedidos de este cliente en temporal.py. PENDIENTE (backend · Jorge): Pedido."""
-    return temporal.pedidos_del_cliente(request.user.username)
-
-
-def buscar_pedido(request, numero):
-    pedido = next((p for p in mis_pedidos_guardados(request) if p["numero"] == numero), None)
+def mi_pedido(request, numero):
+    """El Pedido de este cliente con ese número (404 si es de otro)."""
+    pedido = presentar.buscar(numero, request.user.pedidos.all())
     if pedido is None:
         raise Http404("No encontramos ese pedido.")
     return pedido
+
+
+def buscar_pedido(request, numero):
+    return presentar.pedido_dict(mi_pedido(request, numero))
 
 
 def linea_de_tiempo(pedido):
@@ -743,7 +790,7 @@ def linea_de_tiempo(pedido):
 
 @solo_clientes
 def mis_pedidos(request):
-    return render(request, "pedidos/mis_pedidos.html", {"pedidos": mis_pedidos_guardados(request)})
+    return render(request, "pedidos/mis_pedidos.html", {"pedidos": presentar.pedidos_del_cliente(request.user)})
 
 
 @solo_clientes
@@ -769,26 +816,23 @@ def decidir_rechazado(request, numero):
     """Si la empresa rechaza, el cliente paga el 100 % o cancela (HU11, RF11)."""
     if request.method != "POST":
         return redirect("pedidos:detalle", numero=numero)
-    datos = temporal.leer()
-    pedido = temporal.buscar_pedido(datos, numero)
-    if pedido is None or pedido["cliente"]["rut"] != request.user.username:
-        raise Http404("No encontramos ese pedido.")
-    if pedido["estado"] != "rechazado":
+    pedido = mi_pedido(request, numero)
+    if pedido.estado != "rechazado":
         return redirect("pedidos:detalle", numero=numero)
 
-    # TEMPORAL (frontend): cambia el estado en temporal.py.
-    # PENDIENTE (backend · Jorge): registrar la decisión con fecha, hora y usuario.
-    nombre = temporal.nombre_de(request.user)
+    # La decisión queda en HistorialPedido con fecha, hora y nombre
+    nombre = presentar.nombre_de(request.user)
     if request.POST.get("decision") == "pagar_total":
-        pedido.update(estado="recibido", con_convenio=False, cubre=0, cubre_clp="$0",
-                      paga_clp=pedido["total_clp"], cuotas=0, descuento_texto="")
-        temporal.registrar(pedido, "El cliente pagará el 100 %", nombre, "pago_total")
+        # Sin convenio: paga el total con la seña del 50 % (tipo_cliente queda como se firmó)
+        with transaction.atomic():
+            pedido.estado, pedido.convenio, pedido.cubre, pedido.cuotas = "recibido", None, 0, 0
+            pedido.descuento_texto = pedido.mes_inicio = ""
+            pedido.save(update_fields=["estado", "convenio", "cubre", "cuotas", "descuento_texto", "mes_inicio"])
+            pedido.registrar("El cliente pagará el 100 %", nombre, "pago_total")
         messages.success(request, "Listo: pagarás el valor completo y la óptica sigue con tu pedido.")
     elif request.POST.get("decision") == "cancelar":
-        pedido["estado"] = "cancelado"
-        temporal.registrar(pedido, "El cliente canceló el pedido", nombre, "cancelado")
+        pedido.cambiar_estado("cancelado", "El cliente canceló el pedido", nombre)
         messages.info(request, "Cancelamos tu pedido.")
-    temporal.guardar(datos)
     return redirect("pedidos:detalle", numero=numero)
 
 
@@ -800,41 +844,37 @@ def decidir_rechazado(request, numero):
 #   - "comprobante": transfiere y sube el comprobante (foto o PDF).
 # Si no elige nada ("lo haré después"), el pedido queda con la seña pendiente
 # y se le recuerda en Inicio y en Mis pedidos.
-# TEMPORAL (frontend): se guarda en temporal.py y el archivo en
-# multimedia/temporal/comprobantes/.
-# PENDIENTE (backend · Jorge): modelo Pago con el comprobante.
+# Se guarda como un Pago de la seña con recibido=False (y el archivo en
+# multimedia/comprobantes/); el personal lo completa al registrar la seña.
 # =============================================================================
 @solo_clientes
 def elegir_pago(request, numero):
     if request.method != "POST":
         return redirect("pedidos:detalle", numero=numero)
-    datos = temporal.leer()
-    pedido = temporal.buscar_pedido(datos, numero)
-    if pedido is None or pedido["cliente"]["rut"] != request.user.username:
-        raise Http404("No encontramos ese pedido.")
+    pedido = mi_pedido(request, numero)
     # Siempre vuelve al estado del pedido (ahí se ve lo que eligió)
     volver = reverse("pedidos:detalle", args=[numero])
-    return registrar_pago(request, datos, pedido, temporal.nombre_de(request.user), volver)
+    return registrar_pago(request, pedido, presentar.nombre_de(request.user), volver)
 
 
-def registrar_pago(request, datos, pedido, nombre, volver):
+def registrar_pago(request, pedido, nombre, volver):
     """
     Guarda cómo pagará la seña: en la óptica o con el comprobante de la transferencia.
 
     La usan elegir_pago (cliente con cuenta) y views_invitado.pago_invitado.
-    datos: todo temporal.leer() (se guarda al final). volver: a dónde vuelve.
+    pedido: el Pedido. volver: a dónde vuelve.
     """
-    numero = pedido["numero"]
-    pago = pedido.get("pago")
+    pago = presentar.pedido_dict(pedido)["pago"]
     if not pago or pago["estado"] != "falta_adelanto":
         return redirect(volver)
 
     accion = request.POST.get("accion")
+    aviso = {"tipo": "sena", "monto": pago["adelanto"], "recibido": False, "registrado_por": nombre}
 
     if accion == "presencial":
-        pago["metodo"] = "presencial"
-        temporal.registrar(pedido, f"El cliente pagará la seña del 50 % ({pago['adelanto_clp']}) "
-                                   f"en la óptica, antes del {pago['limite']}", nombre, "pago_presencial")
+        Pago.objects.update_or_create(pedido=pedido, tipo="sena", defaults=dict(aviso, comprobante=""))
+        pedido.registrar(f"El cliente pagará la seña del 50 % ({pago['adelanto_clp']}) "
+                         f"en la óptica, antes del {pago['limite']}", nombre, "pago_presencial")
         messages.success(request, f"Listo. Te esperamos en la óptica antes del {pago['limite']} para pagar la seña.")
 
     elif accion == "comprobante":
@@ -849,28 +889,29 @@ def registrar_pago(request, datos, pedido, nombre, volver):
         if archivo.size > opciones.TAMANO_COMPROBANTE_MB * 1024 * 1024:
             messages.error(request, f"El comprobante no puede pesar más de {opciones.TAMANO_COMPROBANTE_MB} MB.")
             return redirect(volver)
+        if not contenido_valido(archivo, extension):          # PS-09: no basta la extensión
+            messages.error(request, "El archivo no es una foto ni un PDF válido. Sube el comprobante de nuevo.")
+            return redirect(volver)
         # Nombre al azar: el comprobante tiene datos bancarios del cliente
-        ruta = default_storage.save(f"temporal/comprobantes/{numero}_{uuid4().hex}.{extension}", archivo)
-        pago.update(metodo="transferencia", comprobante=ruta)
-        temporal.registrar(pedido, f"El cliente envió el comprobante de la seña ({pago['adelanto_clp']})",
-                           nombre, "pago_comprobante")
+        archivo.name = f"{pedido.numero}_{uuid4().hex}.{extension}"
+        Pago.objects.update_or_create(pedido=pedido, tipo="sena",
+                                      defaults=dict(aviso, medio="Transferencia", comprobante=archivo))
+        pedido.registrar(f"El cliente envió el comprobante de la seña ({pago['adelanto_clp']})",
+                         nombre, "pago_comprobante")
         messages.success(request, "Recibimos tu comprobante. La óptica lo revisa y empieza a fabricar.")
-    else:
-        return redirect(volver)
-
-    temporal.guardar(datos)
     return redirect(volver)
 
 
 @login_required(login_url="usuarios:ingresar")
 def ver_comprobante(request, numero):
     """El comprobante solo lo ven el cliente del pedido y el personal de la óptica."""
-    pedido = temporal.buscar_pedido(temporal.leer(), numero)
-    es_dueno = pedido and pedido["cliente"]["rut"] == request.user.username
+    pedido = presentar.buscar(numero)
+    sena = pedido.pagos.filter(tipo="sena").exclude(comprobante="").first() if pedido else None
+    es_dueno = pedido and pedido.cliente_id == request.user.pk
     es_personal = request.user.rol in ("trabajador", "gerente")
-    if not pedido or not (es_dueno or es_personal) or not (pedido.get("pago") or {}).get("comprobante"):
+    if not sena or not (es_dueno or es_personal):
         raise Http404("No encontramos ese comprobante.")
-    return FileResponse(default_storage.open(pedido["pago"]["comprobante"], "rb"))
+    return FileResponse(sena.comprobante.open("rb"))
 
 
 @never_cache
@@ -883,18 +924,20 @@ def ver_firma_pedido(request, numero):
     ):
         raise PermissionDenied
 
-    pedido = temporal.buscar_pedido(temporal.leer(), numero)
+    pedido = presentar.buscar(numero)
 
     if pedido is None:
         raise Http404("No encontramos ese pedido.")
 
-    nombre = pedido.get("firma_archivo", "")
+    nombre = pedido.firma_archivo
 
     # Solo permite nombres generados por guardar_imagen_firma.
-    if not re.fullmatch(r"[0-9a-f]{32}\.png", nombre):
+    if not re.fullmatch(NOMBRE_FIRMA, nombre):
         raise Http404("Este pedido no tiene una firma dibujada guardada.")
 
     ruta = carpeta_firmas() / nombre
+    if ruta.exists() and not firma_integra(nombre):        # PS-10: la imagen cambió desde que se firmó
+        return archivo_alterado(f"firma del pedido {pedido.numero}")
 
     try:
         archivo = ruta.open("rb")

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Correo de un cliente · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/panel_personal.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/administracion.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-panel{% endblock %}
+
+{% block encabezado %}
+  {% include "parciales/_cabecera_panel.html" with panel="gerencia" activa="cuentas" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# Cambiar el correo de una cuenta de cliente · personal.views.correo_cliente #}
+{# Ej.: el encargado de una pyme se fue y la cuenta usaba su correo.       #}
+{# form: rut (de la cuenta), correo (nuevo) y comprobado (casilla).        #}
+{# Plantilla mínima: el diseño es de Elizabeth.                            #}
+{# ======================================================================= #}
+<section class="admin admin--formulario" aria-labelledby="titulo-correo">
+  <div class="admin__cabecera">
+    <a href="{% url 'usuarios:inicio_gerencia' %}" class="admin__volver">
+      {% include "iconos/flecha_izquierda.svg" %} Inicio
+    </a>
+    <h1 id="titulo-correo" class="admin__titulo">Cambiar el correo de un cliente</h1>
+    <p class="admin__intro">Para cuando la cuenta perdió el acceso a su correo, por ejemplo si el encargado de una empresa se fue. La contraseña anterior deja de servir: entran con «¿Olvidaste tu contraseña?» y el código llega al correo nuevo.</p>
+  </div>
+
+  <form method="post" class="tarjeta-formulario formulario" novalidate>
+    {% csrf_token %}
+    {% include "parciales/_alerta_formulario.html" with formulario=form %}
+    {% include "parciales/_campo_formulario.html" with campo=form.rut %}
+    {% include "parciales/_campo_formulario.html" with campo=form.correo %}
+    <label class="casilla">
+      {{ form.comprobado }}
+      <span class="casilla__caja" aria-hidden="true"></span>
+      <span class="casilla__texto">{{ form.comprobado.label }}: llamé o atendí al dueño o representante (o al titular) y revisé su RUT.</span>
+    </label>
+    {% include "parciales/_error_campo.html" with campo=form.comprobado %}
+    <button type="submit" class="boton boton--principal">Cambiar el correo</button>
+  </form>
+</section>
+{% endblock %}
+
+{# Sin el pie del sitio, como las demás páginas del personal #}
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/menu_lateral.js' %}?v={{ version }}"></script>
+{% endblock %}

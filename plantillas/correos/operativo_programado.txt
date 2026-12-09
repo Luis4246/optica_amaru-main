@@ -1,0 +1,22 @@
+{% autoescape off %}{% comment %}
+=============================================================================
+CORREO: OPERATIVO EN TERRENO PROGRAMADO (correos.py · enviar_aviso_operativo)
+Le llega a cada persona del equipo (trabajadores y gerencia) cuando la
+gerente programa un operativo (HU07).
+operativo: Operativo. persona: Usuario del equipo. url: la agenda de citas.
+=============================================================================
+{% endcomment %}Hola, {{ persona.first_name|default:"equipo" }}:
+
+La óptica programó un operativo en terreno.
+
+A DÓNDE: {{ operativo.nombre }}
+DÍA: {{ operativo.dia_texto|capfirst }}
+HORARIO: {{ operativo.desde|time:"H:i" }} a {{ operativo.hasta|time:"H:i" }}
+DIRECCIÓN: {{ operativo.lugar }}
+Citas por hora: {{ operativo.cupo }}
+
+Ese día parte del equipo atiende fuera de la óptica. Revisa la agenda:
+{{ url }}
+
+Óptica Amaru
+{% endautoescape %}

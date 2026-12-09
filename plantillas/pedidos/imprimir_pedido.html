@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static qr %}
 
 {% block titulo %}Pedido {{ pedido.numero }} · Óptica Amaru{% endblock %}
 
@@ -18,9 +18,9 @@
 {% block contenido %}
 {# ======================================================================= #}
 {# RESUMEN DEL PEDIDO PARA DESCARGAR O IMPRIMIR (cliente)                  #}
-{# "Imprimir o guardar PDF" abre el diálogo del navegador.                 #}
+{# "Descargar PDF" lo genera en el navegador; "Imprimir" abre el diálogo. #}
 {# NO es boleta ni factura: esas las emite la óptica (SII) al pagar.       #}
-{# Necesita: pedido (temporal.py). PENDIENTE (backend · Jorge): Pedido.    #}
+{# Recibe: pedido (presentar.pedido_dict del modelo Pedido).              #}
 {# ======================================================================= #}
 <article class="hoja" aria-labelledby="titulo-resumen">
 
@@ -59,7 +59,7 @@
         <tr><td>Neto</td><td>{{ pedido.factura.neto_clp }}</td></tr>
         <tr><td>IVA (19 %)</td><td>{{ pedido.factura.iva_clp }}</td></tr>
       {% endif %}
-      <tr class="hoja__fila-destacada"><th scope="row">Total</th><td>{{ pedido.total_clp }}</td></tr>
+      <tr class="hoja__fila-destacada"><th scope="row">Total (IVA incluido)</th><td>{{ pedido.total_clp }}</td></tr>
       {% if pedido.con_convenio %}
         <tr><td>Cubre {{ pedido.empresa }} ({{ pedido.descuento_texto }})</td><td>− {{ pedido.cubre_clp }}</td></tr>
         <tr class="hoja__fila-destacada"><th scope="row">Paga el cliente</th><td>{{ pedido.paga_clp }}</td></tr>
@@ -85,6 +85,14 @@
         </tr>
       </tbody>
     </table>
+  {% endif %}
+
+  {# ----- QR de la garantía (HU17): lleva al formulario de reclamo ----- #}
+  {% if not pedido.grupal %}
+    <div class="hoja__qr">
+      {% qr_garantia pedido.numero %}
+      <p>¿Problemas con tus lentes? Escanea este código para pedir la garantía.</p>
+    </div>
   {% endif %}
 
   <p class="hoja__nota">

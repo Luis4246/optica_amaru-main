@@ -1,12 +1,13 @@
 {% autoescape off %}{% comment %}
 CORREO: CITA AGENDADA (apps/pedidos/views_citas.py · HU07)
-cita: numero, dia_texto, hora, para y motivo.
-{% endcomment %}Hola, {{ cita.cliente.nombre }}:
+cita (modelo Cita): numero, dia_texto, hora, lugar, para, motivo y titular.
+{% endcomment %}Hola, {{ cita.titular.get_full_name }}:
 
-Agendamos tu cita en Óptica Amaru.
+Agendamos tu cita.
 
 Día: {{ cita.dia_texto }}
 Hora: {{ cita.hora }}
+Lugar: {{ cita.lugar }}
 Para: {{ cita.para }}
 Motivo: {{ cita.motivo }}
 N° de la cita: {{ cita.numero }}

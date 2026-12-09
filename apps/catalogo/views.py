@@ -9,8 +9,8 @@ from django.views.decorators.http import require_POST
 
 from apps.usuarios.decoradores import solo_gerente
 
-from .forms import ArmazonForm, ArmazonVarianteFormSet
-from .models import Armazon, ArmazonVariante
+from .forms import ArmazonForm, ArmazonVarianteFormSet, BannerForm, CertificacionForm
+from .models import MAXIMO_BANNERS, Armazon, ArmazonVariante, Banner, Certificacion
 
 
 def listado(request):
@@ -72,8 +72,18 @@ def administrar(request):
     if q:
         armazones = armazones.filter(modelo__icontains=q)
 
+    # Números del catálogo completo (sin filtros), arriba de la lista
+    todos = list(Armazon.objects.annotate(stock_total=Coalesce(Sum("variantes__stock"), 0)))
+    cifras = {
+        "productos": len(todos),
+        "a_la_venta": sum(1 for a in todos if a.activo),
+        "con_stock": sum(1 for a in todos if a.activo and a.stock_total > 0),
+        "sin_stock": sum(1 for a in todos if a.activo and a.stock_total == 0),
+    }
+
     contexto = {
         "armazones": armazones,
+        "cifras": cifras,
         "tipos": Armazon.TIPOS_USO,
         "tipo": tipo,
         "estado": estado,
@@ -116,3 +126,158 @@ def cambiar_estado(request, pk):
     estado = "activó" if armazon.activo else "desactivó"
     messages.success(request, f"Se {estado} el armazón {armazon.modelo}.")
     return redirect("catalogo:administrar")
+
+
+# =============================================================================
+# CERTIFICACIONES (Catálogo > Certificaciones · solo gerencia)
+# La gerente las agrega, edita, desactiva o elimina; al crear un armazón se
+# elige una de la lista (forms.ArmazonForm).
+# =============================================================================
+@solo_gerente
+def certificaciones(request):
+    """Lista de certificaciones. POST: agrega una nueva."""
+    form = CertificacionForm(request.POST or None, request.FILES or None)
+    if request.method == "POST" and form.is_valid():
+        nueva = form.save()
+        messages.success(request, f"Agregaste la certificación {nueva}.")
+        return redirect("catalogo:certificaciones")
+    lista = [{"certificacion": c, "armazones": c.armazones_que_la_usan()} for c in Certificacion.objects.all()]
+    return render(request, "catalogo/certificaciones.html", {"form": form, "certificaciones": lista})
+
+
+@solo_gerente
+@require_POST
+def editar_certificacion(request, pk):
+    """Cambia el nombre o el detalle. Los armazones que la usan toman el nombre nuevo."""
+    certificacion = get_object_or_404(Certificacion, pk=pk)
+    nombre_anterior = certificacion.nombre
+    form = CertificacionForm(request.POST, request.FILES, instance=certificacion, prefix=f"c{pk}")
+    if form.is_valid():
+        with transaction.atomic():
+            guardada = form.save()
+            if guardada.nombre != nombre_anterior:
+                Armazon.objects.filter(certificacion=nombre_anterior).update(certificacion=guardada.nombre)
+        messages.success(request, f"Se guardó la certificación {guardada}.")
+    else:
+        for errores in form.errors.values():
+            for error in errores:
+                messages.error(request, error)
+    return redirect("catalogo:certificaciones")
+
+
+@solo_gerente
+@require_POST
+def estado_certificacion(request, pk):
+    """Desactivar o activar: la desactivada ya no se ofrece al crear armazones."""
+    certificacion = get_object_or_404(Certificacion, pk=pk)
+    certificacion.activa = not certificacion.activa
+    certificacion.save(update_fields=["activa"])
+    messages.success(request, f"Se {'activó' if certificacion.activa else 'desactivó'} {certificacion}.")
+    return redirect("catalogo:certificaciones")
+
+
+@solo_gerente
+@require_POST
+def eliminar_certificacion(request, pk):
+    """Elimina una certificación que ningún armazón usa."""
+    certificacion = get_object_or_404(Certificacion, pk=pk)
+    usan = certificacion.armazones_que_la_usan()
+    if usan:
+        cuantos = "1 armazón" if usan == 1 else f"{usan} armazones"
+        messages.error(request, f"{certificacion} la usa{'n' if usan != 1 else ''} {cuantos}: "
+                                "cámbiala en ellos primero o desactívala.")
+    else:
+        certificacion.delete()
+        messages.success(request, f"Eliminaste la certificación {certificacion.nombre}.")
+    return redirect("catalogo:certificaciones")
+
+
+
+# =============================================================================
+# BANNERS: publicidad de la óptica que ven los clientes (solo gerencia)
+# =============================================================================
+def ordenar_banners(movido=None, posicion=None):
+    """
+    Deja las posiciones 1, 2, 3... sin repetir. Si se movió un banner, va en
+    "posicion" y los demás se corren; sin posición se queda donde estaba
+    (o al final, si es nuevo).
+    """
+    otros = list(Banner.objects.exclude(pk=getattr(movido, "pk", None)).order_by("orden", "creado"))
+    if movido is not None:
+        if posicion is None:
+            # Donde estaba: delante del primero que tenía su misma posición o una mayor
+            posicion = next((n for n, b in enumerate(otros, 1) if b.orden >= movido.orden), len(otros) + 1)
+        posicion = min(max(posicion, 1), len(otros) + 1)
+        otros.insert(posicion - 1, movido)
+    for numero, banner in enumerate(otros, 1):
+        if banner.orden != numero:
+            Banner.objects.filter(pk=banner.pk).update(orden=numero)
+
+
+@solo_gerente
+def banners(request):
+    """Lista de banners. POST: sube uno nuevo (máximo MAXIMO_BANNERS)."""
+    lleno = Banner.objects.count() >= MAXIMO_BANNERS
+    form = BannerForm(request.POST or None, request.FILES or None)
+    if request.method == "POST":
+        if lleno:
+            messages.error(request, f"Ya hay {MAXIMO_BANNERS} banners, el máximo. Elimina uno para subir otro.")
+            return redirect("catalogo:banners")
+        if form.is_valid():
+            nuevo = form.save(commit=False)
+            nuevo.orden = MAXIMO_BANNERS + 1                  # al final mientras se ordena
+            nuevo.save()
+            ordenar_banners(nuevo, form.cleaned_data["posicion"])
+            messages.success(request, f"Agregaste el banner «{nuevo}».")
+            return redirect("catalogo:banners")
+    lista = [{"banner": b, "form": BannerForm(instance=b, prefix=f"b{b.pk}")} for b in Banner.objects.all()]
+    return render(request, "catalogo/banners.html", {
+        "form": form, "banners": lista, "visibles": Banner.visibles().count(),
+        "lleno": lleno, "maximo": MAXIMO_BANNERS,
+        # Desde "Agregar banner" del panel: el formulario ya abierto
+        "abrir": request.GET.get("nuevo") == "1",
+    })
+
+
+@solo_gerente
+@require_POST
+def editar_banner(request, pk):
+    """Cambia el texto, a dónde lleva, el período, la posición o la imagen."""
+    banner = get_object_or_404(Banner, pk=pk)
+    imagen_anterior = banner.imagen.name
+    form = BannerForm(request.POST, request.FILES, instance=banner, prefix=f"b{pk}")
+    if form.is_valid():
+        guardado = form.save()
+        ordenar_banners(guardado, form.cleaned_data["posicion"])
+        # Imagen nueva: se borra la anterior para no dejar archivos sueltos
+        if imagen_anterior and guardado.imagen.name != imagen_anterior:
+            guardado.imagen.storage.delete(imagen_anterior)
+        messages.success(request, f"Se guardó el banner «{guardado}».")
+    else:
+        for errores in form.errors.values():
+            for error in errores:
+                messages.error(request, error)
+    return redirect("catalogo:banners")
+
+
+@solo_gerente
+@require_POST
+def estado_banner(request, pk):
+    """Desactivar o activar: el desactivado ya no lo ven los clientes."""
+    banner = get_object_or_404(Banner, pk=pk)
+    banner.activo = not banner.activo
+    banner.save(update_fields=["activo"])
+    messages.success(request, f"Se {'activó' if banner.activo else 'desactivó'} el banner «{banner}».")
+    return redirect("catalogo:banners")
+
+
+@solo_gerente
+@require_POST
+def eliminar_banner(request, pk):
+    """Elimina el banner y su imagen."""
+    banner = get_object_or_404(Banner, pk=pk)
+    banner.imagen.delete(save=False)
+    banner.delete()
+    ordenar_banners()                     # los de atrás suben un lugar
+    messages.success(request, f"Eliminaste el banner «{banner.texto}».")
+    return redirect("catalogo:banners")

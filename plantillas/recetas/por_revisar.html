@@ -19,7 +19,7 @@
 {# ======================================================================= #}
 {# RECETAS POR REVISAR (HU06)                                              #}
 {#                                                                         #}
-{# Lo que necesita esta plantilla (PENDIENTE backend · Guido):             #}
+{# Lo que recibe esta plantilla (modelo Receta, apps/recetas):             #}
 {#   pendientes y revisadas: recetas con rut, cliente, archivo, emitida,   #}
 {#     vence, subida, estado, meses (antigüedad), vencida (True si ya      #}
 {#     pasó un año), revisada_por y revisada_el.                           #}
@@ -68,6 +68,7 @@
               <button type="submit" name="estado" value="revisada" class="boton-pequeno boton-pequeno--exito">{% include "iconos/check.svg" %} Marcar revisada</button>
             {% endif %}
           </form>
+          {% if not receta.vencida %}{% include "parciales/_graduacion.html" with receta=receta volver=request.path %}{% endif %}
         </li>
       {% endfor %}
     </ul>

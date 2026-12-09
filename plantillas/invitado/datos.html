@@ -26,9 +26,11 @@
 {#   receta_guardada: si vuelve del paso 2, la receta que ya subió         #}
 {#     (receta_nombre y receta_fecha) o None.                              #}
 {#   fecha_receta: la fecha que escribió (si hubo un error).               #}
+{#   receta_elegida: "subir" o "sin_receta" (la opción marcada).           #}
 {#                                                                         #}
-{# Campos que envía (POST, con enctype): los del form, archivo_receta y   #}
-{# fecha_emision (RecetaForm, igual que el cliente con cuenta).            #}
+{# Campos que envía (POST, con enctype): los del form, receta (subir o    #}
+{# sin_receta), archivo_receta y fecha_emision (RecetaForm, igual que el  #}
+{# cliente con cuenta).                                                    #}
 {# El invitado pide solo para sí mismo: no hay "para otra persona".        #}
 {# ======================================================================= #}
 <section class="pedido" aria-labelledby="titulo-paso">
@@ -103,37 +105,62 @@
     </fieldset>
 
     {# ===================================================================== #}
-    {# 2. Receta (HU05): foto o PDF y fecha de emisión                        #}
-    {# Si vuelve del paso 2, ya está subida: puede dejarla o cambiarla.      #}
+    {# 2. Receta (HU05): subir foto o PDF, o pedir sin graduación (solo el   #}
+    {# armazón, igual que el cliente con cuenta). Si vuelve del paso 2 con   #}
+    {# la receta ya subida, puede dejarla o cambiarla.                        #}
     {# ===================================================================== #}
     <fieldset class="grupo-pedido">
       <legend class="grupo-pedido__titulo">Tu receta</legend>
 
-      {% if receta_guardada %}
-        <p class="receta-invitado">
-          {% include "iconos/check.svg" %}
-          <span><strong>{{ receta_guardada.receta_nombre }}</strong> · emitida el {{ receta_guardada.receta_fecha }}</span>
-        </p>
-        <p class="formulario__ayuda">Si quieres cambiarla, elige otro archivo.</p>
-      {% endif %}
-
-      <input type="file" id="campo-archivo-receta" name="archivo_receta" class="subir-archivo__campo" accept="image/*,.pdf">
-      <label for="campo-archivo-receta" class="subir-archivo">
-        {% include "iconos/subir.svg" %}
-        <span class="subir-archivo__texto">
-          <strong>{% if receta_guardada %}Elegir otra receta{% else %}Elegir foto o PDF{% endif %}</strong>
-          <span>Que se vean la graduación, la firma y el timbre</span>
+      <label class="opcion-pedido">
+        <input type="radio" name="receta" value="subir" class="opcion-pedido__control" id="receta-subir" {% if receta_elegida != "sin_receta" %}checked{% endif %}>
+        <span class="opcion-pedido__marca" aria-hidden="true"></span>
+        <span class="opcion-pedido__texto">
+          <span class="opcion-pedido__nombre">Subir mi receta</span>
+          <span class="opcion-pedido__detalle">Foto o PDF, con firma y timbre</span>
         </span>
       </label>
-      <div class="formulario__campo">
-        <label for="campo-fecha-emision" class="formulario__etiqueta">Fecha de emisión de la receta</label>
-        <input type="date" id="campo-fecha-emision" name="fecha_emision" class="formulario__control" value="{{ fecha_receta }}">
-        <p class="formulario__ayuda">La óptica revisa que no tenga más de un año.</p>
+
+      {# Archivo y fecha de emisión: solo si eligió "subir" #}
+      <div class="opcion-extra opcion-extra--receta">
+        {% if receta_guardada %}
+          <p class="receta-invitado">
+            {% include "iconos/check.svg" %}
+            <span><strong>{{ receta_guardada.receta_nombre }}</strong> · emitida el {{ receta_guardada.receta_fecha }}</span>
+          </p>
+          <p class="formulario__ayuda">Si quieres cambiarla, elige otro archivo.</p>
+        {% endif %}
+
+        <input type="file" id="campo-archivo-receta" name="archivo_receta" class="subir-archivo__campo" accept="image/*,.pdf">
+        <label for="campo-archivo-receta" class="subir-archivo">
+          {% include "iconos/subir.svg" %}
+          <span class="subir-archivo__texto">
+            <strong>{% if receta_guardada %}Elegir otra receta{% else %}Elegir foto o PDF{% endif %}</strong>
+            <span>Que se vean la graduación, la firma y el timbre</span>
+          </span>
+        </label>
+        <div class="formulario__campo">
+          <label for="campo-fecha-emision" class="formulario__etiqueta">Fecha de emisión de la receta</label>
+          <input type="date" id="campo-fecha-emision" name="fecha_emision" class="formulario__control" value="{{ fecha_receta }}">
+          <p class="formulario__ayuda">La óptica revisa que no tenga más de un año.</p>
+        </div>
       </div>
 
-      <div class="aviso-pedido">
-        {% include "iconos/calendario.svg" %}
-        <p>¿No tienes receta? Agenda tu examen visual escribiéndonos por <a href="{% url 'contacto:contacto' %}">WhatsApp</a>.</p>
+      <label class="opcion-pedido">
+        <input type="radio" name="receta" value="sin_receta" class="opcion-pedido__control" id="receta-sin" {% if receta_elegida == "sin_receta" %}checked{% endif %}>
+        <span class="opcion-pedido__marca" aria-hidden="true"></span>
+        <span class="opcion-pedido__texto">
+          <span class="opcion-pedido__nombre">Sin graduación</span>
+          <span class="opcion-pedido__detalle">No tengo receta: solo el armazón (lentes de sol o de seguridad sin aumento)</span>
+        </span>
+      </label>
+
+      {# Sin graduación: se cobra solo el armazón. Sin cuenta no agenda en la app: escribe por WhatsApp #}
+      <div class="opcion-extra opcion-extra--sin-receta">
+        <div class="aviso-pedido">
+          {% include "iconos/calendario.svg" %}
+          <p>Se cobra solo el armazón, sin cristales con aumento. Si necesitas graduación, agenda tu examen visual escribiéndonos por <a href="{% url 'contacto:contacto' %}">WhatsApp</a>.</p>
+        </div>
       </div>
     </fieldset>
 

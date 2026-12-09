@@ -1,0 +1,22 @@
+{% autoescape off %}{% comment %}
+=============================================================================
+CORREO: GARANTÍA LISTA PARA RETIRAR (correos.py · enviar_aviso_garantia)
+Se envía cuando el personal resuelve el reclamo (HU38).
+garantia: _presentar_garantia. url: Mis garantías. contacto: DatosContacto.
+=============================================================================
+{% endcomment %}Hola, {{ garantia.cliente.nombre }}:
+
+¡Tus lentes del reclamo {{ garantia.numero }} están listos!
+Se hizo: {{ garantia.accion }}{% if garantia.respuesta %}
+{{ garantia.respuesta }}{% endif %}
+
+RETIRO
+Puedes retirarlos en la óptica con tu cédula de identidad.
+- Dirección: {{ contacto.direccion }}
+{% for dia, horas in contacto.horario %}- {{ dia }}: {{ horas }}
+{% endfor %}
+VER TU RECLAMO
+{{ url }}
+
+Óptica Amaru
+{% endautoescape %}

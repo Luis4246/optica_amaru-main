@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Horario de citas · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/panel_personal.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/administracion.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/citas.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-panel{% endblock %}
+
+{% block encabezado %}
+  {% include "parciales/_cabecera_panel.html" with panel=panel activa="horario" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# HORARIO DE CITAS (HU07) · views_citas.horario_citas · solo la gerente   #}
+{# Diseño (citas.css): arriba el horario de atención de lunes a viernes;   #}
+{# abajo un calendario de lunes a viernes y, al lado (o debajo en el       #}
+{# celular), el día elegido con sus horas. Sin JavaScript: cada día del    #}
+{# calendario es un enlace a ?dia=AAAA-MM-DD.                              #}
+{#                                                                         #}
+{# Recibe:                                                                 #}
+{#   panel: "gerencia" (para _cabecera_panel.html).                        #}
+{#   contacto: DatosContacto (abre_semana, cierra_semana, horario_semana). #}
+{#   form_horario: HorarioSemanaForm (abre_semana y cierra_semana).        #}
+{#   dias: los días hábiles que se pueden agendar (desde mañana, 30 días): #}
+{#     [{valor: "2026-11-25", texto: "miércoles 25 de noviembre",          #}
+{#       activo: False si el día completo está desactivado,                #}
+{#       citas: cuántas citas agendadas tiene el día,                      #}
+{#       apagadas: cuántas horas del día están desactivadas,               #}
+{#       primera / ultima: la primera y la última hora activa,             #}
+{#       horas: [{hora: "10:00", activa: bool, citas: 0 o más}]}]          #}
+{#   calendario: los mismos días por mes (views_citas.calendario); cada    #}
+{#     casilla trae "dia" (el de "dias") o None si no se puede agendar.    #}
+{#   elegido: el día que se muestra al lado (uno de "dias") o None.        #}
+{#   horas: las horas de cita de lunes a viernes ("10:00", ...).           #}
+{#                                                                         #}
+{# Formularios (POST a esta misma página):                                 #}
+{#   accion = horario, abre_semana, cierra_semana: cambia el horario de    #}
+{#     lunes a viernes (el mismo de Contacto y Contáctanos).               #}
+{#   accion = desactivar | activar, dia, hora (vacía = el día completo),   #}
+{#     motivo (opcional).                                                  #}
+{#   accion = ajustar, dia, desde, hasta: un día abre más tarde o cierra   #}
+{#     más temprano (desactiva las horas fuera de ese rango).              #}
+{# No deja desactivar un día u hora con citas agendadas: hay que           #}
+{# cancelarlas antes desde la agenda.                                      #}
+{# ======================================================================= #}
+<section class="admin" aria-labelledby="titulo-horario">
+  <div class="admin__cabecera">
+    <a href="{% url 'usuarios:inicio_gerencia' %}" class="admin__volver">{% include "iconos/flecha_izquierda.svg" %} Panel de gerencia</a>
+    <h1 id="titulo-horario" class="admin__titulo">Horario de citas</h1>
+    <p class="admin__intro">Elige un día en el calendario para desactivar una hora, cambiar a qué hora empiezan o terminan sus citas, o cerrarlo completo.</p>
+    <a href="{% url 'pedidos:operativos_citas' %}" class="boton boton--secundario admin__accion">
+      {% include "iconos/calendario.svg" %} Operativos en terreno
+    </a>
+  </div>
+
+  {# ----- 1. Horario de atención de lunes a viernes (el mismo de Contacto) ----- #}
+  <section class="horario-atencion" aria-labelledby="titulo-atencion">
+    <span class="horario-atencion__icono">{% include "iconos/reloj.svg" %}</span>
+    <div class="horario-atencion__texto">
+      <h2 id="titulo-atencion" class="horario-atencion__titulo">Lunes a viernes, de {{ contacto.horario_semana }}</h2>
+      <p class="horario-atencion__detalle">Citas cada 30 minutos, de {{ horas|first }} a {{ horas|last }}. Es el mismo horario que ven los clientes en Contáctanos.</p>
+    </div>
+    <details class="agregar-desplegable horario-atencion__editar"{% if form_horario.errors %} open{% endif %}>
+      <summary class="boton boton--secundario agregar-desplegable__boton">{% include "iconos/reloj.svg" %} Cambiar horario</summary>
+      <form method="post" class="formulario horario-atencion__form">
+        {% csrf_token %}
+        <input type="hidden" name="accion" value="horario">
+        <div class="formulario__dos-columnas">
+          {% include "parciales/_campo_formulario.html" with campo=form_horario.abre_semana %}
+          {% include "parciales/_campo_formulario.html" with campo=form_horario.cierra_semana %}
+        </div>
+        <div class="formulario-botones">
+          <button type="submit" class="boton boton--principal">{% include "iconos/check.svg" %} Guardar horario</button>
+          <a href="{% url 'pedidos:horario_citas' %}" class="boton boton--secundario">Cancelar</a>
+        </div>
+      </form>
+    </details>
+  </section>
+
+  {# ----- 2. Calendario y el día elegido ----- #}
+  <div class="horario">
+    <div class="horario__calendario">
+      <div class="calendario">
+        {% for mes in calendario %}
+          <div class="calendario__mes">
+            <p class="calendario__titulo">{{ mes.nombre }}</p>
+            <div class="calendario__semana calendario__cabeza" aria-hidden="true">
+              <span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span>
+            </div>
+            {% for semana in mes.semanas %}
+              <div class="calendario__semana">
+                {% for celda in semana.dias %}
+                  {% if not celda %}
+                    <span class="calendario__vacio"></span>
+                  {% elif celda.dia %}
+                    {% with d=celda.dia %}
+                      <a href="?dia={{ d.valor }}#dia-{{ d.valor }}"
+                         class="dia-gerente{% if not d.activo %} dia-gerente--cerrado{% elif d.apagadas %} dia-gerente--parcial{% endif %}{% if d.valor == elegido.valor %} dia-gerente--elegido{% endif %}"
+                         {% if d.valor == elegido.valor %}aria-current="date"{% endif %}
+                         aria-label="{{ d.texto|capfirst }}: {% if not d.activo %}cerrado{% else %}{{ d.citas }} cita{{ d.citas|pluralize }}{% if d.apagadas %}, {{ d.apagadas }} hora{{ d.apagadas|pluralize }} desactivada{{ d.apagadas|pluralize }}{% endif %}{% endif %}">
+                        <span class="dia-gerente__numero">{{ celda.numero }}</span>
+                        {% if not d.activo %}
+                          <span class="dia-gerente__marca">Cerrado</span>
+                        {% elif d.citas %}
+                          <span class="dia-gerente__marca dia-gerente__marca--citas">{{ d.citas }} cita{{ d.citas|pluralize }}</span>
+                        {% endif %}
+                      </a>
+                    {% endwith %}
+                  {% else %}
+                    <span class="calendario__numero calendario__numero--cerrado{% if celda.hoy %} calendario__numero--hoy{% endif %}"
+                          {% if celda.hoy %}title="Hoy"{% endif %}>{{ celda.numero }}</span>
+                  {% endif %}
+                {% endfor %}
+              </div>
+            {% endfor %}
+          </div>
+        {% endfor %}
+      </div>
+
+      <p class="horario__leyenda">
+        <span><span class="dia-gerente-muestra"></span> abierto</span>
+        <span><span class="dia-gerente-muestra dia-gerente-muestra--parcial"></span> con horas desactivadas</span>
+        <span><span class="dia-gerente-muestra dia-gerente-muestra--cerrado"></span> cerrado</span>
+        <span><span class="dia-gerente-muestra dia-gerente-muestra--gris"></span> no se agenda (hoy, feriado o ya pasó)</span>
+      </p>
+    </div>
+
+    {% if elegido %}
+      {% with dia=elegido %}
+        <section class="horario__dia{% if not dia.activo %} horario__dia--apagado{% endif %}" id="dia-{{ dia.valor }}" aria-labelledby="titulo-dia">
+          <div class="horario__resumen">
+            <h2 id="titulo-dia" class="horario__fecha">{{ dia.texto|capfirst }}</h2>
+            {% if dia.activo %}
+              <span class="insignia insignia--activa">Abierto</span>
+            {% else %}
+              <span class="insignia insignia--inactiva">Cerrado</span>
+            {% endif %}
+            <span class="horario__dato">
+              {{ dia.citas }} cita{{ dia.citas|pluralize }}{% if dia.activo and dia.apagadas %} · {{ dia.apagadas }} hora{{ dia.apagadas|pluralize }} desactivada{{ dia.apagadas|pluralize }}{% endif %}
+            </span>
+          </div>
+
+          <div class="horario__cuerpo">
+            {% if dia.activo %}
+              <p class="formulario__ayuda">Toca una hora para desactivarla o volver a activarla.</p>
+              <p class="horario__leyenda">
+                <span><span class="hora-gerente">10:00</span> disponible</span>
+                <span><span class="hora-gerente hora-gerente--apagada">10:00</span> desactivada</span>
+                <span><span class="hora-gerente hora-gerente--ocupada">10:00</span> con cita</span>
+              </p>
+              <div class="horario__horas">
+                {% for h in dia.horas %}
+                  <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="dia" value="{{ dia.valor }}">
+                    <input type="hidden" name="hora" value="{{ h.hora }}">
+                    {% if not h.activa %}
+                      <button type="submit" name="accion" value="activar" class="hora-gerente hora-gerente--apagada"
+                              aria-label="Activar las {{ h.hora }}">{{ h.hora }}</button>
+                    {% elif h.citas %}
+                      <button type="button" class="hora-gerente hora-gerente--ocupada" disabled
+                              title="Tiene una cita agendada: cancélala en la agenda para desactivarla">{{ h.hora }}</button>
+                    {% else %}
+                      <button type="submit" name="accion" value="desactivar" class="hora-gerente"
+                              aria-label="Desactivar las {{ h.hora }}">{{ h.hora }}</button>
+                    {% endif %}
+                  </form>
+                {% endfor %}
+              </div>
+
+              <form method="post" class="horario__dia-completo">
+                {% csrf_token %}
+                <input type="hidden" name="dia" value="{{ dia.valor }}">
+                <input type="hidden" name="accion" value="ajustar">
+                <label>Primera cita
+                  <select name="desde" class="formulario__control">
+                    {% for h in horas %}<option value="{{ h }}"{% if h == dia.primera %} selected{% endif %}>{{ h }}</option>{% endfor %}
+                  </select>
+                </label>
+                <label>Última cita
+                  <select name="hasta" class="formulario__control">
+                    {% for h in horas %}<option value="{{ h }}"{% if h == dia.ultima %} selected{% endif %}>{{ h }}</option>{% endfor %}
+                  </select>
+                </label>
+                <button type="submit" class="boton boton--secundario">Cambiar el horario de este día</button>
+              </form>
+            {% endif %}
+
+            <form method="post" class="horario__dia-completo">
+              {% csrf_token %}
+              <input type="hidden" name="dia" value="{{ dia.valor }}">
+              {% if dia.activo %}
+                <input type="text" name="motivo" maxlength="100" class="formulario__control"
+                       placeholder="Motivo (opcional), ej.: capacitación" aria-label="Motivo para cerrar el {{ dia.texto }}">
+                <button type="submit" name="accion" value="desactivar" class="boton boton--neutro">Cerrar el día completo</button>
+              {% else %}
+                <p class="formulario__ayuda">Este día no recibe citas.</p>
+                <button type="submit" name="accion" value="activar" class="boton boton--secundario">Volver a abrir el día</button>
+              {% endif %}
+            </form>
+          </div>
+        </section>
+      {% endwith %}
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/menu_lateral.js' %}?v={{ version }}"></script>
+{% endblock %}

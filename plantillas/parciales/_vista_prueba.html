@@ -1,0 +1,20 @@
+{# ========================================================================= #}
+{# VER EN CELULAR / VER EN COMPUTADOR                                        #}
+{# Un solo botón abajo a la derecha que cambia la vista al tocarlo:          #}
+{#   "Ver en celular": muestra la misma página en un celular (390 px).       #}
+{#   "Ver en computador": vuelve a la página normal (y si se navegó dentro   #}
+{#   del celular, abre esa misma página).                                    #}
+{# Sirve para revisar el diseño y mostrárselo a la clienta.                  #}
+{# Se muestra si MOSTRAR_VISTA_PRUEBA (settings.py) está activo.            #}
+{# Estilos: css/vista_prueba.css · Funciona con: js/vista_prueba.js         #}
+{# ========================================================================= #}
+<div class="vista-prueba" data-vista-prueba>
+  <div class="vista-prueba__capa" id="vista-prueba-capa" role="dialog" aria-label="La página en un celular" hidden>
+    <iframe class="vista-prueba__pantalla" title="La página en un celular"></iframe>
+  </div>
+
+  <button type="button" class="vista-prueba__boton" aria-expanded="false" aria-controls="vista-prueba-capa">
+    {% include "iconos/pantalla.svg" %}
+    <span data-vista-texto>Ver en celular</span>
+  </button>
+</div>

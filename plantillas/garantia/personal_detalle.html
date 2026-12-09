@@ -8,6 +8,9 @@
   <link rel="stylesheet" href="{% static 'css/paginas/administracion.css' %}?v={{ version }}">
   <link rel="stylesheet" href="{% static 'css/paginas/atencion.css' %}?v={{ version }}">
   <link rel="stylesheet" href="{% static 'css/paginas/garantia.css' %}?v={{ version }}">
+  {# La entrega usa la misma conformidad del retiro #}
+  <link rel="stylesheet" href="{% static 'css/paginas/pedido.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/retiro.css' %}?v={{ version }}">
 {% endblock %}
 
 {% block clase_cuerpo %}pagina-panel{% endblock %}
@@ -20,9 +23,13 @@
 {# ======================================================================= #}
 {# DETALLE DE UN RECLAMO (HU17, HU38) · views_garantia.detalle_garantia    #}
 {#   garantia: numero, fecha, cliente, motivo, detalle, estado, laboratorio,#}
-{#     accion, respuesta e historial. pedido: el pedido del reclamo.       #}
-{#   laboratorios y acciones: para las listas. url_foto: la foto o "".     #}
-{# Acciones (POST, accion=): revisar, laboratorio, resolver y rechazar.    #}
+{#     folio_laboratorio, enviada_laboratorio, recibida_laboratorio,       #}
+{#     accion, respuesta, entrega, fotos (urls) e historial.               #}
+{#   pedido: el pedido del reclamo. laboratorios y acciones: las listas.   #}
+{#   metodo, correo_enmascarado, codigo_enviado, segundos_reenvio, datos:  #}
+{#     para la conformidad de la entrega (_conformidad.html).              #}
+{# Acciones (POST, accion=): revisar, laboratorio (+ folio), recibir,      #}
+{#   resolver, enviar_codigo, entregar (+ metodo) y rechazar.              #}
 {# ======================================================================= #}
 <section class="admin" aria-labelledby="titulo-garantia">
   <div class="admin__cabecera">
@@ -44,11 +51,11 @@
         <h2 id="titulo-reclamo" class="tarjeta-atencion__titulo">{{ garantia.motivo }}</h2>
         <p class="tarjeta-atencion__texto">"{{ garantia.detalle }}"</p>
         <p class="tarjeta-atencion__nota">{{ garantia.descripcion_pedido }}</p>
-        {% if url_foto %}
+        {% for url_foto in garantia.fotos %}
           <a href="{{ url_foto }}" target="_blank" rel="noopener" class="foto-reclamo">
-            <img src="{{ url_foto }}" alt="Foto que envió el cliente">
+            <img src="{{ url_foto }}" alt="Foto {{ forloop.counter }} que envió el cliente">
           </a>
-        {% endif %}
+        {% endfor %}
       </article>
 
       {# ----- Próximo paso según el estado ----- #}
@@ -56,13 +63,46 @@
         <h2 id="titulo-paso" class="tarjeta-atencion__titulo">Próximo paso</h2>
 
         {% if garantia.estado == "recibida" %}
-          <p class="tarjeta-atencion__texto">Contacta al cliente para que traiga los lentes y revísalos.</p>
+          {# Lo primero: que el cliente traiga los lentes para revisarlos en la óptica. #}
+          {# Ya le llegó un correo automático; aquí se le puede escribir por WhatsApp.   #}
+          <ol class="pasos-garantia">
+            <li>
+              <strong>Pide que traiga los lentes.</strong>
+              Ya le enviamos un correo con la dirección y el horario. También puedes escribirle:
+              {% include "pedidos/personal/_aviso_whatsapp.html" with whatsapp=whatsapp texto="Pedir que traiga los lentes" %}
+            </li>
+            <li>
+              <strong>Cuando los traiga,</strong> empieza la revisión. Después eliges si van al laboratorio o se resuelve aquí.
+              <form method="post" class="pasos-garantia__accion">
+                {% csrf_token %}
+                <button type="submit" name="accion" value="revisar" class="boton boton--principal">{% include "iconos/ojo.svg" %} Ya trajo los lentes: empezar la revisión</button>
+              </form>
+            </li>
+          </ol>
+
+        {% elif garantia.estado == "en_laboratorio" %}
+          <p class="tarjeta-atencion__texto">Enviada el {{ garantia.enviada_laboratorio }} al laboratorio <strong>{{ garantia.laboratorio }}</strong> (folio {{ garantia.folio_laboratorio }}).</p>
           <form method="post">
             {% csrf_token %}
-            <button type="submit" name="accion" value="revisar" class="boton boton--principal">{% include "iconos/ojo.svg" %} Empezar la revisión</button>
+            <button type="submit" name="accion" value="recibir" class="boton boton--principal">{% include "iconos/paquete.svg" %} Volvió del laboratorio</button>
           </form>
 
-        {% elif garantia.estado == "en_revision" or garantia.estado == "en_laboratorio" %}
+        {% elif garantia.estado == "resuelta" %}
+          {# Entrega al cliente con su conformidad (HU38) #}
+          <p class="tarjeta-atencion__texto">Resuelta: <strong>{{ garantia.accion }}</strong>. Registra la entrega cuando el cliente venga.</p>
+          <form method="post" class="formulario firma retiro" novalidate data-firma>
+            {% csrf_token %}
+            {% include "pedidos/personal/_conformidad.html" with paso=1 %}
+            {# firma_presupuesto.js activa el botón con esta casilla #}
+            <label class="casilla firma__acepto">
+              <input type="checkbox" name="cedula_revisada" class="casilla__control" data-firma-acepto>
+              <span class="casilla__caja" aria-hidden="true"></span>
+              <span class="casilla__texto">El cliente recibió sus lentes conforme.</span>
+            </label>
+            <button type="submit" name="accion" value="entregar" class="boton boton--principal" disabled data-firma-enviar>{% include "iconos/usuario_check.svg" %} Registrar entrega</button>
+          </form>
+
+        {% elif garantia.estado == "en_revision" or garantia.estado == "recibida_laboratorio" %}
           {% if garantia.estado == "en_revision" %}
             {# Enviar al laboratorio #}
             <form method="post" class="formulario-atencion">
@@ -75,11 +115,15 @@
                   {% for laboratorio in laboratorios %}<option value="{{ laboratorio }}">{{ laboratorio }}</option>{% endfor %}
                 </select>
               </div>
+              <div class="formulario__campo">
+                <label for="campo-folio" class="formulario__etiqueta">Folio del laboratorio</label>
+                <input id="campo-folio" type="text" name="folio" maxlength="30" class="formulario__control" placeholder="Ej.: 45821">
+              </div>
               <button type="submit" class="boton boton--secundario">{% include "iconos/paquete.svg" %} Registrar envío</button>
             </form>
             <hr class="tarjeta-formulario__separador">
           {% else %}
-            <p class="tarjeta-atencion__texto">Está en el laboratorio <strong>{{ garantia.laboratorio }}</strong>. Cuando vuelva, registra qué se hizo.</p>
+            <p class="tarjeta-atencion__texto">Volvió el {{ garantia.recibida_laboratorio }} del laboratorio <strong>{{ garantia.laboratorio }}</strong> (folio {{ garantia.folio_laboratorio }}).</p>
           {% endif %}
 
           {# Resolver: qué se hizo #}
@@ -87,7 +131,7 @@
             {% csrf_token %}
             <input type="hidden" name="accion" value="resolver">
             <div class="formulario__campo">
-              <label for="campo-accion" class="formulario__etiqueta">{% if garantia.estado == "en_laboratorio" %}Volvió del laboratorio: ¿qué se hizo?{% else %}¿Qué se hizo?{% endif %}</label>
+              <label for="campo-accion" class="formulario__etiqueta">¿Qué se hizo?</label>
               <select id="campo-accion" name="accion_realizada" class="formulario__control">
                 <option value="">Elige una opción</option>
                 {% for accion in acciones %}<option value="{{ accion }}">{{ accion }}</option>{% endfor %}
@@ -116,9 +160,10 @@
 
         {% else %}
           <p class="tarjeta-atencion__texto">
-            {% if garantia.estado == "resuelta" %}Resuelta: <strong>{{ garantia.accion }}</strong>.{% else %}No correspondía la garantía.{% endif %}
+            {% if garantia.estado == "entregada" %}Entregada el {{ garantia.entrega.fecha }} por {{ garantia.entrega.responsable }}: <strong>{{ garantia.accion }}</strong>, conformidad con {{ garantia.entrega.metodo }}{% if garantia.entrega.serie_cedula %} (cédula N° de serie {{ garantia.entrega.serie_cedula }}){% endif %}.{% else %}No correspondía la garantía.{% endif %}
             No hay nada pendiente.
           </p>
+          {% if garantia.laboratorio %}<p class="tarjeta-atencion__nota">Laboratorio {{ garantia.laboratorio }} · folio {{ garantia.folio_laboratorio|default:"—" }} · enviada el {{ garantia.enviada_laboratorio|default:"—" }} · recibida el {{ garantia.recibida_laboratorio|default:"—" }}</p>{% endif %}
           {% if garantia.respuesta %}<p class="tarjeta-atencion__nota">Mensaje al cliente: "{{ garantia.respuesta }}"</p>{% endif %}
         {% endif %}
       </article>
@@ -134,6 +179,10 @@
           {% if garantia.cliente.telefono %}<li>{% include "iconos/telefono.svg" %} {{ garantia.cliente.telefono }}</li>{% endif %}
         </ul>
         {% if pedido.retiro %}<p class="tarjeta-atencion__nota">Retirado el {{ pedido.retiro.fecha }}.</p>{% endif %}
+        {# En "recibida" el botón ya está en Próximo paso #}
+        {% if garantia.estado != "recibida" %}
+          {% include "pedidos/personal/_aviso_whatsapp.html" with whatsapp=whatsapp %}
+        {% endif %}
       </article>
 
       {# Historial: qué, cuándo y quién #}
@@ -157,4 +206,9 @@
 
 {% block scripts %}
   <script src="{% static 'js/menu_lateral.js' %}?v={{ version }}"></script>
+  <script src="{% static 'js/codigo_verificacion.js' %}?v={{ version }}"></script>
+  <script src="{% static 'js/firma_presupuesto.js' %}?v={{ version }}"></script>
+  {# Lector de QR para la cámara si el navegador no trae uno (Chrome en Windows) #}
+  <script src="{% static 'js/librerias/jsQR.js' %}?v={{ version }}"></script>
+  <script src="{% static 'js/retiro.js' %}?v={{ version }}"></script>
 {% endblock %}

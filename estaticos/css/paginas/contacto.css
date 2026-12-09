@@ -7,7 +7,6 @@
 .pagina-contacto {
   min-height: 100vh;
   background: linear-gradient(180deg, var(--color-pantalla) 0%, var(--color-acento-suave) 100%);
-  padding-bottom: var(--espacio-grande);
 }
 
 /* ---------- Encabezado: volver, logo y Aa+ ---------- */
@@ -16,7 +15,7 @@
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: 0.75rem;
-  max-width: 440px;
+  max-width: var(--ancho-pagina);
   margin: 0 auto;
   padding: 0.75rem var(--espacio-medio) 0;
 }
@@ -301,4 +300,22 @@
 .contacto__todos .icono {
   width: 16px;
   height: 16px;
+}
+
+/* ---------- Computador (desde 900 px) ----------
+   Más ancho: los tres canales lado a lado y, debajo, teléfonos y horario
+   junto a la dirección y el mapa. */
+@media (min-width: 900px) {
+  .pagina-contacto {
+    --ancho-pagina: 880px;
+  }
+
+  .canales {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .contacto__grilla {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
 }

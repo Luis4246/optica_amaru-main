@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Certificaciones · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/panel_personal.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/administracion.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-panel{% endblock %}
+
+{% block encabezado %}
+  {% include "parciales/_cabecera_panel.html" with panel="gerencia" activa="catalogo" %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# CATÁLOGO · CERTIFICACIONES · solo gerencia · catalogo.views             #}
+{#   certificaciones: [{certificacion, armazones (cuántos la usan)}].      #}
+{#   form: CertificacionForm para agregar una (nombre, qué certifica y el  #}
+{#   documento opcional: PDF, JPG o PNG de hasta 10 MB).                   #}
+{# Se eligen de una lista al crear o editar un armazón. "Editar" abre el   #}
+{# formulario en la misma tarjeta (<details>, sin JavaScript). Eliminar   #}
+{# solo aparece si ningún armazón la usa; si no, se desactiva.            #}
+{# ======================================================================= #}
+<section class="admin" aria-labelledby="titulo-certificaciones">
+  <div class="admin__cabecera">
+    <a href="{% url 'catalogo:administrar' %}" class="admin__volver">
+      {% include "iconos/flecha_izquierda.svg" %} Catálogo
+    </a>
+    <h1 id="titulo-certificaciones" class="admin__titulo">Certificaciones</h1>
+    <p class="admin__intro">Las normas que cumplen los armazones (por ejemplo, ANSI Z87.1 o las ISO). Se eligen de esta lista al agregar un armazón y el cliente las ve en el catálogo.</p>
+  </div>
+
+  {# ----- Agregar una certificación ----- #}
+  {# Primero se ve solo el botón; al tocarlo se abre el formulario (<details>) #}
+  {# y el botón se esconde. "Cancelar" vuelve a cargar la página (cerrado).  #}
+  {# Si al guardar hubo un error, vuelve abierto para corregirlo.              #}
+  <details class="agregar-desplegable"{% if form.errors %} open{% endif %}>
+  <summary class="boton boton--principal agregar-desplegable__boton">{% include "iconos/mas.svg" %} Agregar certificación</summary>
+  <form method="post" enctype="multipart/form-data" class="formulario tarjeta-formulario certificacion-nueva">
+    {% csrf_token %}
+    <h2 class="certificacion-nueva__titulo">Nueva certificación</h2>
+    {% include "parciales/_campo_formulario.html" with campo=form.nombre %}
+    {% include "parciales/_campo_formulario.html" with campo=form.detalle %}
+    {# Documento de la norma: el recuadro naranja de subir archivos (componentes.css) #}
+    <div class="formulario__campo{% if form.archivo.errors %} formulario__campo--error{% endif %}">
+      <span class="formulario__etiqueta">Documento <span class="opcional">(opcional)</span></span>
+      <input type="file" id="campo-documento" name="archivo" class="subir-archivo__campo" accept=".pdf,.jpg,.jpeg,.png">
+      <label for="campo-documento" class="subir-archivo">
+        {% include "iconos/subir.svg" %}
+        <span class="subir-archivo__texto">
+          <strong>Elegir el documento de la certificación</strong>
+          <span>PDF, JPG o PNG de hasta 10 MB</span>
+        </span>
+      </label>
+      {% include "parciales/_error_campo.html" with campo=form.archivo %}
+    </div>
+    <div class="formulario-botones">
+      <button type="submit" class="boton boton--principal">{% include "iconos/check.svg" %} Guardar certificación</button>
+      <a href="{% url 'catalogo:certificaciones' %}" class="boton boton--secundario">Cancelar</a>
+    </div>
+  </form>
+  </details>
+
+  {# ----- Las certificaciones cargadas ----- #}
+  {% if certificaciones %}
+    <ul class="cuentas-banco">
+      {% for fila in certificaciones %}
+        {% with c=fila.certificacion %}
+        <li class="cuenta-banco cuenta-banco--clara{% if not c.activa %} cuenta-banco--inactiva{% endif %}">
+          <div class="cuenta-banco__cabecera">
+            <span class="cuenta-banco__banco">{% include "iconos/escudo.svg" %} {{ c.nombre }}</span>
+            <span class="insignia insignia--{% if c.activa %}activa">Activa{% else %}inactiva">Desactivada{% endif %}</span>
+          </div>
+          {% if c.detalle %}<p class="cuenta-banco__titular">{{ c.detalle }}</p>{% endif %}
+          {% if c.archivo %}
+            <a href="{{ c.archivo.url }}" target="_blank" rel="noopener" class="certificacion__documento">
+              {% include "iconos/documento.svg" %} Ver documento
+            </a>
+          {% endif %}
+          <p class="cuenta-banco__numero">{% if fila.armazones == 1 %}La usa 1 armazón{% elif fila.armazones %}La usan {{ fila.armazones }} armazones{% else %}Ningún armazón la usa{% endif %}</p>
+
+          <div class="cuenta-banco__acciones">
+            <details class="certificacion__editar">
+              <summary class="boton-pequeno">Editar</summary>
+              <form method="post" action="{% url 'catalogo:certificacion_editar' c.pk %}" enctype="multipart/form-data" class="formulario certificacion__formulario">
+                {% csrf_token %}
+                <div class="formulario__campo">
+                  <label for="c{{ c.pk }}-nombre" class="formulario__etiqueta">Nombre</label>
+                  <input type="text" id="c{{ c.pk }}-nombre" name="c{{ c.pk }}-nombre" value="{{ c.nombre }}" maxlength="60" required class="formulario__control">
+                  {% if fila.armazones %}<p class="formulario__ayuda">Los armazones que la usan tomarán el nombre nuevo.</p>{% endif %}
+                </div>
+                <div class="formulario__campo">
+                  <label for="c{{ c.pk }}-detalle" class="formulario__etiqueta">Qué certifica <span class="opcional">(opcional)</span></label>
+                  <input type="text" id="c{{ c.pk }}-detalle" name="c{{ c.pk }}-detalle" value="{{ c.detalle }}" maxlength="200" class="formulario__control">
+                </div>
+                <div class="formulario__campo">
+                  <span class="formulario__etiqueta">Documento <span class="opcional">(opcional)</span></span>
+                  <input type="file" id="c{{ c.pk }}-archivo" name="c{{ c.pk }}-archivo" class="subir-archivo__campo" accept=".pdf,.jpg,.jpeg,.png">
+                  <label for="c{{ c.pk }}-archivo" class="subir-archivo">
+                    {% include "iconos/subir.svg" %}
+                    <span class="subir-archivo__texto">
+                      <strong>{% if c.archivo %}Reemplazar el documento{% else %}Elegir el documento{% endif %}</strong>
+                      <span>PDF, JPG o PNG de hasta 10 MB</span>
+                    </span>
+                  </label>
+                  {% if c.archivo %}
+                    {# La casilla "-clear" la reconoce el formulario de Django para quitarlo #}
+                    <label class="casilla">
+                      <input type="checkbox" name="c{{ c.pk }}-archivo-clear" class="casilla__control">
+                      <span class="casilla__caja" aria-hidden="true"></span>
+                      <span class="casilla__texto">Quitar el documento actual</span>
+                    </label>
+                  {% endif %}
+                </div>
+                <button type="submit" class="boton boton--secundario">Guardar</button>
+              </form>
+            </details>
+
+            <form method="post" action="{% url 'catalogo:certificacion_estado' c.pk %}">
+              {% csrf_token %}
+              <button type="submit" class="boton-pequeno{% if c.activa %} boton-pequeno--peligro">Desactivar{% else %} boton-pequeno--exito">Activar{% endif %}</button>
+            </form>
+
+            {% if not fila.armazones %}
+              <form method="post" action="{% url 'catalogo:certificacion_eliminar' c.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="boton-pequeno boton-pequeno--peligro">Eliminar</button>
+              </form>
+            {% endif %}
+          </div>
+        </li>
+        {% endwith %}
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="admin__intro">Todavía no hay certificaciones. Agrega la primera con el botón de arriba.</p>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/menu_lateral.js' %}?v={{ version }}"></script>
+  <script src="{% static 'js/archivo_elegido.js' %}?v={{ version }}"></script>
+{% endblock %}

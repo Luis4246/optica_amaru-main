@@ -1,0 +1,20 @@
+{% autoescape off %}{% comment %}
+=============================================================================
+CORREO: PEDIDO AUTORIZADO POR LA EMPRESA (apps/pedidos/correos.py)
+Se envía cuando la empresa autoriza el descuento por planilla (HU19).
+pedido: presentar.pedido_dict del Pedido. url_estado: enlace completo para
+ver el estado. contacto: DatosContacto.
+=============================================================================
+{% endcomment %}Hola, {{ pedido.cliente.nombre }}:
+
+¡{{ pedido.empresa }} autorizó el descuento por planilla de tu pedido!
+
+N° DEL PEDIDO: {{ pedido.numero }}
+{% if pedido.cuotas %}Se descontarán {{ pedido.cuotas }} cuota{{ pedido.cuotas|pluralize }} de {{ pedido.valor_cuota_clp }} desde {{ pedido.mes_inicio }}.
+{% endif %}Ahora enviamos tus lentes a fabricar. Te avisaremos cuando estén listos.
+
+VER EL ESTADO DE TU PEDIDO
+{{ url_estado }}
+
+Óptica Amaru
+{% endautoescape %}

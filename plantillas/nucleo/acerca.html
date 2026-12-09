@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Acerca de · Óptica Amaru{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/paginas/datos_personales.css' %}?v={{ version }}">
+  <link rel="stylesheet" href="{% static 'css/paginas/acerca.css' %}?v={{ version }}">
+{% endblock %}
+
+{% block clase_cuerpo %}pagina-acerca{% endblock %}
+
+{# ========================================================================= #}
+{# Encabezado: volver al inicio de cada uno (sin sesión, al ingreso)         #}
+{# ========================================================================= #}
+{% block encabezado %}
+  {% if user.is_authenticated %}{% url 'nucleo:inicio' as url_volver %}
+  {% else %}{% url 'usuarios:ingresar' as url_volver %}{% endif %}
+  {% include "parciales/_cabecera_cuenta.html" with titulo="Acerca de" volver_url=url_volver %}
+{% endblock %}
+
+{% block contenido %}
+{# ======================================================================= #}
+{# ACERCA DE LA APP · nucleo.views.acerca · con o sin sesión               #}
+{# Qué es, qué se puede hacer, para quién es, accesibilidad y cómo se      #}
+{# cuidan los datos (el mismo aviso de la Ley N° 21.719 del registro).    #}
+{# Se abre desde la franja de abajo (parciales/_creditos.html).           #}
+{# ======================================================================= #}
+<section class="acerca">
+
+  {# ===================================================================== #}
+  {# Presentación                                                          #}
+  {# ===================================================================== #}
+  <div class="acerca__presentacion">
+    <img src="{% static 'imagenes/logo_optica_amaru_horizontal.png' %}" alt="Óptica Amaru"
+         class="acerca__logo logo-diurno" width="120" height="53">
+    <img src="{% static 'imagenes/logo_optica_amaru_horizontal_nocturno.png' %}" alt=""
+         class="acerca__logo logo-nocturno" width="120" height="53">
+    <p class="acerca__texto">
+      La app de Óptica Amaru, en Calama, para pedir tus lentes, seguir tu pedido y
+      agendar tu examen visual desde el celular o el computador.
+    </p>
+  </div>
+
+  {# ===================================================================== #}
+  {# Qué puedes hacer                                                      #}
+  {# ===================================================================== #}
+  <h2 class="acerca__subtitulo">Qué puedes hacer</h2>
+  <ul class="acerca__lista">
+    <li class="acerca__punto">
+      <span class="acerca__icono">{% include "iconos/gafas.svg" %}</span>
+      <span><strong>Elegir tus lentes.</strong> Mira el catálogo de armazones, sube tu receta y elige el cristal.</span>
+    </li>
+    <li class="acerca__punto">
+      <span class="acerca__icono">{% include "iconos/paquete.svg" %}</span>
+      <span><strong>Seguir tu pedido.</strong> Ve en qué paso está y recibe un aviso cuando esté listo para retirar.</span>
+    </li>
+    <li class="acerca__punto">
+      <span class="acerca__icono">{% include "iconos/calendario.svg" %}</span>
+      <span><strong>Agendar tu examen visual</strong> en la óptica, el día y la hora que te acomode.</span>
+    </li>
+    <li class="acerca__punto">
+      <span class="acerca__icono">{% include "iconos/escudo.svg" %}</span>
+      <span><strong>Usar tu garantía.</strong> Avisa si tus lentes tienen una falla y sigue la respuesta.</span>
+    </li>
+  </ul>
+
+  {# ===================================================================== #}
+  {# Para quién es                                                         #}
+  {# ===================================================================== #}
+  <h2 class="acerca__subtitulo">Para quién es</h2>
+  <div class="acerca__quienes">
+    <article class="acerca__quien">
+      <h3>Clientes</h3>
+      <p>Con cuenta o como invitado, sin crear una.</p>
+    </article>
+    <article class="acerca__quien">
+      <h3>Trabajadores con convenio</h3>
+      <p>El descuento de su empresa o sindicato se aplica solo.</p>
+    </article>
+    <article class="acerca__quien">
+      <h3>Empresas</h3>
+      <p>Piden de una vez los lentes de varios trabajadores.</p>
+    </article>
+    <article class="acerca__quien">
+      <h3>Personal de la óptica</h3>
+      <p>Atiende los pedidos, las recetas, las citas y las garantías.</p>
+    </article>
+  </div>
+
+  {# ===================================================================== #}
+  {# Pensada para todos                                                    #}
+  {# ===================================================================== #}
+  <h2 class="acerca__subtitulo">Pensada para todos</h2>
+  <ul class="acerca__lista">
+    <li class="acerca__punto">
+      <span class="acerca__icono acerca__icono--letra" aria-hidden="true">Aa+</span>
+      <span><strong>Letra más grande</strong> con el botón Aa+ de arriba.</span>
+    </li>
+    <li class="acerca__punto">
+      <span class="acerca__icono">{% include "iconos/luna.svg" %}</span>
+      <span><strong>Modo nocturno y filtro de luz azul</strong> en Protección de la vista, en el menú.</span>
+    </li>
+  </ul>
+
+  {# ===================================================================== #}
+  {# Tus datos: el mismo aviso de la Ley N° 21.719 del registro            #}
+  {# ===================================================================== #}
+  <h2 class="acerca__subtitulo">Tus datos</h2>
+  {% include "parciales/_aviso_ley_datos.html" %}
+
+  {# ===================================================================== #}
+  {# Quién la desarrolló (EQUIPO_DESARROLLO en settings.py)                #}
+  {# ===================================================================== #}
+  <p class="acerca__equipo">Desarrollada por {{ equipo }} para Óptica Amaru.</p>
+</section>
+{% endblock %}

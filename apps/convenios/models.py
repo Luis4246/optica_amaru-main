@@ -28,6 +28,18 @@ class Convenio(models.Model):
         "máximo de cuotas", default=6, validators=[MinValueValidator(1), MaxValueValidator(12)],
         help_text="Cuotas en que se puede descontar lo que paga el trabajador (de 1 a 12).")
 
+    # Formato de la autorización de descuento de su sindicato (HU37).
+    # db_default: el script .sql de datos de muestra inserta convenios sin estas columnas.
+    sindicato = models.CharField("nombre del sindicato", max_length=120, blank=True, default="", db_default="",
+                                 help_text='Vacío: "Sindicato de Trabajadores" y el nombre de la empresa.')
+    texto_autorizacion = models.TextField(
+        "texto de la autorización", blank=True, default="", db_default="",
+        help_text="El texto del formato del sindicato. Se reemplazan {nombre}, {rut}, {domicilio}, {empresa}, "
+                  "{monto}, {cuotas}, {valor_cuota}, {mes_inicio}, {carga}, {boleta} y {folio}. "
+                  "Vacío: se usa el texto de la óptica.")
+    pide_huella = models.BooleanField("el sindicato pide la huella", default=False, db_default=False,
+                                      help_text="La autorización se imprime, se completa y se adjunta escaneada.")
+
     def clean(self):
         self.codigo = self.codigo.strip().upper()
         if self.tipo_descuento == "porcentaje" and self.valor_descuento is not None and self.valor_descuento > 100:
@@ -72,4 +84,4 @@ class AreaConvenio(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.nombre} ({self.convenio.empresa})"
+        return f"{self.nombre} ({self.convenio.empresa})"

@@ -333,6 +333,17 @@
   color: var(--color-naranja-oscuro);
 }
 
+/* Citas de días anteriores que nadie marcó */
+.agenda__dia--pendiente {
+  color: var(--color-error);
+}
+
+/* Cita de otro día: aún no se marca (solo se puede cancelar) */
+.agenda__despues {
+  margin: 0;
+  font-size: 0.8rem;
+}
+
 .agenda__hora {
   font-size: 0.8rem;
 }
@@ -472,4 +483,412 @@
 .aviso__fecha {
   color: var(--color-texto-suave);
   font-size: 0.78rem;
+}
+
+/* ---------- Horario de citas de la gerente (citas/horario.html) ---------- */
+
+/* Horario de atención de lunes a viernes: tarjeta con el botón Cambiar horario */
+.horario-atencion {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.6rem 0.9rem;
+  margin-bottom: var(--espacio-medio);
+  padding: 1rem;
+  border: 1px solid var(--color-borde);
+  border-left: 4px solid var(--color-naranja-logo);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+  box-shadow: var(--sombra-suave);
+}
+
+.horario-atencion__icono {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 50%;
+  background: var(--color-naranja-suave);
+  color: var(--color-naranja-oscuro);
+}
+
+.horario-atencion__icono .icono {
+  width: 22px;
+  height: 22px;
+}
+
+.horario-atencion__titulo {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.horario-atencion__detalle {
+  margin: 0.15rem 0 0;
+  color: var(--color-texto-suave);
+  font-size: 0.88rem;
+}
+
+/* El botón va debajo en el celular y a la derecha en el computador;
+   al abrirlo, el formulario ocupa todo el ancho de la tarjeta */
+.horario-atencion__editar,
+.horario-atencion__editar[open] {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 700px) {
+  .horario-atencion {
+    grid-template-columns: auto 1fr auto;
+  }
+
+  .horario-atencion__editar {
+    grid-column: auto;
+  }
+}
+
+.horario-atencion__form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+/* Calendario y día elegido: uno debajo del otro; lado a lado en el computador */
+.horario {
+  display: grid;
+  gap: var(--espacio-medio);
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .horario {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  }
+
+  .horario__dia {
+    position: sticky;
+    top: 1rem;
+  }
+}
+
+.horario__calendario {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.horario__leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.2rem;
+  margin: 0;
+  color: var(--color-texto-suave);
+  font-size: 0.85rem;
+}
+
+.horario__leyenda > span {
+  display: inline-flex;
+  align-items: center;
+}
+
+.horario__leyenda .hora-gerente {
+  width: auto;
+  margin-right: 0.3rem;
+  padding: 0.1rem 0.5rem;
+  cursor: default;
+}
+
+/* Cada día del calendario: verde si atiende, ámbar si tiene horas
+   desactivadas, rojo si está cerrado; el elegido va en naranja */
+.dia-gerente {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+  min-height: 3.2rem;
+  padding: 0.25rem 0.1rem;
+  border: 1.5px solid var(--color-exito);
+  border-radius: var(--radio-campo);
+  background: var(--color-exito-fondo);
+  color: var(--color-exito);
+  text-decoration: none;
+  line-height: 1.1;
+}
+
+.dia-gerente:hover {
+  filter: brightness(0.95);
+}
+
+.dia-gerente:focus-visible {
+  outline: 2px solid var(--color-naranja-logo);
+  outline-offset: 2px;
+}
+
+.dia-gerente--parcial {
+  border-color: var(--color-aviso);
+  background: var(--color-aviso-fondo);
+  color: var(--color-aviso);
+}
+
+.dia-gerente--cerrado {
+  border-color: var(--color-error);
+  background: var(--color-error-fondo);
+  color: var(--color-error);
+}
+
+.dia-gerente--elegido {
+  border-color: var(--color-naranja-boton);
+  background: var(--color-naranja-boton);
+  color: #FFFFFF;
+  box-shadow: 0 0 0 2px var(--color-naranja-suave);
+}
+
+.dia-gerente__numero {
+  font-weight: 700;
+}
+
+/* "2 citas" o "Cerrado" debajo del número */
+.dia-gerente__marca {
+  font-size: 0.66rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Muestras de color de la leyenda del calendario */
+.dia-gerente-muestra {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  margin-right: 0.35rem;
+  border: 1.5px solid var(--color-exito);
+  border-radius: 4px;
+  background: var(--color-exito-fondo);
+}
+
+.dia-gerente-muestra--parcial {
+  border-color: var(--color-aviso);
+  background: var(--color-aviso-fondo);
+}
+
+.dia-gerente-muestra--cerrado {
+  border-color: var(--color-error);
+  background: var(--color-error-fondo);
+}
+
+.dia-gerente-muestra--gris {
+  border-style: dashed;
+  border-color: var(--color-texto-ayuda);
+  background: none;
+}
+
+/* El día elegido: tarjeta con la cabecera del mismo naranja que el día
+   marcado en el calendario, con una textura de líneas finas (sin la raya
+   lateral verde de los pedidos) */
+.horario__dia {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+  box-shadow: var(--sombra-suave);
+  scroll-margin-top: 1rem;
+}
+
+.horario__resumen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.8rem;
+  padding: 0.85rem 1rem;
+  background:
+    repeating-linear-gradient(135deg, transparent 0 8px, rgba(255, 255, 255, 0.08) 8px 10px),
+    var(--color-naranja-boton);
+  color: #FFFFFF;
+}
+
+.horario__fecha {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.horario__dato {
+  color: #FFFFFF;
+  font-size: 0.88rem;
+}
+
+.horario__cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  padding: 0.9rem 1rem 1rem;
+}
+
+.horario__cuerpo .formulario__ayuda {
+  margin: 0;
+}
+
+.horario__horas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr));
+  gap: 0.4rem;
+}
+
+.horario__horas form {
+  margin: 0;
+}
+
+.hora-gerente {
+  width: 100%;
+  padding: 0.5rem 0;
+  border: 1.5px solid var(--color-exito);
+  border-radius: var(--radio-campo);
+  background: var(--color-exito-fondo);
+  color: var(--color-exito);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.hora-gerente:not(:disabled):hover {
+  filter: brightness(0.92);
+}
+
+.hora-gerente:focus-visible {
+  outline: 2px solid var(--color-naranja-logo);
+  outline-offset: 2px;
+}
+
+.hora-gerente--apagada {
+  border-color: var(--color-borde);
+  background: none;
+  color: var(--color-texto-ayuda);
+  text-decoration: line-through;
+}
+
+.hora-gerente--ocupada {
+  border-color: var(--color-naranja-logo);
+  background: var(--color-naranja-suave);
+  color: var(--color-naranja-oscuro);
+  cursor: not-allowed;
+}
+
+.horario__dia-completo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.horario__dia-completo .formulario__control {
+  flex: 1 1 14rem;
+}
+
+.horario__dia-completo .boton {
+  flex: 0 0 auto;
+  width: auto;
+}
+
+/* ---------- Agenda: cancelar una cita (se abre para confirmar) ---------- */
+.agenda__cancelar {
+  grid-column: 1 / -1;
+}
+
+.agenda__cancelar summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--color-error);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.agenda__cancelar summary::-webkit-details-marker {
+  display: none;
+}
+
+.agenda__cancelar summary .icono {
+  width: 14px;
+  height: 14px;
+}
+
+.agenda__confirmar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--color-error);
+  border-radius: var(--radio-campo);
+  background: var(--color-error-fondo);
+}
+
+.agenda__confirmar p {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+/* ---------- Agendar cita en el computador (citas/nueva.html) ----------
+   A la izquierda para quién, la hora y la nota; a la derecha el calendario. */
+@media (min-width: 900px) {
+  .agendar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    /* para quién · hora · nota (se estira) · barra: el calendario de la
+       derecha cruza las tres primeras y lo que sobra lo toma la nota */
+    grid-template-rows: auto auto 1fr auto;
+    gap: 1.25rem 2rem;
+    align-items: start;
+  }
+
+  .agendar:has(> .alerta-formulario) {
+    grid-template-rows: auto auto auto 1fr auto;
+  }
+
+  .agendar > .alerta-formulario,
+  .agendar > .barra-pedido {
+    grid-column: 1 / -1;
+  }
+
+  .agendar__para,
+  .agendar__hora,
+  .agendar__nota {
+    grid-column: 1;
+  }
+
+  .agendar__dia {
+    grid-column: 2;
+    grid-row: span 3;
+  }
+}
+
+/* ---------- Mi historial y Notificaciones por día ----------
+   Cada día es un <details> con el estilo del registro de actividad
+   (.actividad__dia, registro_actividad.css); aquí solo el espacio de adentro. */
+.actividad__dias {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.actividad__dia .linea-actividad {
+  padding-top: 0.9rem;
+}
+
+.actividad__dia .avisos {
+  padding-top: 0.6rem;
+  padding-bottom: 0.8rem;
+}
+
+/* "Limpiar todo" arriba a la derecha */
+.avisos__limpiar {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0;
+}
+
+.avisos__limpiar .boton {
+  width: auto;
 }

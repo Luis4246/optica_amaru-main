@@ -30,7 +30,7 @@ No se traducen: `manage.py`, `settings.py`, `urls.py`, `models.py`, `views.py`, 
   # Inicio de sesión y registro (HU01, HU02)
   # -----------------------------------------------------------------------------
   ```
-- Lo que falta hacer se marca con `# PENDIENTE (backend|frontend): ...` para encontrarlo fácil.
+- Lo que falta hacer se marca con `# PENDIENTE (backend|frontend · Nombre): ...` para encontrarlo fácil. Al terminarlo, se borra o se cambia el comentario para que diga lo que hace ahora.
 
 ## 3. Rutas (URLs)
 
@@ -81,6 +81,6 @@ No se traducen: `manage.py`, `settings.py`, `urls.py`, `models.py`, `views.py`, 
 
 ## 9. Git
 
-- Ramas por historia: `hu27-ley-datos`, `hu34-catalogo`.
+- Ramas por cambio: `Feature/<Nombre>/<fecha>/<descripcion>`, por ejemplo `Feature/EConde/2026-11-24/datos-garantias-citas`.
 - Commits en español e infinitivo: "Agregar validación del RUT".
 - Revisar el *pull request* de otro integrante antes de unirlo a `main`.

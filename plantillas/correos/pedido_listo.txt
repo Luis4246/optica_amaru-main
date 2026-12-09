@@ -2,7 +2,7 @@
 =============================================================================
 CORREO: LENTES LISTOS PARA RETIRO (apps/pedidos/correos.py · enviar_aviso_pedido)
 Se envía cuando el personal marca el pedido como "listo" (HU19).
-pedido: el pedido guardado (temporal.py). url_estado: enlace completo para
+pedido: presentar.pedido_dict del Pedido. url_estado: enlace completo para
 ver el estado. contacto: DatosContacto (dirección y horario).
 =============================================================================
 {% endcomment %}Hola, {{ pedido.cliente.nombre }}:

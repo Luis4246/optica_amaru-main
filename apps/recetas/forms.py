@@ -1,9 +1,12 @@
 """Formularios del beneficiario (HU08) y de la receta (HU05)."""
 
+from pathlib import Path
+
 from django import forms
 from django.core.validators import FileExtensionValidator
 from django.utils import timezone
 
+from apps.nucleo.archivos import contenido_valido
 from apps.pedidos.opciones import PARENTESCOS
 from apps.usuarios.validadores import normalizar_rut
 
@@ -77,6 +80,9 @@ class RecetaForm(forms.Form):
         archivo = self.cleaned_data["archivo_receta"]
         if archivo.size > TAMANO_MAXIMO_MB * 1024 * 1024:
             raise forms.ValidationError(f"El archivo no puede pesar más de {TAMANO_MAXIMO_MB} MB.")
+        # La extensión no basta: un ejecutable renombrado como .pdf se rechaza (PS-09)
+        if not contenido_valido(archivo, Path(archivo.name).suffix):
+            raise forms.ValidationError("El archivo no es un PDF ni una imagen válida. Sube la receta de nuevo.")
         return archivo
 
     def clean_fecha_emision(self):

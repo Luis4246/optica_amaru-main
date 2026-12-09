@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="{% static 'css/paginas/mi_cuenta.css' %}?v={{ version }}">
 {% endblock %}
 
-{% block clase_cuerpo %}pagina-pedido{% endblock %}
+{% block clase_cuerpo %}pagina-pedido pagina-ancha{% endblock %}
 
 {% block encabezado %}
   {% url 'usuarios:inicio_cliente' as url_inicio %}
@@ -22,10 +22,16 @@
 {#   user: nombre, RUT (username), correo, tipo de cliente y convenio.     #}
 {#   form: telefono y domicilio (lo único que cambia el cliente aquí).     #}
 {#   empresa: DatosEmpresa del encargado (empresa sin convenio) o None.    #}
+{#   puede_cambiar_convenio: True para convenio y particular.              #}
+{#   form_codigo: código para ligar la cuenta a un convenio vigente.       #}
+{#   form_encargado: nombres, apellidos, rut y cargo del encargado (solo   #}
+{#   empresas que entran con su RUT; None en las demás cuentas).          #}
 {# El nombre, el RUT y el correo no se cambian aquí (el correo se verifica #}
 {# con código): para corregirlos, contacta a la óptica.                    #}
 {# ======================================================================= #}
-<section class="mi-cuenta" aria-labelledby="titulo-cuenta">
+<section class="mi-cuenta columnas-pc" aria-labelledby="titulo-cuenta">
+  {# En el computador: datos y contacto a la izquierda; convenio, seguridad y salir a la derecha #}
+  <div class="columnas-pc__col">
 
   {# ===================================================================== #}
   {# Tarjeta con las iniciales y el tipo de cliente                         #}
@@ -42,11 +48,11 @@
   {# Datos que no se cambian aquí                                           #}
   {# ===================================================================== #}
   <dl class="ficha-cuenta">
-    <div><dt>RUT</dt><dd>{{ user.username }}</dd></div>
+    <div><dt>{% if form_encargado %}RUT de la empresa (para ingresar){% else %}RUT{% endif %}</dt><dd>{{ user.username }}</dd></div>
     <div><dt>Correo</dt><dd>{{ user.email }}{% if user.correo_verificado_en %} <span class="ficha-cuenta__ok">Verificado</span>{% endif %}</dd></div>
     {% if empresa %}
       <div><dt>Empresa</dt><dd>{{ empresa.razon_social }} · RUT {{ empresa.rut }}</dd></div>
-      <div><dt>Tu cargo</dt><dd>{{ empresa.cargo }}</dd></div>
+      {% if not form_encargado %}<div><dt>Tu cargo</dt><dd>{{ empresa.cargo }}</dd></div>{% endif %}
     {% endif %}
   </dl>
   <p class="formulario__ayuda">¿Hay un error en tu nombre, RUT o correo? <a href="{% url 'contacto:contacto' %}">Contáctanos</a> y lo corregimos.{% if empresa %} Los datos de la empresa los cambias al hacer un pedido.{% endif %}</p>
@@ -62,6 +68,58 @@
     {% include "parciales/_campo_formulario.html" with campo=form.domicilio %}
     <button type="submit" class="boton boton--principal">Guardar cambios</button>
   </form>
+
+  {# ===================================================================== #}
+  {# Encargado de la empresa: se cambia cuando cambia la persona            #}
+  {# ===================================================================== #}
+  {% if form_encargado %}
+    <form method="post" class="tarjeta-cuenta formulario" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="accion" value="encargado">
+      <h3 class="tarjeta-cuenta__titulo">Encargado</h3>
+      <p class="formulario__ayuda">Quien hace los pedidos de la empresa. Si cambia la persona, cambia aquí sus datos y la contraseña de la cuenta.</p>
+      {% include "parciales/_alerta_formulario.html" with formulario=form_encargado %}
+      {% include "parciales/_campo_formulario.html" with campo=form_encargado.nombres %}
+      {% include "parciales/_campo_formulario.html" with campo=form_encargado.apellidos %}
+      {% include "parciales/_campo_formulario.html" with campo=form_encargado.rut %}
+      {% include "parciales/_campo_formulario.html" with campo=form_encargado.cargo %}
+      <button type="submit" class="boton boton--principal">Guardar encargado</button>
+    </form>
+  {% endif %}
+
+  </div>
+
+  <div class="columnas-pc__col">
+  {# ===================================================================== #}
+  {# Convenio: dejarlo (cambió de trabajo) o ingresar un código            #}
+  {# Si el convenio vence, la cuenta sigue ligada y pide como particular;  #}
+  {# al renovarse (la gerente amplía la vigencia) el descuento vuelve solo. #}
+  {# ===================================================================== #}
+  {% if puede_cambiar_convenio %}
+    <div class="tarjeta-cuenta">
+      <h3 class="tarjeta-cuenta__titulo">Convenio</h3>
+      {% if user.convenio %}
+        <p class="formulario__ayuda">
+          {{ user.convenio.empresa }} ·
+          {% if user.convenio.esta_vigente %}vigente hasta el {{ user.convenio.vigente_hasta|date:"d/m/Y" }}
+          {% else %}venció el {{ user.convenio.vigente_hasta|date:"d/m/Y" }}: tus pedidos se cobran como particular hasta que tu empresa lo renueve{% endif %}
+        </p>
+        <form method="post" class="formulario" novalidate>
+          {% csrf_token %}
+          <input type="hidden" name="accion" value="dejar_convenio">
+          <p class="formulario__ayuda">¿Ya no trabajas en {{ user.convenio.empresa }}? Tu cuenta pasa a particular y conservas tus recetas y pedidos.</p>
+          <button type="submit" class="boton boton--secundario">Ya no tengo convenio</button>
+        </form>
+      {% endif %}
+      <form method="post" class="formulario" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="accion" value="codigo_convenio">
+        <p class="formulario__ayuda">{% if user.convenio %}¿Te cambiaste a otra empresa con convenio?{% else %}¿Tu empresa tiene convenio con la óptica?{% endif %} Ingresa su código.</p>
+        {% include "parciales/_campo_formulario.html" with campo=form_codigo.codigo %}
+        <button type="submit" class="boton boton--principal">Usar este código</button>
+      </form>
+    </div>
+  {% endif %}
 
   {# ===================================================================== #}
   {# Seguridad y datos personales                                           #}
@@ -84,6 +142,7 @@
     {% csrf_token %}
     <button type="submit" class="boton boton--secundario mi-cuenta__salir">{% include "iconos/salir.svg" %} Cerrar sesión</button>
   </form>
+  </div>
 </section>
 {% endblock %}
 

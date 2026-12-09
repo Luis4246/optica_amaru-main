@@ -28,7 +28,7 @@
 {#                                                                         #}
 {# Campos que envía (POST): quien, tercero_nombre, tercero_rut,            #}
 {#   tercero_relacion, medio_saldo, metodo, firma (imagen), codigo,       #}
-{#   qr_cedula (texto del QR), cedula_revisada y accion (enviar_codigo).   #}
+{#   qr_cedula (texto del QR), acepto_qr, cedula_revisada y accion (enviar_codigo).   #}
 {# Quién retira y las pestañas de la conformidad se muestran solo con CSS  #}
 {# (:has). La firma usa js/firma_presupuesto.js y el QR js/retiro.js.      #}
 {# ======================================================================= #}
@@ -117,64 +117,11 @@
     {# ===================================================================== #}
     {# 3. Conformidad (HU25, HU30, RF31)                                     #}
     {# ===================================================================== #}
-    <fieldset class="tarjeta-formulario__grupo">
-      <legend class="tarjeta-formulario__subtitulo"><span class="tarjeta-formulario__paso">{% if falta_saldo %}3{% else %}2{% endif %}</span> Conformidad de quien retira</legend>
-
-      <div class="selector selector--tres" role="radiogroup" aria-label="Cómo da su conformidad">
-        <label class="selector__opcion">
-          <input type="radio" name="metodo" value="dibujo" id="metodo-dibujo" {% if metodo == "dibujo" %}checked{% endif %} data-firma-metodo>
-          {% include "iconos/firma.svg" %} Firma
-        </label>
-        <label class="selector__opcion">
-          <input type="radio" name="metodo" value="codigo" id="metodo-codigo" {% if metodo == "codigo" %}checked{% endif %} data-firma-metodo>
-          {% include "iconos/sobre.svg" %} Código
-        </label>
-        <label class="selector__opcion">
-          <input type="radio" name="metodo" value="qr" id="metodo-qr" {% if metodo == "qr" %}checked{% endif %} data-firma-metodo>
-          {% include "iconos/camara.svg" %} QR cédula
-        </label>
-      </div>
-
-      {# ----- Firma dibujada (js/firma_presupuesto.js) ----- #}
-      <div class="firma__panel firma__panel--dibujo">
-        <p class="firma__instruccion">Quien retira firma con el dedo o el lápiz dentro del recuadro.</p>
-        <div class="firma__recuadro">
-          <canvas class="firma__lienzo" width="600" height="260" data-firma-lienzo aria-label="Recuadro para dibujar la firma" role="img"></canvas>
-          <span class="firma__linea" aria-hidden="true"></span>
-        </div>
-        <input type="hidden" name="firma" data-firma-imagen>
-        <div class="firma__pie">
-          <button type="button" class="boton boton--enlace" data-firma-borrar>Borrar firma</button>
-        </div>
-      </div>
-
-      {# ----- Código al correo del titular (sirve para autorizar a otra persona) ----- #}
-      <div class="firma__panel firma__panel--codigo">
-        {% if not correo_enmascarado %}
-          <p class="firma__instruccion">El titular no tiene correo registrado. Usa la firma o el QR de la cédula.</p>
-        {% elif codigo_enviado %}
-          <p class="firma__instruccion">Enviamos un código a <strong>{{ correo_enmascarado }}</strong> (correo del titular). Pídeselo y escríbelo aquí.</p>
-          {% include "parciales/_codigo_verificacion.html" %}
-          <button type="submit" name="accion" value="reenviar" class="boton boton--enlace" formnovalidate data-reenviar data-espera-reenvio="{{ segundos_reenvio }}">Reenviar código</button>
-        {% else %}
-          <p class="firma__instruccion">Se envía un código de 6 dígitos al correo del titular (<strong>{{ correo_enmascarado }}</strong>). Si retira otra persona, el titular se lo comparte para autorizarla.</p>
-          <button type="submit" name="accion" value="enviar_codigo" class="boton boton--secundario" formnovalidate>{% include "iconos/sobre.svg" %} Enviar código al titular</button>
-        {% endif %}
-      </div>
-
-      {# ----- QR de la cédula (HU30): cámara o lector (js/retiro.js) ----- #}
-      <div class="firma__panel firma__panel--qr" data-qr>
-        <p class="firma__instruccion">Escanea el QR de la parte de atrás de la cédula de quien retira. Su RUN debe coincidir con el de quien retira.</p>
-        <button type="button" class="boton boton--secundario" data-qr-camara hidden>{% include "iconos/camara.svg" %} Escanear con la cámara</button>
-        <video class="retiro__video" data-qr-video playsinline muted hidden></video>
-        <div class="formulario__campo">
-          <label for="campo-qr" class="formulario__etiqueta">Contenido del QR</label>
-          <input id="campo-qr" type="text" name="qr_cedula" class="formulario__control" autocomplete="off"
-                 placeholder="Usa la cámara o un lector de QR" value="{{ datos.qr_cedula|default:'' }}" data-qr-texto>
-          <p class="formulario__ayuda" data-qr-resultado>Con un lector de QR conectado, haz clic aquí y escanea.</p>
-        </div>
-      </div>
-    </fieldset>
+    {% if falta_saldo %}
+      {% include "pedidos/personal/_conformidad.html" with paso=3 %}
+    {% else %}
+      {% include "pedidos/personal/_conformidad.html" with paso=2 %}
+    {% endif %}
 
     {# ----- Cédula revisada y aceptación ----- #}
     <label class="casilla firma__acepto">
@@ -197,5 +144,7 @@
   <script src="{% static 'js/menu_lateral.js' %}?v={{ version }}"></script>
   <script src="{% static 'js/codigo_verificacion.js' %}?v={{ version }}"></script>
   <script src="{% static 'js/firma_presupuesto.js' %}?v={{ version }}"></script>
+  {# Lector de QR para la cámara si el navegador no trae uno (Chrome en Windows) #}
+  <script src="{% static 'js/librerias/jsQR.js' %}?v={{ version }}"></script>
   <script src="{% static 'js/retiro.js' %}?v={{ version }}"></script>
 {% endblock %}

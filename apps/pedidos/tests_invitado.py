@@ -11,6 +11,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.core.cache import cache
+from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -18,14 +19,15 @@ from django.urls import reverse
 from apps.catalogo.models import Armazon, ArmazonVariante
 from apps.recetas.models import ClienteInvitado, Receta
 
-from . import temporal
+from .models import Pedido
+from .tests import ConDatosDelScript, guardado
 
 DATOS = {"nombres": "Rosa", "apellidos": "Mamani", "rut": "18.765.432-7", "correo": "rosa@correo.cl",
          "telefono": "+56912345678", "acepto_datos": "on"}
 
 
 class InvitadoBase(TestCase):
-    """Carpeta multimedia propia (archivo temporal y recetas) y un armazón con stock."""
+    """Carpeta multimedia propia (recetas y comprobantes) y un armazón con stock."""
 
     def setUp(self):
         carpeta = tempfile.mkdtemp()
@@ -58,8 +60,10 @@ class InvitadoBase(TestCase):
         self.verificar()
         self.client.post(reverse("pedidos:invitado_lente"), {"color": "Negro", "talla": "M", "cristal": "monofocal"})
         self.client.post(reverse("pedidos:invitado_resumen"), {})
-        self.client.post(reverse("pedidos:invitado_firmar"), {"acepto": "1", "metodo": "dibujo"})
-        return temporal.pedidos_del_cliente(DATOS["rut"])[0]
+        # El archivo temporal de la receta se borra al confirmar la transacción (on_commit)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse("pedidos:invitado_firmar"), {"acepto": "1", "metodo": "dibujo"})
+        return guardado(Pedido.objects.latest("pk").numero)
 
 
 class InicioInvitadoPruebas(InvitadoBase):
@@ -110,6 +114,33 @@ class PedidoInvitadoPruebas(InvitadoBase):
         respuesta = self.client.post(reverse("pedidos:invitado_pedido"), {**DATOS, **self.receta(dias=400)}, follow=True)
         self.assertContains(respuesta, "más de un año")
 
+    def test_sin_receta_pide_solo_el_armazon(self):
+        """Como el cliente con cuenta: sin receta se piden lentes sin graduación (solo el armazón)."""
+        self.client.get(reverse("pedidos:invitado_pedido") + f"?armazon={self.armazon.pk}")
+        respuesta = self.client.post(reverse("pedidos:invitado_pedido"), {**DATOS, "receta": "sin_receta"})
+        self.assertRedirects(respuesta, reverse("pedidos:invitado_verificar"))
+        self.verificar()
+        self.assertContains(self.client.get(reverse("pedidos:invitado_lente")), "sin graduación")
+        # Aunque envíe un cristal, no se cobra
+        self.client.post(reverse("pedidos:invitado_lente"), {"color": "Negro", "talla": "M", "cristal": "monofocal"})
+        self.client.post(reverse("pedidos:invitado_resumen"), {})
+        self.client.post(reverse("pedidos:invitado_firmar"), {"acepto": "1", "metodo": "dibujo"})
+        pedido = Pedido.objects.get(invitado__rut=DATOS["rut"])
+        self.assertEqual((pedido.total, pedido.cristal, pedido.receta), (25000, "", None))
+        self.assertFalse(Receta.objects.exists())
+
+    def test_si_falta_la_receta_temporal_vuelve_al_paso1(self):
+        """Antes daba FileNotFoundError (p. ej. "Firmar" enviado dos veces): ahora pide subirla de nuevo."""
+        self.paso1()
+        self.verificar()
+        self.client.post(reverse("pedidos:invitado_lente"), {"color": "Negro", "talla": "M", "cristal": "monofocal"})
+        self.client.post(reverse("pedidos:invitado_resumen"), {})
+        default_storage.delete(self.client.session["invitado"]["receta_ruta"])
+        respuesta = self.client.post(reverse("pedidos:invitado_firmar"), {"acepto": "1", "metodo": "dibujo"}, follow=True)
+        self.assertRedirects(respuesta, reverse("pedidos:invitado_pedido"))
+        self.assertContains(respuesta, "Vuelve a subirla")
+        self.assertFalse(Pedido.objects.exists())
+
     def test_paso1_envia_el_codigo_y_pide_verificarlo(self):
         self.assertRedirects(self.paso1(), reverse("pedidos:invitado_verificar"))
         self.assertEqual(mail.outbox[0].to, ["rosa@correo.cl"])
@@ -145,7 +176,11 @@ class PedidoInvitadoPruebas(InvitadoBase):
         self.assertEqual(pedido["cliente"]["nombre"], "Rosa Mamani")
         self.assertFalse(pedido["con_convenio"])
         self.assertEqual(pedido["pago"]["estado"], "falta_adelanto")          # seña del 50 %
-        self.assertIn("version", pedido["aviso_datos"])                      # Ley N° 21.719
+        guardado = Pedido.objects.get()                                       # también en la base
+        self.assertEqual(guardado.invitado.datos_personales_version, settings.VERSION_AVISO_DATOS)   # Ley N° 21.719
+        self.assertEqual((guardado.numero, guardado.tipo_cliente), (pedido["numero"], "invitado"))
+        self.assertEqual(guardado.invitado.rut, pedido["cliente"]["rut"])
+        self.assertIsNone(guardado.cliente)
 
         # El N° del pedido y su detalle llegan al correo
         correo = mail.outbox[-1]
@@ -167,47 +202,79 @@ class PedidoInvitadoPruebas(InvitadoBase):
     def test_paga_la_sena_en_la_optica(self):
         pedido = self.pedir()
         self.client.post(reverse("pedidos:invitado_pago", args=[pedido["numero"]]), {"accion": "presencial"})
-        guardado = temporal.buscar_pedido(temporal.leer(), pedido["numero"])
-        self.assertEqual(guardado["pago"]["metodo"], "presencial")
+        self.assertEqual(guardado(pedido["numero"])["pago"]["metodo"], "presencial")
 
 
-class EstadoInvitadoPruebas(InvitadoBase):
-    """Revisar el estado con el N° del pedido y el RUT (HU39). OA-0008 es de ejemplo."""
+class InvitadoConCuentaPruebas(InvitadoBase):
+    """Cliente con cuenta que pide en la óptica como invitado (sin dar su clave)."""
+
+    def crear_cuenta(self, **cambios):
+        datos = {"username": DATOS["rut"], "password": "x", "rol": "cliente", "tipo_cliente": "convenio",
+                 "email": "ROSA@correo.cl", **cambios}
+        return get_user_model().objects.create_user(**datos)
+
+    def test_el_pedido_pasa_a_su_cuenta(self):
+        cuenta = self.crear_cuenta()
+        pedido = self.pedir()
+        guardado_ = Pedido.objects.get()
+        self.assertEqual((guardado_.cliente, guardado_.invitado), (cuenta, None))
+        self.assertEqual(Receta.objects.get().titular, cuenta)
+        self.assertFalse(pedido["con_convenio"])                      # como invitado: particular, sin convenio
+        enviado = self.client.get(reverse("pedidos:invitado_enviado"))
+        self.assertContains(enviado, "quedó también en tu cuenta")
+        self.assertNotContains(enviado, "Crear mi cuenta")
+        # Lo sigue viendo y pagando desde el modo invitado
+        self.client.post(reverse("pedidos:invitado_pago", args=[pedido["numero"]]), {"accion": "presencial"})
+        self.assertEqual(guardado(pedido["numero"])["pago"]["metodo"], "presencial")
+
+    def test_con_otro_correo_queda_como_invitado(self):
+        self.crear_cuenta(email="otra@correo.cl")
+        self.pedir()
+        self.assertIsNone(Pedido.objects.get().cliente)
+
+    def test_no_pasa_a_una_cuenta_del_personal(self):
+        self.crear_cuenta(rol="trabajador", tipo_cliente="")
+        self.pedir()
+        self.assertIsNone(Pedido.objects.get().cliente)
+
+
+class EstadoInvitadoPruebas(InvitadoBase, ConDatosDelScript):
+    """Revisar el estado con el N° del pedido y el RUT (HU39). OA-0007 es de la invitada del script."""
 
     def setUp(self):
         super().setUp()
-        self.pedido = temporal.buscar_pedido(temporal.leer(), "OA-0008")
+        self.pedido = guardado("OA-0007")
 
     def consultar(self, numero, rut):
         return self.client.post(reverse("pedidos:invitado_estado"), {"numero": numero, "rut": rut})
 
     def test_numero_y_rut_correctos(self):
-        respuesta = self.consultar("oa-8", self.pedido["cliente"]["rut"])
-        self.assertRedirects(respuesta, reverse("pedidos:invitado_estado_pedido", args=["OA-0008"]))
+        respuesta = self.consultar("oa-7", self.pedido["cliente"]["rut"])
+        self.assertRedirects(respuesta, reverse("pedidos:invitado_estado_pedido", args=["OA-0007"]))
 
     def test_rut_de_otra_persona_no_muestra_nada(self):
-        respuesta = self.consultar("OA-0008", "11.111.111-1")
+        respuesta = self.consultar("OA-0007", "11.111.111-1")
         self.assertContains(respuesta, "No encontramos un pedido con ese número y RUT")
 
     def test_sin_consultar_no_ve_el_estado(self):
-        respuesta = self.client.get(reverse("pedidos:invitado_estado_pedido", args=["OA-0008"]))
+        respuesta = self.client.get(reverse("pedidos:invitado_estado_pedido", args=["OA-0007"]))
         self.assertRedirects(respuesta, reverse("pedidos:invitado_estado"))
 
     def test_no_paga_un_pedido_que_no_consulto(self):
-        self.client.post(reverse("pedidos:invitado_pago", args=["OA-0008"]), {"accion": "presencial"})
-        self.assertNotEqual(temporal.buscar_pedido(temporal.leer(), "OA-0008")["pago"]["metodo"], "presencial")
+        self.client.post(reverse("pedidos:invitado_pago", args=["OA-0013"]), {"accion": "presencial"})
+        self.assertEqual(guardado("OA-0013")["pago"]["metodo"], "")
 
 
     def test_bloquea_despues_de_varios_intentos_fallidos(self):
         for _ in range(5):
-            self.consultar("OA-0008", "11.111.111-1")
+            self.consultar("OA-0007", "11.111.111-1")
         # Ni con el RUT correcto: debe esperar
-        respuesta = self.consultar("OA-0008", self.pedido["cliente"]["rut"])
+        respuesta = self.consultar("OA-0007", self.pedido["cliente"]["rut"])
         self.assertContains(respuesta, "Hiciste demasiados intentos")
         # Desde otra conexión no está bloqueado
-        otra = self.client.post(reverse("pedidos:invitado_estado"), {"numero": "OA-0008", "rut": self.pedido["cliente"]["rut"]},
+        otra = self.client.post(reverse("pedidos:invitado_estado"), {"numero": "OA-0007", "rut": self.pedido["cliente"]["rut"]},
                                 REMOTE_ADDR="10.0.0.9")
-        self.assertRedirects(otra, reverse("pedidos:invitado_estado_pedido", args=["OA-0008"]))
+        self.assertRedirects(otra, reverse("pedidos:invitado_estado_pedido", args=["OA-0007"]))
 
 
 class RecetaInvitadoPruebas(InvitadoBase):
@@ -218,13 +285,13 @@ class RecetaInvitadoPruebas(InvitadoBase):
         persona = ClienteInvitado.objects.get()
         self.assertEqual((persona.rut, persona.correo), (DATOS["rut"], DATOS["correo"]))
         self.assertIsNotNone(persona.correo_verificado_en)
-        self.assertEqual(persona.datos_personales_version, pedido["aviso_datos"]["version"])     # Ley N° 21.719
+        self.assertEqual(persona.datos_personales_version, settings.VERSION_AVISO_DATOS)     # Ley N° 21.719
         receta = persona.recetas.get()
-        self.assertEqual((pedido["invitado_id"], pedido["receta_id"]), (persona.pk, receta.pk))
+        self.assertEqual((Pedido.objects.get().invitado, pedido["receta_id"]), (persona, receta.pk))
         self.assertEqual(receta.nombre_original, "receta.pdf")
         self.assertEqual(receta.estado, "por_revisar")
-        # El archivo temporal del paso 1 ya no queda en disco
-        carpeta = Path(settings.MEDIA_ROOT) / "temporal" / "recetas_invitado"
+        # El archivo del paso 1 ya no queda en disco
+        carpeta = Path(settings.MEDIA_ROOT) / "recetas_invitado"
         self.assertEqual(list(carpeta.glob("*")), [])
 
     def test_sin_firmar_no_se_guarda_nada(self):
@@ -266,5 +333,5 @@ class RecetaInvitadoPruebas(InvitadoBase):
         self.client.post(reverse("pedidos:invitado_lente"), {"color": "Negro", "talla": "M", "cristal": "monofocal"})
         self.client.post(reverse("pedidos:invitado_firmar"), {"acepto": "1", "metodo": "dibujo"})
         self.assertEqual(Receta.objects.count(), 2)
-        self.assertEqual(len(temporal.pedidos_del_cliente(DATOS["rut"])), 2)
+        self.assertEqual(Pedido.objects.filter(invitado__rut=DATOS["rut"]).count(), 2)
 

@@ -4,3 +4,6 @@ mysqlclient>=2.2,<2.3     # Conector para MariaDB/MySQL
 python-dotenv>=1.0,<2.0   # Lee la configuración privada desde el archivo .env
 Pillow>=11.0,<12.0        # Permite subir y validar imágenes (ImageField)
 django-storages[s3]>=1.14.6,<1.15 # Archivos multimedia privados en Amazon S3
+
+holidays==0.109          # Compatible con python-dateutil<3 requerido por botocore (S3)
+segno>=1.6,<2.0

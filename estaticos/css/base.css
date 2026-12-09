@@ -11,12 +11,24 @@
 }
 
 body {
+  /* En columna: la franja de créditos (.creditos) queda al final de la
+     página; si el contenido es corto, igual baja hasta el borde de abajo */
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
   margin: 0;
   background: var(--color-fondo);
   color: var(--color-texto);
   font-family: var(--fuente-texto);
   font-size: var(--tamano-texto);
   line-height: 1.45;
+}
+
+/* Con el body en columna, cada bloque (cabecera, mensajes, contenido) usa
+   todo el ancho y después se centra con su propio max-width */
+body > * {
+  width: 100%;
 }
 
 /* ---------- Tamaño de letra (botón Aa+) ---------- */
@@ -49,7 +61,8 @@ a:not([class]):hover {
 
 /* ---------- Contenido principal ---------- */
 .contenido-principal {
-  max-width: 440px;               /* ancho de celular; se ajusta en escritorio */
+  width: 100%;
+  max-width: var(--ancho-pagina); /* 440 px; cada página lo ensancha si lo necesita */
   margin: 0 auto;
   padding: var(--espacio-medio);
 }

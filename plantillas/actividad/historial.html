@@ -7,6 +7,8 @@
   <link rel="stylesheet" href="{% static 'css/paginas/cuenta.css' %}?v={{ version }}">
   <link rel="stylesheet" href="{% static 'css/paginas/pedido.css' %}?v={{ version }}">
   <link rel="stylesheet" href="{% static 'css/paginas/citas.css' %}?v={{ version }}">
+  {# Los días que se abren al tocarlos (.actividad__dia), igual que el registro de la gerente #}
+  <link rel="stylesheet" href="{% static 'css/paginas/registro_actividad.css' %}?v={{ version }}">
 {% endblock %}
 
 {% block clase_cuerpo %}pagina-pedido{% endblock %}
@@ -19,8 +21,10 @@
 {% block contenido %}
 {# ======================================================================= #}
 {# MI HISTORIAL (HU18) · views_actividad.historial_cliente                 #}
-{#   items: [{tipo (pedido, retiro, cita, garantia), fecha, titulo,        #}
-{#     detalle, estado, url}] del más nuevo al más antiguo.                #}
+{#   meses: [{texto, items}] del más nuevo al más antiguo; cada item:      #}
+{#     {tipo (pedido, retiro, cita, garantia), fecha, titulo, detalle,     #}
+{#     estado, url}. Cada mes va cerrado (solo el mes y cuántos hay) hasta #}
+{#   tocarlo; el más nuevo ya abierto.                                     #}
 {#   filtros y filtro: para ver solo un tipo (?tipo=cita).                  #}
 {# ======================================================================= #}
 <section class="actividad" aria-labelledby="titulo-actividad">
@@ -32,9 +36,16 @@
     {% endfor %}
   </nav>
 
-  {% if items %}
-    <ol class="linea-actividad">
-      {% for item in items %}
+  {% if meses %}
+    <div class="actividad__dias">
+    {% for dia in meses %}
+    <details class="actividad__dia"{% if forloop.first %} open{% endif %}>
+      <summary class="actividad__resumen">
+        <span class="actividad__fecha">{{ dia.texto|capfirst }}</span>
+        <span class="actividad__cuenta">{{ dia.items|length }}</span>
+      </summary>
+    <ol class="linea-actividad actividad__lista">
+      {% for item in dia.items %}
         <li class="actividad-item actividad-item--{{ item.tipo }}">
           <span class="actividad-item__icono" aria-hidden="true">
             {% if item.tipo == "pedido" %}{% include "iconos/paquete.svg" %}{% elif item.tipo == "retiro" %}{% include "iconos/usuario_check.svg" %}{% elif item.tipo == "cita" %}{% include "iconos/calendario.svg" %}{% else %}{% include "iconos/escudo.svg" %}{% endif %}
@@ -48,6 +59,9 @@
         </li>
       {% endfor %}
     </ol>
+    </details>
+    {% endfor %}
+    </div>
   {% else %}
     <p class="citas__vacio">Aún no hay nada aquí. Tus pedidos, citas y garantías aparecerán en este historial.</p>
   {% endif %}

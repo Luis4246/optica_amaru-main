@@ -19,7 +19,7 @@
 {# ======================================================================= #}
 {# Agregar o editar un armazón (HU35)                                      #}
 {#                                                                         #}
-{# form: modelo, tipo_uso, certificacion, precio y foto.                   #}
+{# form: modelo, tipo_uso, certificacion (lista), precio y foto.          #}
 {# variantes: formset con filas de color, talla y stock (mínimo una).      #}
 {# editando: True al editar y False al crear.                              #}
 {#                                                                         #}
@@ -70,7 +70,9 @@
           {% include "parciales/_error_campo.html" with campo=form.precio %}
         </div>
       </div>
+      {# Se elige de las que cargó la gerente en Catálogo > Certificaciones #}
       {% include "parciales/_campo_formulario.html" with campo=form.certificacion %}
+      <p class="formulario__ayuda formulario__ayuda--enlace">¿Falta una? <a href="{% url 'catalogo:certificaciones' %}">Agrégala en Certificaciones</a>.</p>
 
       {# Foto del armazón: diseño propio en vez del botón del navegador     #}
       {# ("Choose File" sale en el idioma del navegador y no se puede cambiar). #}

@@ -1,15 +1,25 @@
 {# ========================================================================= #}
-{# BARRA DE LAS HOJAS PARA IMPRIMIR (orden de trabajo, autorización, lote)  #}
-{# Volver a la página anterior e Imprimir / guardar en PDF.                 #}
-{# No sale en el papel (css/documento.css, @media print).                   #}
+{# BARRA DE LAS HOJAS PARA IMPRIMIR (orden de trabajo, autorización, lote,  #}
+{# informes y resumen del pedido)                                           #}
+{# Volver a la página anterior, Descargar PDF (se genera en el navegador,  #}
+{# js/imprimir.js con html2pdf) e Imprimir (diálogo de impresión).          #}
+{# No sale en el papel ni en el PDF (css/documento.css, @media print).     #}
 {# Uso: {% include "parciales/_barra_documento.html" with volver_url=url volver_texto="Volver" %} #}
+{# Opcional: archivo="lote-L-0005" (nombre del PDF; si no, el título).     #}
 {# Necesita js/imprimir.js en el bloque scripts.                            #}
 {# ========================================================================= #}
 <header class="barra-documento">
-  <a href="{{ volver_url }}" class="barra-documento__volver">
-    {% include "iconos/flecha_izquierda.svg" %} {{ volver_texto }}
+  <a href="{{ volver_url }}" class="barra-documento__volver" aria-label="{{ volver_texto }}">
+    {% include "iconos/flecha_izquierda.svg" %} <span class="barra-documento__texto">{{ volver_texto }}</span>
   </a>
-  <button type="button" class="boton boton--principal barra-documento__imprimir" data-imprimir>
-    {% include "iconos/documento.svg" %} Imprimir o guardar PDF
-  </button>
+  <div class="barra-documento__acciones">
+    {# En el celular Volver e Imprimir van solo con el ícono (el nombre queda en aria-label) #}
+    <button type="button" class="boton boton--secundario barra-documento__boton" data-imprimir aria-label="Imprimir">
+      {% include "iconos/documento.svg" %} <span class="barra-documento__texto">Imprimir</span>
+    </button>
+    <button type="button" class="boton boton--principal barra-documento__imprimir" data-descargar-pdf
+            data-archivo="{{ archivo|default:'' }}" data-libreria="{% load static %}{% static 'js/librerias/html2pdf.bundle.min.js' %}">
+      {% include "iconos/descargar.svg" %} <span data-descargar-texto>Descargar PDF</span>
+    </button>
+  </div>
 </header>

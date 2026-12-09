@@ -1,0 +1,20 @@
+{% autoescape off %}{% comment %}
+=============================================================================
+CORREO: NO CORRESPONDE LA GARANTÍA (correos.py · enviar_aviso_garantia)
+Se envía cuando el personal registra que no corresponde (HU38).
+garantia: _presentar_garantia (respuesta = por qué). url: Mis garantías.
+contacto: DatosContacto.
+=============================================================================
+{% endcomment %}Hola, {{ garantia.cliente.nombre }}:
+
+Revisamos tu reclamo {{ garantia.numero }} y no corresponde a la garantía.
+{{ garantia.respuesta }}
+
+Tus lentes te esperan en la óptica: {{ contacto.direccion }}.
+Si tienes dudas, escríbenos por WhatsApp al {{ contacto.whatsapp }}.
+
+VER TU RECLAMO
+{{ url }}
+
+Óptica Amaru
+{% endautoescape %}

@@ -1,5 +1,34 @@
 # Óptica Amaru en EC2 y RDS
 
+## Actualización con las mejoras del equipo (diciembre de 2026)
+
+Pedidos, historiales, órdenes y lotes ahora se guardan en MariaDB. Antes de actualizar,
+respaldar la base y los archivos privados; detener `optica-amaru` durante el traslado.
+Conservar `.env`, el certificado de RDS, `privado/firmas/` y el bucket privado S3.
+
+```bash
+git pull --ff-only
+entorno/bin/pip install -r requisitos_produccion.txt
+entorno/bin/python manage.py migrate
+entorno/bin/python manage.py migrar_datos_temporales --crear-titulares-inactivos
+# Revisar la simulación antes de aplicar:
+entorno/bin/python manage.py migrar_datos_temporales --crear-titulares-inactivos --aplicar
+entorno/bin/python manage.py collectstatic --noinput
+sudo cp -a estaticos_produccion/. /var/www/optica-amaru/estaticos/
+sudo systemctl restart optica-amaru
+```
+
+La importación conserva los números y archiva el JSON completo en `ImportacionTemporal`.
+Repetir el mismo archivo no duplica datos; otro archivo o números ocupados detienen la
+operación. Titulares de ejemplos sin cuenta quedan inactivos y sin contraseña. Convenios
+históricos inexistentes se crean vencidos y sin descuento vigente. Los ejemplos antiguos
+sin receta real continúan sin adjunto: no se les asignan recetas ajenas. Los pagos implícitos
+de esos ejemplos se identifican como históricos; no se inventan firmas de retiro.
+
+`VISTA_PRUEBA=0` es el valor de producción cuando `MODO_DEPURACION=0`.
+No ejecutar el SQL de muestra sobre la base de EC2. Las pruebas MariaDB usan una base
+separada `test_...` y archivos temporales locales, sin escribir en S3.
+
 Crear `.env` en la instancia con el formato guardado por el equipo, la IP
 elástica `3.149.186.89` y el endpoint RDS de Ohio. Las plantillas se eliminaron
 del proyecto. La IP elástica sirve para acceder a la web y se

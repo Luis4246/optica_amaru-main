@@ -122,8 +122,14 @@
         {% include "parciales/_campo_formulario.html" with campo=form.direccion %}
         <p class="formulario__ayuda">Con calle y número el mapa marca el local exacto.</p>
 
-        <div class="formulario__tres-columnas">
-          {% include "parciales/_campo_formulario.html" with campo=form.horario_semana %}
+        {# Lunes a viernes: horas para elegir (también definen las horas de las citas) #}
+        <div class="formulario__dos-columnas">
+          {% include "parciales/_campo_formulario.html" with campo=form.abre_semana %}
+          {% include "parciales/_campo_formulario.html" with campo=form.cierra_semana %}
+        </div>
+        <p class="formulario__ayuda">De lunes a viernes las citas se agendan en este horario, cada 30 minutos (la última, media hora antes de cerrar). También lo puedes cambiar en <a href="{% url 'pedidos:horario_citas' %}">Horario de citas</a>.</p>
+
+        <div class="formulario__dos-columnas">
           {% include "parciales/_campo_formulario.html" with campo=form.horario_sabado %}
           {% include "parciales/_campo_formulario.html" with campo=form.horario_domingo %}
         </div>
