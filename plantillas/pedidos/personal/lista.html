@@ -20,6 +20,7 @@
 {# PEDIDOS DEL PANEL DEL PERSONAL (HU10, HU11)                             #}
 {#                                                                         #}
 {# Lo que recibe esta plantilla (presentar.py):                            #}
+{#   pagina, consulta: de a 25 pedidos (parciales/_paginador.html).        #}
 {#   pedidos: ya filtrados. Cada uno con numero, fecha, estado,            #}
 {#     estado_texto, descripcion, cliente (nombre, rut), empresa,          #}
 {#     con_convenio, lote y orden (o None).                                #}
@@ -99,6 +100,7 @@
         </li>
       {% endfor %}
     </ul>
+    {% include "parciales/_paginador.html" with pagina=pagina consulta=consulta %}
   {% else %}
     <div class="vacio">
       <span class="vacio__icono">{% include "iconos/paquete.svg" %}</span>

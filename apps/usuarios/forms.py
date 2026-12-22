@@ -5,6 +5,7 @@ from datetime import timedelta
 from django import forms
 from django.conf import settings
 from django.contrib.auth.forms import AuthenticationForm, BaseUserCreationForm
+from django.db import transaction
 from django.utils import timezone
 
 from apps.convenios.models import Convenio
@@ -255,23 +256,37 @@ class LimiteIntentosMixin:
                        "o recupera tu contraseña.")
 
     def clean(self):
-        cuenta = Usuario.objects.filter(username=self.cleaned_data.get("username")).first()
-        ahora = timezone.now()
-        if cuenta and cuenta.bloqueado_hasta and cuenta.bloqueado_hasta > ahora:
-            raise forms.ValidationError(self.mensaje_bloqueo, code="bloqueado")
-        try:
-            datos = super().clean()
-        except forms.ValidationError:
-            if cuenta:
-                cuenta.intentos_fallidos += 1
-                if cuenta.intentos_fallidos >= MAX_INTENTOS_INGRESO:
-                    cuenta.intentos_fallidos = 0
-                    cuenta.bloqueado_hasta = ahora + timedelta(minutes=BLOQUEO_INGRESO_MINUTOS)
-                cuenta.save(update_fields=["intentos_fallidos", "bloqueado_hasta"])
-            raise
-        if cuenta and (cuenta.intentos_fallidos or cuenta.bloqueado_hasta):
-            cuenta.intentos_fallidos, cuenta.bloqueado_hasta = 0, None
-            cuenta.save(update_fields=["intentos_fallidos", "bloqueado_hasta"])
+        """
+        Evaluación 4 (prueba pendiente del módulo de usuarios): 20 contraseñas
+        incorrectas enviadas al mismo tiempo no bloqueaban la cuenta, porque
+        cada intento leía el contador antes de que el otro lo guardara. Ahora
+        la cuenta queda bloqueada (select_for_update) mientras se revisa cada
+        intento: van uno tras otro y el contador no pierde ninguno.
+        """
+        error, datos = None, None
+        with transaction.atomic():
+            cuenta = Usuario.objects.select_for_update().filter(username=self.cleaned_data.get("username")).first()
+            ahora = timezone.now()
+            if cuenta and cuenta.bloqueado_hasta and cuenta.bloqueado_hasta > ahora:
+                error = forms.ValidationError(self.mensaje_bloqueo, code="bloqueado")
+            else:
+                try:
+                    datos = super().clean()
+                except forms.ValidationError as incorrecta:
+                    error = incorrecta
+                    if cuenta:
+                        cuenta.intentos_fallidos += 1
+                        if cuenta.intentos_fallidos >= MAX_INTENTOS_INGRESO:
+                            cuenta.intentos_fallidos = 0
+                            cuenta.bloqueado_hasta = ahora + timedelta(minutes=BLOQUEO_INGRESO_MINUTOS)
+                        cuenta.save(update_fields=["intentos_fallidos", "bloqueado_hasta"])
+                else:
+                    if cuenta and (cuenta.intentos_fallidos or cuenta.bloqueado_hasta):
+                        cuenta.intentos_fallidos, cuenta.bloqueado_hasta = 0, None
+                        cuenta.save(update_fields=["intentos_fallidos", "bloqueado_hasta"])
+        # El error se lanza fuera de la transacción: así el contador queda guardado
+        if error:
+            raise error
         return datos
 
 

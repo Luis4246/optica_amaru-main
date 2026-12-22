@@ -41,8 +41,8 @@ function cerrarMensaje(mensaje) {
   }, 350);
 }
 
-/* ---------- Preparar cada mensaje de la página ---------- */
-document.querySelectorAll("[data-mensaje]").forEach(function (mensaje) {
+/* ---------- Preparar un mensaje (los de la página y los que crea el JS) ---------- */
+function prepararMensaje(mensaje) {
   // Botón ×
   mensaje.querySelector("[data-cerrar-mensaje]").addEventListener("click", function () {
     cerrarMensaje(mensaje);
@@ -69,4 +69,40 @@ document.querySelectorAll("[data-mensaje]").forEach(function (mensaje) {
 
   mensaje.addEventListener("mouseenter", pausar);
   mensaje.addEventListener("mouseleave", seguir);
-});
+}
+
+document.querySelectorAll("[data-mensaje]").forEach(prepararMensaje);
+
+/* ---------- Mostrar un mensaje desde el JavaScript ----------
+   En vez de window.alert (la ventanita gris del navegador), el aviso sale
+   arriba con el mismo diseño de los mensajes del sistema.
+   tipo: "success", "info", "warning" o "error". */
+window.mostrarMensaje = function (texto, tipo) {
+  tipo = tipo || "info";
+  let lista = document.querySelector(".mensajes");
+  if (!lista) {
+    lista = document.createElement("ul");
+    lista.className = "mensajes";
+    const principal = document.querySelector(".contenido-principal");
+    principal.parentNode.insertBefore(lista, principal);
+  }
+  const seVa = tipo === "success" || tipo === "info";
+  const mensaje = document.createElement("li");
+  mensaje.className = "mensaje mensaje--" + tipo;
+  mensaje.setAttribute("data-mensaje", "");
+  mensaje.setAttribute("role", seVa ? "status" : "alert");
+  if (seVa) {
+    mensaje.setAttribute("data-se-cierra-solo", "");
+  }
+  mensaje.innerHTML =
+    '<span class="mensaje__texto"></span>' +
+    '<button type="button" class="mensaje__cerrar" data-cerrar-mensaje aria-label="Cerrar mensaje">' +
+    '<svg xmlns="http://www.w3.org/2000/svg" class="icono" width="24" height="24" viewBox="0 0 24 24" fill="none" ' +
+    'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M18 6 6 18M6 6l12 12"/></svg></button>' +
+    (seVa ? '<span class="mensaje__tiempo" aria-hidden="true"></span>' : "");
+  mensaje.querySelector(".mensaje__texto").textContent = texto;
+  lista.appendChild(mensaje);
+  prepararMensaje(mensaje);
+  return mensaje;
+};

@@ -40,7 +40,7 @@
   {# Pendientes                                                             #}
   {# ===================================================================== #}
   {% if pendientes %}
-    <p class="admin__conteo">{{ pendientes|length }} receta{{ pendientes|length|pluralize }} por revisar</p>
+    <p class="admin__conteo">{{ total_pendientes }} receta{{ total_pendientes|pluralize }} por revisar{% if pagina.has_other_pages %} · de la más antigua a la más nueva{% endif %}</p>
     <ul class="lista-recetas">
       {% for receta in pendientes %}
         <li class="fila-receta{% if receta.vencida %} fila-receta--vencida{% endif %}">
@@ -72,6 +72,7 @@
         </li>
       {% endfor %}
     </ul>
+    {% include "parciales/_paginador.html" with pagina=pagina %}
   {% else %}
     <div class="vacio">
       <span class="vacio__icono">{% include "iconos/receta.svg" %}</span>
@@ -85,7 +86,7 @@
   {# ===================================================================== #}
   {% if revisadas %}
     <details class="revisadas">
-      <summary>Ya revisadas ({{ revisadas|length }})</summary>
+      <summary>Últimas revisadas ({{ revisadas|length }})</summary>
       <ul class="lista-recetas">
         {% for receta in revisadas %}
           <li class="fila-receta fila-receta--cerrada">

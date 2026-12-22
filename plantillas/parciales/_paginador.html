@@ -1,0 +1,22 @@
+{# ======================================================================= #}
+{# Paginador: "Anteriores · Página 2 de 5 · Siguientes"                     #}
+{# Recibe: pagina (Page de Django) y, si la lista tiene filtros, consulta   #}
+{# = los demás parámetros ya codificados y terminados en & (ej. "filtro=listo&"). #}
+{# ======================================================================= #}
+{% if pagina.has_other_pages %}
+  <nav class="paginador" aria-label="Páginas">
+    {% if pagina.has_previous %}
+      <a class="paginador__enlace" href="?{{ consulta }}pagina={{ pagina.previous_page_number }}">
+        {% include "iconos/flecha_izquierda.svg" %} Anteriores
+      </a>
+    {% else %}
+      <span class="paginador__enlace paginador__enlace--inactivo" aria-hidden="true">{% include "iconos/flecha_izquierda.svg" %} Anteriores</span>
+    {% endif %}
+    <span class="paginador__actual">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+    {% if pagina.has_next %}
+      <a class="paginador__enlace" href="?{{ consulta }}pagina={{ pagina.next_page_number }}">Siguientes ›</a>
+    {% else %}
+      <span class="paginador__enlace paginador__enlace--inactivo" aria-hidden="true">Siguientes ›</span>
+    {% endif %}
+  </nav>
+{% endif %}

@@ -2023,3 +2023,18 @@
     min-width: 260px;
   }
 }
+
+/* Talla que no existe en el color elegido (js/combinaciones_armazon.js) */
+.ficha--agotada {
+  cursor: not-allowed;
+}
+
+.ficha--agotada .ficha__texto {
+  border-style: dashed;
+  color: var(--color-texto-ayuda);
+  text-decoration: line-through;
+}
+
+.ficha--agotada:hover .ficha__texto {
+  border-color: var(--color-borde);
+}

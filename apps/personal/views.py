@@ -2,10 +2,12 @@
 También cambia el correo de una cuenta de cliente que perdió el acceso (correo_cliente)."""
 
 import secrets
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.admin.models import ADDITION, CHANGE, LogEntry
 from django.contrib.auth import update_session_auth_hash
+from django.core.paginator import Paginator
 from django.db import transaction
 from django.utils import timezone
 from django.shortcuts import get_object_or_404, redirect, render
@@ -25,6 +27,9 @@ def cuentas_personal():
 def registrar_cambio(request, cuenta, accion, detalle):
     """Guarda quién hizo el cambio y cuándo; se ve en el historial de la cuenta en /administracion/ (HU21)."""
     LogEntry.objects.log_actions(request.user.pk, [cuenta], accion, change_message=detalle)
+
+
+CUENTAS_POR_PAGINA = 25
 
 
 @solo_gerente
@@ -48,7 +53,12 @@ def listado_cuentas(request):
         "trabajadores": todas.filter(is_active=True, rol="trabajador").count(),
         "gerentes": todas.filter(is_active=True, rol="gerente").count(),
     }
-    contexto = {"cuentas": cuentas, "cifras": cifras, "roles": ROLES_PERSONAL, "rol": rol, "estado": estado}
+    # De a 25 (Evaluación 4: con 3.000 cuentas el listado tardaba casi 1 segundo con 25 usuarios)
+    pagina = Paginator(cuentas, CUENTAS_POR_PAGINA).get_page(request.GET.get("pagina"))
+    filtros = {clave: valor for clave, valor in (("rol", rol), ("estado", estado)) if valor}
+    contexto = {"cuentas": list(pagina), "pagina": pagina, "total": pagina.paginator.count,
+                "consulta": urlencode(filtros) + "&" if filtros else "",
+                "cifras": cifras, "roles": ROLES_PERSONAL, "rol": rol, "estado": estado}
     return render(request, "personal/listado_cuentas.html", contexto)
 
 

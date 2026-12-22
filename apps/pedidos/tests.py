@@ -24,6 +24,7 @@ from .models import Pedido
 from apps.catalogo.models import Armazon, ArmazonVariante
 from apps.convenios.models import Convenio
 from apps.usuarios.models import DatosEmpresa
+from apps.nucleo.archivos_prueba import PDF_PRUEBA
 
 
 def firma_dibujada():
@@ -124,7 +125,7 @@ class ClienteConConvenio(ConCarpeta):
 
     def paso1(self, **datos):
         """Paso 1 con una receta subida hoy (HU05)."""
-        receta = SimpleUploadedFile("receta.pdf", b"%PDF-1.4 prueba", content_type="application/pdf")
+        receta = SimpleUploadedFile("receta.pdf", PDF_PRUEBA, content_type="application/pdf")
         return self.client.post(reverse("pedidos:solicitar"), {
             "beneficiario": "titular", "receta": "subir", "archivo_receta": receta,
             "fecha_emision": date.today().isoformat(), **datos})
@@ -567,7 +568,7 @@ class PedidoEmpresaPruebas(ConCarpeta):
         datos = self.fila(0, "Juan Pérez", "11.111.111-1", graduacion="1", cristal="monofocal")
         self.assertContains(self.client.post(reverse("pedidos:empresa"), datos), "Elige una foto (JPG o PNG) o un PDF")
 
-        receta = SimpleUploadedFile("receta.pdf", b"%PDF-1.4 prueba", content_type="application/pdf")
+        receta = SimpleUploadedFile("receta.pdf", PDF_PRUEBA, content_type="application/pdf")
         datos.update({"t0-archivo_receta": receta, "t0-fecha_emision": date.today().isoformat()})
         self.assertRedirects(self.client.post(reverse("pedidos:empresa"), datos), reverse("pedidos:empresa_resumen"))
         self.assertEqual(self.encargado.recetas.count(), 1)
@@ -629,7 +630,7 @@ class SenaClientePruebas(ConDatosDelScript):
         self.assertIn("en la óptica", paso["texto"])
 
     def test_subir_comprobante(self):
-        archivo = SimpleUploadedFile("comprobante.pdf", b"%PDF-1.4 prueba", content_type="application/pdf")
+        archivo = SimpleUploadedFile("comprobante.pdf", PDF_PRUEBA, content_type="application/pdf")
         self.client.post(self.url, {"accion": "comprobante", "comprobante": archivo})
         self.assertEqual(self.pago()["metodo"], "transferencia")
         self.assertEqual(self.client.get(reverse("pedidos:comprobante", args=["OA-0013"])).status_code, 200)
@@ -647,7 +648,7 @@ class SenaClientePruebas(ConDatosDelScript):
         self.assertEqual(self.pago()["comprobante"], "")
 
     def test_otro_cliente_no_ve_el_comprobante(self):
-        archivo = SimpleUploadedFile("comprobante.pdf", b"%PDF-1.4 prueba", content_type="application/pdf")
+        archivo = SimpleUploadedFile("comprobante.pdf", PDF_PRUEBA, content_type="application/pdf")
         self.client.post(self.url, {"accion": "comprobante", "comprobante": archivo})
         otro = get_user_model().objects.create_user(username="12.345.678-5", password="x", rol="cliente", email="o@c.cl")
         self.client.force_login(otro)

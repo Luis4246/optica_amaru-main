@@ -37,6 +37,8 @@
 
   <form method="post" class="pedido__formulario firma" novalidate data-firma>
     {% csrf_token %}
+    {# Un doble clic manda este mismo código: el pedido no se duplica #}
+    <input type="hidden" name="envio" value="{{ envio }}">
 
     {% if form %}{% include "parciales/_alerta_formulario.html" with formulario=form %}{% endif %}
 
@@ -163,7 +165,8 @@
 
 
     <div class="barra-pedido">
-      <button type="submit" class="boton boton--naranja" disabled data-firma-enviar>
+      <button type="submit" class="boton boton--naranja" disabled data-firma-enviar
+              data-cargando="Estamos creando tu pedido…">
         Firmar y enviar pedido
       </button>
     </div>

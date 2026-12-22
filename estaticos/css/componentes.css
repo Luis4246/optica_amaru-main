@@ -488,6 +488,146 @@ select.formulario__control {
   }
 }
 
+/* ---------- Lista desplegable propia (js/lista_desplegable.js) ----------
+   Cambia la lista del navegador por una con el diseño del sitio, igual en
+   Chrome, Edge, Firefox, Safari y el celular. */
+.lista-desplegable {
+  position: relative;
+  display: block;
+}
+
+/* El <select> real queda oculto: solo guarda el valor para el formulario */
+.lista-desplegable__nativo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.lista-desplegable__boton {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lista-desplegable__boton:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.lista-desplegable__texto {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lista-desplegable__boton--vacio .lista-desplegable__texto {
+  color: var(--color-texto-ayuda);
+}
+
+.lista-desplegable__flecha {
+  flex-shrink: 0;
+  color: var(--color-naranja-oscuro);
+  transition: transform 0.2s ease;
+}
+
+.lista-desplegable__boton[aria-expanded="true"] {
+  border-color: var(--color-naranja-logo);
+  box-shadow: 0 0 0 3px rgba(238, 106, 36, 0.18);
+}
+
+.lista-desplegable__boton[aria-expanded="true"] .lista-desplegable__flecha {
+  transform: rotate(180deg);
+}
+
+/* Caja con las opciones */
+.lista-desplegable__panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 60;
+  max-height: 16rem;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-campo);
+  background: var(--color-pantalla);
+  box-shadow: 0 14px 34px rgba(26, 26, 26, 0.14);
+  animation: lista-aparece 0.14s ease-out;
+}
+
+.lista-desplegable__panel--arriba {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+
+@keyframes lista-aparece {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.lista-desplegable__opcion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 9px;
+  color: var(--color-texto);
+  cursor: pointer;
+  user-select: none;
+}
+
+.lista-desplegable__opcion--vacia {
+  color: var(--color-texto-ayuda);
+}
+
+.lista-desplegable__opcion--activa {
+  background: var(--color-naranja-suave);
+}
+
+/* La elegida: naranja y con check a la derecha */
+.lista-desplegable__opcion--elegida {
+  color: var(--color-naranja-oscuro);
+  font-weight: 700;
+}
+
+.lista-desplegable__opcion--elegida::after {
+  content: "";
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  background: var(--color-naranja-logo);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* La opción vacía ("Elige la talla") no se marca como elegida */
+.lista-desplegable__opcion--vacia.lista-desplegable__opcion--elegida {
+  color: var(--color-texto-ayuda);
+  font-weight: 400;
+}
+
+.lista-desplegable__opcion--vacia.lista-desplegable__opcion--elegida::after {
+  content: none;
+}
+
+/* No disponible (ej.: talla que no hay en ese color): gris tachado */
+.lista-desplegable__opcion--apagada {
+  color: var(--color-texto-ayuda);
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+
 /* Campo con un botón dentro (ej.: mostrar contraseña) */
 .campo-con-boton {
   position: relative;
@@ -1854,4 +1994,122 @@ a.mosaico__casilla[href]:hover .mosaico__imagen {
 .selector-fecha__accion:disabled {
   opacity: 0.4;
   cursor: not-allowed;
+}
+
+/* ---------- Pantalla de espera al enviar (js/envio_unico.js) ----------
+   Cubre la página mientras se crea el pedido, para que no parezca congelada
+   y no se pueda pulsar el botón otra vez. */
+.espera {
+  position: fixed;
+  inset: 0;
+  z-index: 50;                        /* sobre la cabecera y el menú lateral */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--espacio-grande);
+  background: rgba(26, 26, 26, 0.45);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+
+.espera--visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+.espera__tarjeta {
+  width: min(100%, 340px);
+  padding: var(--espacio-grande);
+  border-radius: var(--radio-borde);
+  background: var(--color-pantalla);
+  box-shadow: var(--sombra-suave);
+  text-align: center;
+}
+
+.espera__animacion {
+  display: inline-flex;
+  gap: 0.45rem;
+  margin-bottom: var(--espacio-medio);
+}
+
+.espera__animacion span {
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  background: var(--color-naranja-logo);
+  animation: espera-salto 1s ease-in-out infinite;
+}
+
+.espera__animacion span:nth-child(2) { animation-delay: 0.15s; }
+.espera__animacion span:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes espera-salto {
+  0%, 80%, 100% { transform: translateY(0); opacity: 0.45; }
+  40% { transform: translateY(-0.55rem); opacity: 1; }
+}
+
+.espera__texto {
+  margin: 0;
+  font-family: var(--fuente-titulos);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--color-texto);
+}
+
+.espera__ayuda {
+  margin: var(--espacio-pequeno) 0 0;
+  font-size: 0.9rem;
+  color: var(--color-texto-suave);
+}
+
+.boton--cargando {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .espera__animacion span {
+    animation-duration: 2.4s;
+  }
+}
+
+/* ---------- Paginador (parciales/_paginador.html) ----------
+   Listas largas del personal de a 25: Recetas por revisar y Pedidos. */
+.paginador {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--espacio-pequeno);
+  margin: var(--espacio-medio) 0;
+  font-size: 0.95rem;
+}
+
+.paginador__enlace {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid var(--color-borde);
+  border-radius: 999px;
+  color: var(--color-naranja-oscuro);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.paginador__enlace svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+a.paginador__enlace:hover {
+  background: var(--color-naranja-suave);
+}
+
+.paginador__enlace--inactivo {
+  color: var(--color-texto-ayuda);
+}
+
+.paginador__actual {
+  color: var(--color-texto-suave);
 }

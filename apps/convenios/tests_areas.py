@@ -16,6 +16,7 @@ from apps.usuarios.models import Usuario
 
 from . import areas as areas_convenio
 from .models import Convenio
+from apps.nucleo.archivos_prueba import PDF_PRUEBA
 
 MANTENCION = {"nombre": "Mantención", "tipo_descuento": "porcentaje", "valor_descuento": 60, "cuotas_maximo": 4}
 OPERACIONES = {"nombre": "Operaciones", "tipo_descuento": "monto", "valor_descuento": 20000, "cuotas_maximo": 2}
@@ -128,7 +129,7 @@ class ResumenConAreasPruebas(ConDatosTemporales):
         # Pasos 1 y 2 (25.000 + 29.990 = 54.990)
         self.client.force_login(self.cliente)
         self.client.get(reverse("pedidos:solicitar") + f"?armazon={armazon.pk}")
-        receta = SimpleUploadedFile("receta.pdf", b"%PDF-1.4 prueba", content_type="application/pdf")
+        receta = SimpleUploadedFile("receta.pdf", PDF_PRUEBA, content_type="application/pdf")
         self.client.post(reverse("pedidos:solicitar"), {
             "beneficiario": "titular", "receta": "subir", "archivo_receta": receta,
             "fecha_emision": date.today().isoformat()})

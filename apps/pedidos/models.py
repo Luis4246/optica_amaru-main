@@ -15,7 +15,13 @@ from django.db import models, transaction
 from django.db.models import Q
 from django.utils import timezone
 
+from apps.nucleo.almacen import almacen_privado
+
 from . import opciones
+
+
+class TransicionNoPermitida(Exception):
+    """Un cambio de estado del pedido que el diagrama de estados no permite."""
 
 
 class Pedido(models.Model):
@@ -84,6 +90,9 @@ class Pedido(models.Model):
     codigo_firma = models.ForeignKey("usuarios.CodigoVerificacion", on_delete=models.SET_NULL, null=True, blank=True,
                                      editable=False, related_name="+")
     presupuesto_huella = models.CharField(max_length=64, blank=True, editable=False)
+    # Código al azar del formulario con que se envió el pedido. Un doble clic manda
+    # el mismo código dos veces: la base no deja guardar otro pedido con él.
+    envio = models.CharField(max_length=32, null=True, blank=True, unique=True, editable=False)
     aceptado_en = models.DateTimeField("aceptado el", auto_now_add=True)
 
     boleta = models.CharField(max_length=30, blank=True, help_text="N° de boleta, o de factura si es una empresa sin convenio.")
@@ -104,7 +113,7 @@ class Pedido(models.Model):
     folio = models.CharField(max_length=12, blank=True, help_text="Folio de la autorización: L-0003/01.")
     respuesta_empresa = models.CharField("respuesta de la empresa", max_length=10, choices=RESPUESTAS, blank=True)
     # La autorización firmada (y con huella, si el sindicato la pide) escaneada (HU37)
-    autorizacion_escaneada = models.FileField(upload_to="autorizaciones/", blank=True, default="", db_default="")
+    autorizacion_escaneada = models.FileField(upload_to="autorizaciones/", storage=almacen_privado, blank=True, default="", db_default="")
 
     class Meta:
         ordering = ["-id"]
@@ -139,12 +148,29 @@ class Pedido(models.Model):
         """Agrega una línea al historial: qué pasó, cuándo y quién (RF11)."""
         return self.historial.create(texto=texto, responsable=responsable, estado=estado)
 
+    # Qué estado puede seguir a cuál (diagrama de estados del pedido, Evaluación 4).
+    # Todas las vistas (personal, cliente y lotes) pasan por cambiar_estado.
+    TRANSICIONES = {
+        "recibido": {"en_laboratorio", "cancelado"},
+        "por_autorizar": {"recibido", "rechazado", "cancelado"},
+        "rechazado": {"recibido", "cancelado"},
+        "en_laboratorio": {"listo"},
+        "listo": {"retirado"},
+    }
+
+    def validar_transicion(self, estado):
+        """Lanza TransicionNoPermitida si el diagrama no permite pasar a ese estado."""
+        if estado not in self.TRANSICIONES.get(self.estado, set()):
+            raise TransicionNoPermitida(f"{self.numero}: {self.estado} -> {estado}")
+
     @transaction.atomic
-    def cambiar_estado(self, estado, texto, responsable):
-        """Cambia el estado y lo deja en el historial (HU11)."""
+    def cambiar_estado(self, estado, texto, responsable, etapa=None):
+        """Cambia el estado y lo deja en el historial (HU11). etapa: lo que
+        queda en el historial si no es el estado (ej. "autorizado")."""
+        self.validar_transicion(estado)
         self.estado = estado
         self.save(update_fields=["estado"])
-        return self.registrar(texto, responsable, estado)
+        return self.registrar(texto, responsable, etapa or estado)
 
     def __str__(self):
         return f"{self.numero if self.pk else 'Pedido nuevo'} · {self.comprador()}"
@@ -305,7 +331,7 @@ class ArchivoGarantia(models.Model):
         on_delete=models.PROTECT,
         related_name="archivos",
     )
-    archivo = models.FileField(upload_to="garantias/")
+    archivo = models.FileField(upload_to="garantias/", storage=almacen_privado)
     tipo_archivo = models.CharField(max_length=20)
     tamano = models.PositiveIntegerField()
     fecha_carga = models.DateTimeField(auto_now_add=True)
@@ -353,7 +379,7 @@ class Pago(models.Model):
     tipo = models.CharField(max_length=5, choices=TIPOS)
     monto = models.PositiveIntegerField("monto (CLP)")
     medio = models.CharField("medio de pago", max_length=15, blank=True)          # opciones.MEDIOS_PAGO
-    comprobante = models.FileField(upload_to="comprobantes/", blank=True)
+    comprobante = models.FileField(upload_to="comprobantes/", storage=almacen_privado, blank=True)
     recibido = models.BooleanField(default=True)
     fecha = models.DateTimeField(default=timezone.now)
     registrado_por = models.CharField(max_length=150)

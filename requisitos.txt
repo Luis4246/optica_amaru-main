@@ -7,3 +7,4 @@ django-storages[s3]>=1.14.6,<1.15 # Archivos multimedia privados en Amazon S3
 
 holidays==0.109          # Compatible con python-dateutil<3 requerido por botocore (S3)
 segno>=1.6,<2.0
+pypdf>=5.0,<6.0

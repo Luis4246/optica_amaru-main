@@ -8,18 +8,26 @@ Lee y guarda en los modelos Pedido, OrdenTrabajo y Pago; cada cambio queda
 en HistorialPedido. Las plantillas reciben los diccionarios de presentar.py.
 """
 
+import logging
+
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
-from django.db import transaction
+from django.core.paginator import Paginator
+from django.db import IntegrityError, OperationalError, transaction
+from django.db.models import Q, Value
+from django.db.models.functions import Concat, Replace
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
+from urllib.parse import urlencode
 
 from . import correos, opciones, presentar, whatsapp
-from .models import OrdenTrabajo, Pago, Pedido
+from .models import OrdenTrabajo, Pago, Pedido, TransicionNoPermitida
+
+registro = logging.getLogger(__name__)
 
 
 def receta_del_pedido(pedido):
@@ -77,40 +85,69 @@ FILTROS = [
 ]
 
 
-def filtrar(pedidos, filtro, busqueda):
+def filtro_en_bd(filtro):
+    """Las condiciones de cada pestaña, para que las filtre MariaDB."""
     if filtro == "abiertos":
-        pedidos = [p for p in pedidos if p["estado"] in presentar.ESTADOS_ABIERTOS]
-    elif filtro == "cerrados":
-        pedidos = [p for p in pedidos if p["estado"] in ("retirado", "cancelado")]
-    elif filtro == "por_cobrar":
-        pedidos = [p for p in pedidos if p["pago"] and p["pago"]["estado"] != "pagado"]
-    elif filtro in dict(Pedido.ESTADOS):
-        pedidos = [p for p in pedidos if p["estado"] == filtro]
+        return Q(estado__in=presentar.ESTADOS_ABIERTOS)
+    if filtro == "cerrados":
+        return Q(estado__in=("retirado", "cancelado"))
+    if filtro == "por_cobrar":
+        # Pago 50/50 (sin convenio, no cancelado) al que le falta la seña o el saldo
+        recibido = lambda tipo: Pago.objects.filter(tipo=tipo, recibido=True).values("pedido_id")
+        return (Q(convenio__isnull=True) & ~Q(estado="cancelado")
+                & (~Q(pk__in=recibido("sena")) | ~Q(pk__in=recibido("saldo"))))
+    if filtro in dict(Pedido.ESTADOS):
+        return Q(estado=filtro)
+    return Q()                                    # "todos"
 
-    if busqueda:
-        texto = busqueda.lower().replace(".", "")
-        pedidos = [p for p in pedidos
-                   if texto in p["numero"].lower()
-                   or texto in p["cliente"]["nombre"].lower()
-                   or texto in p["cliente"]["rut"].replace(".", "").lower()
-                   or texto in p["empresa"].lower()]
-    return pedidos
+
+def busqueda_en_bd(busqueda):
+    """N° del pedido, nombre o RUT del cliente (con o sin puntos) o empresa."""
+    texto = busqueda.replace(".", "").strip()
+    sin_puntos = lambda campo: Replace(campo, Value("."), Value(""))
+    condicion = (Q(nombre_cliente__icontains=busqueda) | Q(nombre_invitado__icontains=busqueda)
+                 | Q(rut_cliente__icontains=texto) | Q(rut_invitado__icontains=texto)
+                 | Q(rut_encargado__icontains=texto) | Q(convenio__empresa__icontains=busqueda)
+                 | Q(factura_razon_social__icontains=busqueda))
+    numero = texto.upper().removeprefix("OA-").removeprefix("OA")
+    if numero.isdigit():
+        condicion |= Q(pk=int(numero))
+    return condicion, {
+        "nombre_cliente": Concat("cliente__first_name", Value(" "), "cliente__last_name"),
+        "nombre_invitado": Concat("invitado__nombres", Value(" "), "invitado__apellidos"),
+        "rut_cliente": sin_puntos("cliente__username"),
+        "rut_invitado": sin_puntos("invitado__rut"),
+        "rut_encargado": sin_puntos("cliente__datos_empresa__encargado_rut"),
+    }
 
 
 # =============================================================================
 # LISTA DE PEDIDOS (HU10, HU11)
+# Evaluación 4: antes se armaba el diccionario de TODOS los pedidos y se
+# filtraba en Python; con 3.000 pedidos y 25 usuarios dejaba de responder.
+# Ahora MariaDB filtra y cuenta, y solo se arman los 25 de la página.
 # =============================================================================
+PEDIDOS_POR_PAGINA = 25
+
+
 @solo_personal
 def lista_pedidos(request):
-    todos = [presentar.pedido_dict(p) for p in presentar.con_todo()]
     filtro = request.GET.get("estado", "abiertos")
     busqueda = request.GET.get("q", "").strip()
 
+    pedidos = Pedido.objects.filter(filtro_en_bd(filtro))
+    if busqueda:
+        condicion, campos = busqueda_en_bd(busqueda)
+        pedidos = pedidos.annotate(**campos).filter(condicion)
+
     # Cuántos hay en cada filtro (se muestran en las pestañas)
-    conteos = {valor: len(filtrar(todos, valor, "")) for valor, _ in FILTROS}
+    conteos = {valor: Pedido.objects.filter(filtro_en_bd(valor)).count() for valor, _ in FILTROS}
+    pagina = Paginator(presentar.con_todo(pedidos), PEDIDOS_POR_PAGINA).get_page(request.GET.get("pagina"))
 
     return render(request, "pedidos/personal/lista.html", {
-        "pedidos": filtrar(todos, filtro, busqueda),
+        "pedidos": [presentar.pedido_dict(p) for p in pagina],
+        "pagina": pagina,
+        "consulta": urlencode({"estado": filtro, **({"q": busqueda} if busqueda else {})}) + "&",
         "filtros": [(valor, texto, conteos[valor]) for valor, texto in FILTROS],
         "filtro": filtro,
         "busqueda": busqueda,
@@ -150,12 +187,31 @@ def pago_recibido(pedido, tipo, monto, medio, responsable):
 
 
 @solo_personal
-@transaction.atomic
 def accion_pedido(request, numero):
-    """Cambios del personal sobre un pedido. Cada uno queda en el historial."""
+    """
+    Cambios del personal sobre un pedido. Cada uno queda en el historial.
+
+    Evaluación 4 (prueba de estrés): 20 trabajadores pulsando a la vez "Enviar
+    a laboratorio" daban 12 errores 500 (orden de trabajo repetida y un
+    bloqueo mutuo de MariaDB). Ahora el pedido queda bloqueado mientras se
+    procesa (select_for_update) y, si aun así choca, se muestra un mensaje.
+    """
     if request.method != "POST":
         return redirect("pedidos:personal_detalle", numero=numero)
+    try:
+        return procesar_accion(request, numero)
+    except (TransicionNoPermitida, IntegrityError, OperationalError) as error:
+        registro.warning("Acción simultánea sobre %s: %s", numero, error)
+        messages.info(request, "Otro trabajador acaba de actualizar este pedido. Revisa su estado.")
+        return redirect("pedidos:personal_detalle", numero=numero)
 
+
+@transaction.atomic
+def procesar_accion(request, numero):
+    """La acción de accion_pedido, con el pedido bloqueado hasta terminar."""
+    bloqueado = presentar.buscar(numero, Pedido.objects.select_for_update())   # espera su turno
+    if bloqueado is None:
+        raise Http404("No encontramos ese pedido.")
     pedido = pedido_o_404(numero)
     datos = presentar.pedido_dict(pedido)
     accion = request.POST.get("accion", "")
@@ -252,7 +308,8 @@ def accion_pedido(request, numero):
             messages.success(request, "Guardamos los datos del pedido.")
 
     else:
-        messages.error(request, "Esa acción no está disponible para este pedido.")
+        messages.error(request, f"Esa acción ya no está disponible: el pedido está «{datos['estado_texto']}». "
+                                "Puede que otro trabajador lo acabe de actualizar.")
 
     return redirect("pedidos:personal_detalle", numero=numero)
 

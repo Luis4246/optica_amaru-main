@@ -11,13 +11,14 @@ Mis pedidos, el detalle y la seña leen el modelo Pedido (presentar.py arma
 lo que muestran las plantillas).
 """
 
+import logging
 from pathlib import Path
 from uuid import uuid4
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -42,6 +43,8 @@ from .firma import (comprobar_codigo_firma, enviar_codigo_firma, huella_presupue
 from . import correos, opciones, presentar
 from .archivos_firma import carpeta_firmas, firma_integra, guardar_imagen_firma, NOMBRE_FIRMA
 from .models import ContadorPedido, HistorialPedido, LineaPedido, Pago, Pedido
+
+registro = logging.getLogger(__name__)
 
 
 # =============================================================================
@@ -97,10 +100,28 @@ def armazon_elegido(request):
     return None
 
 
-def datos_armazon(armazon):
-    """Colores y tallas con stock, para las fichas del paso 2."""
-    variantes = [v for v in armazon.variantes.all() if v.stock > 0]
+def datos_armazon(armazon, seleccion=None):
+    """
+    Colores y tallas con stock, para las fichas del paso 2.
+
+    combinaciones: {color: [tallas con stock]}. Evaluación 4 (prueba de
+    sistema): la página marcaba el primer color y la primera talla aunque esa
+    combinación no existiera, y al continuar salía un error. Ahora se marca
+    la elegida si existe o, si no, la primera combinación con stock, y
+    js/combinaciones_armazon.js apaga las tallas que no hay en ese color.
+    """
+    variantes = sorted((v for v in armazon.variantes.all() if v.stock > 0), key=lambda v: (v.color, v.talla))
+    combinaciones = {}
+    for variante in variantes:
+        combinaciones.setdefault(variante.color, []).append(variante.talla)
+    seleccion = seleccion or {}
+    elegida = (seleccion.get("color"), seleccion.get("talla"))
+    if variantes and elegida[1] not in combinaciones.get(elegida[0], []):
+        elegida = (variantes[0].color, variantes[0].talla)
     return {
+        "combinaciones": combinaciones,
+        "color_marcado": elegida[0] if variantes else "",
+        "talla_marcada": elegida[1] if variantes else "",
         "pk": armazon.pk,
         "modelo": armazon.modelo,
         "tipo": armazon.get_tipo_uso_display(),
@@ -308,17 +329,22 @@ def solicitar_lente(request):
             or not (sin_cristal or opciones.buscar(opciones.cristales(), datos["cristal"]))
             or variante is None
         ):
-            messages.error(
-                request,
-                "Elige un color y una talla disponibles para ese armazón, además del tipo de cristal.",
-            )
+            if armazon and datos["color"] and datos["talla"] and variante is None:
+                tallas = datos_armazon(armazon)["combinaciones"].get(datos["color"], [])
+                messages.error(request, f"El color {datos['color']} no está en talla {datos['talla']}. "
+                                        + (f"Hay en talla {', '.join(tallas)}." if tallas else "Elige otro color."))
+            else:
+                messages.error(
+                    request,
+                    "Elige un color y una talla disponibles para ese armazón, además del tipo de cristal.",
+                )
             return redirect("pedidos:solicitar_lente")
 
         guardar_solicitud(request, datos)
         return redirect("pedidos:solicitar_resumen")
 
     return render(request, "pedidos/solicitar_lente.html", {
-        "armazon": datos_armazon(armazon) if armazon else None,
+        "armazon": datos_armazon(armazon, leer_solicitud(request)) if armazon else None,
         "cristales": opciones.cristales(),
         "tratamientos": opciones.tratamientos(),
         "seleccion": leer_solicitud(request),
@@ -542,18 +568,23 @@ def firmar_presupuesto(request):
             codigo_firma_id = pendiente["registro_id"]
             metodo = "código por correo"
 
-        # Guarda el pedido (y la firma dibujada como archivo PNG)
-        nuevo = guardar_pedido(
-            **datos_pedido_nuevo(request, pedido, solicitud, presentar.nombre_de(usuario)),
-            **campos_del_resumen(request, pedido, solicitud),
-            firma_imagen=firma_imagen,
-            cliente=usuario,
-            tipo_cliente="convenio" if pedido["con_convenio"] else "particular",
-            beneficiario=usuario.beneficiarios.filter(pk=solicitud.get("beneficiario_id")).first(),
-            receta=usuario.recetas.filter(pk=solicitud.get("receta_id")).first(),   # la elegida en el paso 1
-            codigo_firma_id=codigo_firma_id,
-            presupuesto_huella=huella,
-        )
+        # Guarda el pedido (y la firma dibujada como archivo PNG). Si es un
+        # segundo envío del mismo pedido, se muestra el que ya se guardó.
+        try:
+            nuevo = guardar_pedido(
+                **datos_pedido_nuevo(request, pedido, solicitud, presentar.nombre_de(usuario)),
+                **campos_del_resumen(request, pedido, solicitud),
+                firma_imagen=firma_imagen,
+                cliente=usuario,
+                tipo_cliente="convenio" if pedido["con_convenio"] else "particular",
+                beneficiario=usuario.beneficiarios.filter(pk=solicitud.get("beneficiario_id")).first(),
+                receta=usuario.recetas.filter(pk=solicitud.get("receta_id")).first(),   # la elegida en el paso 1
+                codigo_firma_id=codigo_firma_id,
+                presupuesto_huella=huella,
+                envio=envio_de(request),
+            )
+        except PedidoRepetido as repetido:
+            return mostrar_pedido_repetido(request, repetido.pedido, "pedidos:enviado")
         # El N° del pedido y su detalle llegan al correo del cliente
         correos.enviar_pedido_recibido(request, nuevo, reverse("pedidos:detalle", args=[nuevo.numero]))
         request.session["pedido_enviado"] = nuevo.numero
@@ -581,6 +612,7 @@ def firmar_presupuesto(request):
                 ),
             },
             "paso_anterior": reverse("pedidos:solicitar_resumen"),
+            "envio": codigo_de_envio(),
             "metodo_seleccionado": (
                 "codigo"
                 if request.GET.get("metodo") == "codigo"
@@ -672,18 +704,62 @@ def campos_del_resumen(request, pedido, solicitud):
     }
 
 
+def mostrar_pedido_repetido(request, pedido, destino):
+    """Segundo envío del mismo pedido: no se crea otro ni se manda otro correo;
+    se muestra la página de "pedido enviado" del que ya se guardó."""
+    request.session["pedido_enviado"] = pedido.numero
+    request.session.pop("solicitud", None)
+    messages.info(request, f"Tu pedido {pedido.numero} ya estaba creado: no se duplicó.")
+    return redirect(destino)
+
+
+class PedidoRepetido(Exception):
+    """El mismo pedido se envió dos veces seguidas (doble clic o internet lento).
+    Trae el pedido que ya se guardó con la primera solicitud."""
+
+    def __init__(self, pedido):
+        super().__init__(pedido.numero)
+        self.pedido = pedido
+
+
+def codigo_de_envio():
+    """Código al azar para el campo oculto "envio" del formulario que crea el pedido."""
+    return uuid4().hex
+
+
+def envio_de(request):
+    """El código "envio" que trae el formulario, o None si no viene uno válido."""
+    codigo = request.POST.get("envio", "")
+    return codigo if re.fullmatch(r"[0-9a-f]{32}", codigo) else None
+
+
 def guardar_pedido(lineas, historial, firma_imagen="", **campos):
     """
     Guarda el pedido con sus líneas e historial y le da el número siguiente.
 
     lineas: campos de cada LineaPedido. historial: (estado, texto, responsable).
     campos: los del modelo Pedido. Devuelve el Pedido.
-    """
-    firma_archivo = guardar_imagen_firma(firma_imagen) if firma_imagen else ""
 
+    Si ya hay un pedido con el mismo código de envío (campos["envio"]: el
+    cliente pulsó dos veces "Firmar y enviar" con internet lento), no crea
+    otro: lanza PedidoRepetido con el que ya existe. Las vistas lo atrapan y
+    muestran ese pedido. La columna es única: la base tampoco dejaría guardarlo.
+    """
+    # El contador se crea antes, fuera del bloqueo: dos "crear" a la vez sobre
+    # una fila que no existe terminan en un bloqueo mutuo (deadlock) de MariaDB.
+    try:
+        ContadorPedido.objects.get_or_create(pk=1, defaults={"ultimo_numero": 0})
+    except IntegrityError:
+        pass                                  # otro pedido lo creó en ese instante
     with transaction.atomic():
-        contador, _ = ContadorPedido.objects.get_or_create(pk=1, defaults={"ultimo_numero": 0})
-        contador = ContadorPedido.objects.select_for_update().get(pk=contador.pk)
+        # Un pedido a la vez: el contador queda bloqueado hasta terminar
+        contador = ContadorPedido.objects.select_for_update().get(pk=1)
+        repetido = Pedido.objects.filter(envio=campos["envio"]).first() if campos.get("envio") else None
+        if repetido:
+            registro.info("Pedido repetido: se devuelve %s en vez de crear otro", repetido.numero)
+            raise PedidoRepetido(repetido)
+
+        firma_archivo = guardar_imagen_firma(firma_imagen) if firma_imagen else ""
         ultimo = Pedido.objects.order_by("-pk").values_list("pk", flat=True).first() or 0
         numero = max(contador.ultimo_numero, ultimo) + 1
 
@@ -825,6 +901,7 @@ def decidir_rechazado(request, numero):
     if request.POST.get("decision") == "pagar_total":
         # Sin convenio: paga el total con la seña del 50 % (tipo_cliente queda como se firmó)
         with transaction.atomic():
+            pedido.validar_transicion("recibido")
             pedido.estado, pedido.convenio, pedido.cubre, pedido.cuotas = "recibido", None, 0, 0
             pedido.descuento_texto = pedido.mes_inicio = ""
             pedido.save(update_fields=["estado", "convenio", "cubre", "cuotas", "descuento_texto", "mes_inicio"])

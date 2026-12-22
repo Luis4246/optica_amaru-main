@@ -11,7 +11,6 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.core.cache import cache
-from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -21,6 +20,8 @@ from apps.recetas.models import ClienteInvitado, Receta
 
 from .models import Pedido
 from .tests import ConDatosDelScript, guardado
+from apps.nucleo.almacen import almacen_privado
+from apps.nucleo.archivos_prueba import PDF_PRUEBA
 
 DATOS = {"nombres": "Rosa", "apellidos": "Mamani", "rut": "18.765.432-7", "correo": "rosa@correo.cl",
          "telefono": "+56912345678", "acepto_datos": "on"}
@@ -40,7 +41,7 @@ class InvitadoBase(TestCase):
         ArmazonVariante.objects.create(armazon=self.armazon, color="Negro", talla="M", stock=3)
 
     def receta(self, dias=0):
-        return {"archivo_receta": SimpleUploadedFile("receta.pdf", b"%PDF-1.4 prueba", content_type="application/pdf"),
+        return {"archivo_receta": SimpleUploadedFile("receta.pdf", PDF_PRUEBA, content_type="application/pdf"),
                 "fecha_emision": (date.today() - timedelta(days=dias)).isoformat()}
 
     def paso1(self, **cambios):
@@ -135,7 +136,7 @@ class PedidoInvitadoPruebas(InvitadoBase):
         self.verificar()
         self.client.post(reverse("pedidos:invitado_lente"), {"color": "Negro", "talla": "M", "cristal": "monofocal"})
         self.client.post(reverse("pedidos:invitado_resumen"), {})
-        default_storage.delete(self.client.session["invitado"]["receta_ruta"])
+        almacen_privado.delete(self.client.session["invitado"]["receta_ruta"])
         respuesta = self.client.post(reverse("pedidos:invitado_firmar"), {"acepto": "1", "metodo": "dibujo"}, follow=True)
         self.assertRedirects(respuesta, reverse("pedidos:invitado_pedido"))
         self.assertContains(respuesta, "Vuelve a subirla")

@@ -18,6 +18,7 @@ from apps.usuarios.models import Usuario
 from .forms import ArmazonVarianteForm
 from .models import Armazon, ArmazonVariante, Banner, Certificacion
 from .validadores import TAMANO_MAXIMO_MB, validar_tamano_foto
+from apps.nucleo.archivos_prueba import PDF_PRUEBA
 
 
 def imagen_png(nombre="foto.png"):
@@ -452,7 +453,7 @@ class CertificacionesPruebas(TestCase):
     def test_documento_opcional(self):
         """Se puede adjuntar el PDF de la norma; un archivo que no es PDF se rechaza."""
         with tempfile.TemporaryDirectory() as carpeta, override_settings(MEDIA_ROOT=carpeta):
-            pdf = SimpleUploadedFile("iso.pdf", b"%PDF-1.4 documento", content_type="application/pdf")
+            pdf = SimpleUploadedFile("iso.pdf", PDF_PRUEBA, content_type="application/pdf")
             self.client.post(reverse("catalogo:certificaciones"), {"nombre": "ISO 12312-1", "archivo": pdf})
             iso = Certificacion.objects.get(nombre="ISO 12312-1")
             self.assertTrue(iso.archivo.name.startswith("certificaciones/"))

@@ -221,6 +221,10 @@
   --tono: #4B5563;
 }
 
+.actividad__fila--recetas {
+  --tono: #0F766E;
+}
+
 /* Modo nocturno: tonos más claros para que se lean sobre el fondo oscuro */
 html.modo-nocturno .actividad__fila--ordenes {
   --tono: #8DB8EC;
@@ -232,4 +236,8 @@ html.modo-nocturno .actividad__fila--retiros {
 
 html.modo-nocturno .actividad__fila--lotes {
   --tono: #B8BEC8;
+}
+
+html.modo-nocturno .actividad__fila--recetas {
+  --tono: #7DD3C8;
 }

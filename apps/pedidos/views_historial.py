@@ -159,12 +159,19 @@ def historial(request):
     })
 
 
+def primer_mes_del_informe(hoy):
+    """Primer día del mes que está 11 meses antes del mes de hoy (el informe
+    trae 12 meses contando el actual). Evaluación 4: antes se restaban 335
+    días y en 7 de los 12 meses salía un mes de más."""
+    anio, mes = divmod(hoy.year * 12 + hoy.month - 1 - 11, 12)
+    return date(anio, mes + 1, 1)
+
+
 @solo_gerencia
 def informe_anual(request):
     """Los últimos 12 meses (hasta hoy) para imprimir o guardar en PDF."""
     hoy = timezone.localdate()
-    indice_mes = hoy.year * 12 + hoy.month - 1 - 11
-    inicio = date(indice_mes // 12, indice_mes % 12 + 1, 1)
+    inicio = primer_mes_del_informe(hoy)
     pedidos = [fila(p) for p in pedidos_entre(inicio, hoy).order_by("aceptado_en")]
 
     # Un renglón por mes, aunque no tenga pedidos

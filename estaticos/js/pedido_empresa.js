@@ -6,7 +6,8 @@
       número nuevo (t0, t1, t2...) a sus campos.
    2. La × de cada fila la quita con una pequeña animación.
    3. Al elegir el armazón, llena las listas de color y talla de esa fila
-      y muestra su foto y precio.
+      y muestra su foto y precio. Al elegir el color, las tallas que no hay
+      en ese color quedan apagadas (no se pueden elegir).
    4. Numera las filas (Trabajador 1, 2, 3...) y cuenta los lentes.
    5. Muestra el nombre del archivo de la receta al elegirlo.
    ============================================================================= */
@@ -28,8 +29,10 @@ if (formularioEmpresa) {
     siguienteIndice = Math.max(siguienteIndice, indice + 1);
   });
 
-  /* ---------- Llenar una lista (select) con opciones ---------- */
-  function llenarLista(select, valores, textoVacio) {
+  /* ---------- Llenar una lista (select) con opciones ----------
+     disponibles (opcional): los valores que se pueden elegir; los demás se
+     muestran apagados con el texto "no hay en <color>". */
+  function llenarLista(select, valores, textoVacio, disponibles, motivo) {
     const elegido = select.value || select.dataset.elegido || "";
     select.innerHTML = "";
     const vacia = document.createElement("option");
@@ -38,14 +41,46 @@ if (formularioEmpresa) {
     select.appendChild(vacia);
     valores.forEach(function (valor) {
       const opcion = document.createElement("option");
+      const hay = !disponibles || disponibles.includes(valor);
       opcion.value = valor;
-      opcion.textContent = valor;
-      if (valor === elegido) {
+      opcion.textContent = hay ? valor : valor + " · " + motivo;
+      opcion.disabled = !hay;
+      if (valor === elegido && hay) {
         opcion.selected = true;
       }
       select.appendChild(opcion);
     });
     select.dataset.elegido = "";
+  }
+
+  function armazonDeFila(fila) {
+    return armazones.find(function (a) {
+      return String(a.pk) === fila.querySelector("[data-armazon]").value;
+    });
+  }
+
+  /* ---------- Tallas según el color elegido ----------
+     Se ven todas las tallas del armazón, pero las que no hay en ese color
+     quedan apagadas. Si la talla elegida ya no sirve, se marca la primera
+     que sí hay (y si hay una sola, queda marcada). */
+  function actualizarTallas(fila) {
+    const armazon = armazonDeFila(fila);
+    const talla = fila.querySelector("[data-talla]");
+    if (!armazon) {
+      return;
+    }
+    const color = fila.querySelector("[data-color]").value;
+    if (!color) {
+      llenarLista(talla, armazon.tallas, "Elige la talla");
+      return;
+    }
+    const disponibles = armazon.combinaciones[color] || [];
+    const antes = talla.value || talla.dataset.elegido || "";
+    llenarLista(talla, armazon.tallas, "Elige la talla", disponibles, "no hay en " + color.toLowerCase());
+    if ((antes && !disponibles.includes(antes)) || disponibles.length === 1) {
+      talla.value = disponibles[0] || "";
+      talla.dispatchEvent(new Event("change", { bubbles: true }));
+    }
   }
 
   /* ---------- Colores y tallas según el armazón de la fila ---------- */
@@ -62,7 +97,7 @@ if (formularioEmpresa) {
       return;
     }
     llenarLista(color, armazon.colores, "Elige el color");
-    llenarLista(talla, armazon.tallas, "Elige la talla");
+    actualizarTallas(fila);
   }
 
   /* ---------- Foto, modelo y precio del armazón elegido ---------- */
@@ -125,6 +160,10 @@ if (formularioEmpresa) {
     // Armazón elegido: sus colores y tallas
     if (evento.target.matches("[data-armazon]")) {
       actualizarVariantes(evento.target.closest("[data-trabajador]"));
+    }
+    // Color elegido: se apagan las tallas que no hay en ese color
+    if (evento.target.matches("[data-color]")) {
+      actualizarTallas(evento.target.closest("[data-trabajador]"));
     }
     // Receta elegida: mostrar el nombre del archivo
     if (evento.target.matches(".subir-archivo__campo") && evento.target.files.length > 0) {

@@ -21,7 +21,9 @@
 {#                                                                         #}
 {# Lo que recibe esta plantilla:                                           #}
 {#   armazon: el que eligió en el catálogo (modelo, tipo, certificacion,   #}
-{#            precio_clp, foto, colores y tallas con stock) o None.       #}
+{#            precio_clp, foto, colores y tallas con stock,               #}
+{#            combinaciones {color: [tallas]}, color_marcado,             #}
+{#            talla_marcada) o None.                                       #}
 {#   seleccion: lo que ya eligió (color, talla, cristal, tratamientos).    #}
 {#   cristales: lista con valor, nombre, detalle, precio_clp y plazo       #}
 {#              (plazo de entrega según el tipo de cristal, RF13).        #}
@@ -72,7 +74,7 @@
         <div class="fichas">
           {% for color in armazon.colores %}
             <label class="ficha">
-              <input type="radio" name="color" value="{{ color }}" class="ficha__control" {% if seleccion.color == color or not seleccion.color and forloop.first %}checked{% endif %}>
+              <input type="radio" name="color" value="{{ color }}" class="ficha__control" {% if armazon.color_marcado == color %}checked{% endif %} data-color>
               <span class="ficha__texto">{{ color }}</span>
             </label>
           {% endfor %}
@@ -84,13 +86,16 @@
         <div class="fichas">
           {% for talla in armazon.tallas %}
             <label class="ficha ficha--talla">
-              <input type="radio" name="talla" value="{{ talla }}" class="ficha__control" {% if seleccion.talla == talla or not seleccion.talla and forloop.first %}checked{% endif %}>
+              <input type="radio" name="talla" value="{{ talla }}" class="ficha__control" {% if armazon.talla_marcada == talla %}checked{% endif %} data-talla>
               <span class="ficha__texto">{{ talla }}</span>
             </label>
           {% endfor %}
         </div>
+        <p class="formulario__ayuda" data-tallas-aviso hidden></p>
         <p class="formulario__ayuda">¿No sabes tu talla? En la óptica te ayudamos a elegirla al retirar.</p>
       </fieldset>
+      {# Qué tallas hay en cada color (js/combinaciones_armazon.js) #}
+      {{ armazon.combinaciones|json_script:"combinaciones-armazon" }}
     {% else %}
       {# Todavía no eligió armazón: se elige en el catálogo #}
       <div class="sin-armazon">
@@ -161,3 +166,7 @@
 {% endblock %}
 
 {% block pie %}{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/combinaciones_armazon.js' %}?v={{ version }}"></script>
+{% endblock %}

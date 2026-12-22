@@ -10,6 +10,7 @@ from django.db import models
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.nucleo.almacen import almacen_privado
 from apps.nucleo.archivos import sha256
 from apps.pedidos.opciones import PARENTESCOS
 from apps.usuarios.validadores import formatear_rut, validar_rut
@@ -97,6 +98,17 @@ def un_anio_despues(fecha):
         return fecha.replace(year=fecha.year + 1, day=28)
 
 
+def meses_entre(desde, hasta):
+    """Meses completos entre dos fechas, como los cuenta el calendario
+    (del 9 de octubre al 8 de diciembre es 1 mes, no 2)."""
+    meses = (hasta.year - desde.year) * 12 + hasta.month - desde.month
+    return meses - (hasta.day < desde.day)
+
+
+class TransicionNoPermitida(Exception):
+    """Un cambio de estado de la receta que el diagrama de estados no permite."""
+
+
 def ruta_receta(receta, nombre):
     """Guarda el archivo con un nombre al azar: una receta es un dato de salud
     y su URL no debe poder adivinarse. Ej: recetas/3f9c...e1.pdf"""
@@ -137,7 +149,9 @@ class Receta(models.Model):
     invitado = models.ForeignKey(ClienteInvitado, on_delete=models.CASCADE, null=True, blank=True, related_name="recetas")
     # Vacío si la receta es del titular
     beneficiario = models.ForeignKey(Beneficiario, on_delete=models.CASCADE, null=True, blank=True, related_name="recetas")
-    archivo = models.FileField(upload_to=ruta_receta, validators=[FileExtensionValidator(["jpg", "jpeg", "png", "pdf"])])
+    # En privado/archivos/recetas/: sin URL pública, solo por ver_receta (apps/nucleo/almacen.py)
+    archivo = models.FileField(upload_to=ruta_receta, storage=almacen_privado,
+                               validators=[FileExtensionValidator(["jpg", "jpeg", "png", "pdf"])])
     # El archivo se guarda con un nombre al azar; este es el que tenía al subirlo (para mostrarlo)
     nombre_original = models.CharField("nombre del archivo", max_length=255, blank=True, editable=False)
     # SHA-256 del archivo al subirlo (PS-10): al abrirlo se comprueba que no se alteró.
@@ -171,6 +185,33 @@ class Receta(models.Model):
             condition=models.Q(titular__isnull=False, invitado__isnull=True) | models.Q(titular__isnull=True, invitado__isnull=False),
             name="receta_de_titular_o_invitado",
         )]
+
+    # Qué estado puede seguir a cuál (diagrama de estados de la receta, Evaluación 4).
+    # De vencida a revisada solo si se marcó por error y aún no cumple un año.
+    TRANSICIONES = {
+        "por_revisar": {"revisada", "vencida"},
+        "revisada": {"vencida"},
+        "vencida": {"revisada"},
+    }
+
+    @property
+    def numero(self):
+        """R-0005 para la receta 5 (así sale en el registro de actividad)."""
+        return f"R-{self.pk:04d}"
+
+    def marcar(self, estado, responsable):
+        """
+        Cambia el estado según TRANSICIONES y anota quién y cuándo.
+        Devuelve True si la receta recién quedó vencida (hay que avisar al
+        cliente). Un cambio que el diagrama no permite lanza TransicionNoPermitida.
+        """
+        if estado not in self.TRANSICIONES.get(self.estado, set()):
+            raise TransicionNoPermitida(f"{self.estado} -> {estado}")
+        if estado == "revisada" and self.esta_vencida():
+            raise TransicionNoPermitida("la receta tiene más de un año")
+        self.estado, self.revisada_por, self.revisada_en = estado, responsable, timezone.now()
+        self.save(update_fields=["estado", "revisada_por", "revisada_en"])
+        return estado == "vencida"
 
     def duenio(self):
         """Quien subió la receta: el Usuario titular o el ClienteInvitado."""
@@ -238,7 +279,7 @@ class Receta(models.Model):
             "emitida": f"{self.fecha_emision:%d/%m/%Y}",
             "vence": f"{self.vence():%d/%m/%Y}",
             "vencida": self.esta_vencida(),
-            "meses": (timezone.localdate() - self.fecha_emision).days // 30,
+            "meses": meses_entre(self.fecha_emision, timezone.localdate()),
             "estado": self.estado,
             "subida": f"{timezone.localtime(self.subida_en):%d/%m/%Y}",
             "revisada_por": self.revisada_por.get_full_name() if self.revisada_por else "",
@@ -259,6 +300,29 @@ class Receta(models.Model):
 
 
 DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+
+class HistorialReceta(models.Model):
+    """Lo que hace el personal con una receta: abrirla, copiar la graduación y
+    marcarla (ISO/IEC 27002 8.15 y Ley N° 21.719: saber quién vio un dato de
+    salud). Sale en el registro de actividad de la gerencia, tipo "Recetas"."""
+
+    receta = models.ForeignKey(Receta, on_delete=models.CASCADE, related_name="historial")
+    fecha = models.DateTimeField(auto_now_add=True)
+    responsable = models.CharField(max_length=150)
+    texto = models.CharField(max_length=200)
+
+    class Meta:
+        ordering = ["-fecha"]
+
+    @classmethod
+    def anotar(cls, receta, usuario, texto):
+        return cls.objects.create(receta=receta, texto=texto,
+                                  responsable=usuario.get_full_name().strip() or usuario.username)
+
+    def __str__(self):
+        return f"{self.receta.numero} · {self.texto}"
+
+
 MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
          "septiembre", "octubre", "noviembre", "diciembre"]
 

@@ -14,6 +14,7 @@ from apps.pedidos.tests import ConCarpeta, ConDatosDelScript, cuenta, foto_jpg
 
 from .forms import RecetaForm
 from .models import Beneficiario, ClienteInvitado, Receta
+from apps.nucleo.archivos_prueba import PDF_PRUEBA
 
 
 class MiRecetaPruebas(ConCarpeta):
@@ -26,7 +27,7 @@ class MiRecetaPruebas(ConCarpeta):
         self.url = reverse("recetas:mi_receta")
 
     def subir(self, fecha, nombre="receta.pdf"):
-        archivo = SimpleUploadedFile(nombre, b"%PDF-1.4 prueba", content_type="application/pdf")
+        archivo = SimpleUploadedFile(nombre, PDF_PRUEBA, content_type="application/pdf")
         return self.client.post(self.url, {"archivo_receta": archivo, "fecha_emision": fecha})
 
     def test_sin_receta_muestra_para_subir(self):
@@ -65,7 +66,7 @@ class RecetasPorRevisarPruebas(ConCarpeta):
         cliente = Usuario.objects.create_user(
             username="15.234.678-9", password="x", rol="cliente", first_name="Ana", last_name="Gutiérrez", email="a@correo.cl")
         hija = Beneficiario.objects.create(titular=cliente, nombre="Sofía Gutiérrez", rut="22.345.678-2", parentesco="hijo")
-        archivo = lambda: SimpleUploadedFile("receta.pdf", b"%PDF-1.4 prueba")
+        archivo = lambda: SimpleUploadedFile("receta.pdf", PDF_PRUEBA)
         self.reciente = Receta.objects.create(titular=cliente, beneficiario=hija, archivo=archivo(), fecha_emision=date.today())
         # Subida a tiempo, pero ya pasó un año: sigue "por revisar" hasta que la óptica la marque
         self.antigua = Receta.objects.create(titular=cliente, archivo=archivo(), fecha_emision=date.today())
@@ -201,7 +202,7 @@ class RecetaModeloPruebas(ConCarpeta):
         self.hija = Beneficiario.objects.create(titular=self.titular, nombre="Sofía", rut="22.345.678-2", parentesco="hijo")
 
     def nueva(self, emitida, **datos):
-        archivo = SimpleUploadedFile("Mi Receta.PDF", b"%PDF-1.4 prueba", content_type="application/pdf")
+        archivo = SimpleUploadedFile("Mi Receta.PDF", PDF_PRUEBA, content_type="application/pdf")
         return Receta(titular=self.titular, archivo=archivo, fecha_emision=emitida, **datos)
 
     def test_receta_reciente_queda_por_revisar_con_nombre_al_azar(self):
@@ -235,7 +236,7 @@ class RecetaFormPruebas(ConCarpeta):
 
     def formulario(self, nombre="receta.pdf", tamano=100, fecha=None):
         # Contenido real según la extensión: el formulario revisa que sea PDF o imagen (PS-09)
-        contenido = foto_jpg() if nombre.lower().endswith(".jpg") else b"%PDF-" + b"x" * max(tamano - 5, 0)
+        contenido = foto_jpg() if nombre.lower().endswith(".jpg") else PDF_PRUEBA + b"0" * max(tamano - len(PDF_PRUEBA), 0)
         archivo = SimpleUploadedFile(nombre, contenido)
         fecha = (fecha or date.today()).isoformat()
         return RecetaForm({"fecha_emision": fecha}, {"archivo_receta": archivo})

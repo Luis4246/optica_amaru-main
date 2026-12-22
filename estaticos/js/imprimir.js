@@ -144,7 +144,8 @@ document.querySelectorAll("[data-descargar-pdf]").forEach(function (boton) {
       pdf.save(nombreArchivo(boton));
     } catch (error) {
       console.error(error);
-      window.alert("No se pudo generar el PDF. Usa Imprimir y elige \"Guardar como PDF\".");
+      // Aviso con el diseño del sitio (no la ventanita del navegador)
+      window.mostrarMensaje("No se pudo generar el PDF. Usa Imprimir y elige \"Guardar como PDF\".", "error");
     } finally {
       boton.disabled = false;
       texto.textContent = "Descargar PDF";

@@ -44,7 +44,7 @@ from apps.usuarios.models import DatosEmpresa
 from apps.usuarios.validadores import normalizar_rut
 
 from . import correos, opciones
-from .views import guardar_pedido, solo_clientes
+from .views import PedidoRepetido, codigo_de_envio, envio_de, guardar_pedido, mostrar_pedido_repetido, solo_clientes
 
 # Máximo de trabajadores en un pedido (para que el formulario no se desborde)
 MAXIMO_TRABAJADORES = 60
@@ -67,12 +67,22 @@ def solo_empresas(vista):
 
 
 def armazones_disponibles():
-    """Armazones activos con stock, con sus colores y tallas (para las listas del formulario)."""
+    """
+    Armazones activos con stock, con sus colores y tallas (para las listas del formulario).
+
+    combinaciones: {color: [tallas con stock]}. Antes las listas mostraban
+    todos los colores y todas las tallas por separado, y se podía pedir una
+    combinación que no existe (ej.: Gris en talla L). js/pedido_empresa.js
+    apaga las tallas que no hay en el color elegido.
+    """
     lista = []
     for armazon in Armazon.objects.filter(activo=True).prefetch_related("variantes"):
-        variantes = [v for v in armazon.variantes.all() if v.stock > 0]
+        variantes = sorted((v for v in armazon.variantes.all() if v.stock > 0), key=lambda v: (v.color, v.talla))
         if not variantes:
             continue
+        combinaciones = {}
+        for variante in variantes:
+            combinaciones.setdefault(variante.color, []).append(variante.talla)
         lista.append({
             "pk": armazon.pk,
             "modelo": armazon.modelo,
@@ -82,6 +92,7 @@ def armazones_disponibles():
             "foto": armazon.foto.url if armazon.foto else "",     # para verlo en la fila
             "colores": sorted({v.color for v in variantes}),
             "tallas": sorted({v.talla for v in variantes}),
+            "combinaciones": combinaciones,
         })
     return lista
 
@@ -183,6 +194,9 @@ def validar_filas(request, filas, armazones):
             errores.append("Elige el armazón.")
         elif fila["color"] not in armazon["colores"] or fila["talla"] not in armazon["tallas"]:
             errores.append("Elige el color y la talla.")
+        elif fila["talla"] not in armazon["combinaciones"][fila["color"]]:
+            hay = ", ".join(armazon["combinaciones"][fila["color"]])
+            errores.append(f"El color {fila['color']} no está en talla {fila['talla']}. Hay en talla {hay}.")
 
         # Graduación (opcional): tipo de cristal y receta de menos de un año
         if fila["graduacion"]:
@@ -342,16 +356,20 @@ def resumen_empresa(request):
         usuario = request.user
         nombre = usuario.get_full_name() or usuario.username
         empresa = factura["razon_social"]
-        nuevo = guardar_pedido(
-            lineas=[{"descripcion": f"{t['nombre']} · {t['detalle']}", "monto": t["monto"],
-                     "trabajador_nombre": t["nombre"], "trabajador_rut": t["rut"], "receta_id": t["receta_id"] or None}
-                    for t in pedido["trabajadores"]],
-            historial=[("recibido", "Pedido grupal recibido desde la app", nombre),
-                       ("firmado", f"Presupuesto aceptado por {nombre} ({empresa})", nombre)],
-            cliente=usuario, tipo_cliente="empresa", total=pedido["total"], plazo=pedido["plazo"],
-            metodo_firma="casilla",
-            **{f"factura_{campo}": factura[campo] for campo in ("rut", "razon_social", "giro", "direccion")},
-        )
+        try:
+            nuevo = guardar_pedido(
+                lineas=[{"descripcion": f"{t['nombre']} · {t['detalle']}", "monto": t["monto"],
+                         "trabajador_nombre": t["nombre"], "trabajador_rut": t["rut"], "receta_id": t["receta_id"] or None}
+                        for t in pedido["trabajadores"]],
+                historial=[("recibido", "Pedido grupal recibido desde la app", nombre),
+                           ("firmado", f"Presupuesto aceptado por {nombre} ({empresa})", nombre)],
+                cliente=usuario, tipo_cliente="empresa", total=pedido["total"], plazo=pedido["plazo"],
+                metodo_firma="casilla", envio=envio_de(request),
+                **{f"factura_{campo}": factura[campo] for campo in ("rut", "razon_social", "giro", "direccion")},
+            )
+        except PedidoRepetido as repetido:
+            request.session.pop("pedido_empresa", None)
+            return mostrar_pedido_repetido(request, repetido.pedido, "pedidos:enviado")
         # El N° del pedido y su detalle llegan al correo del encargado
         correos.enviar_pedido_recibido(request, nuevo, reverse("pedidos:detalle", args=[nuevo.numero]))
         request.session["pedido_enviado"] = nuevo.numero
@@ -360,6 +378,7 @@ def resumen_empresa(request):
 
     return render(request, "pedidos/empresa_resumen.html", {
         "pedido": pedido,
+        "envio": codigo_de_envio(),
         "factura": factura,
         "paso_anterior": reverse("pedidos:empresa"),
     })

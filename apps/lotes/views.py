@@ -153,9 +153,7 @@ def accion(request, numero):
         if respuesta == "autorizado":
             # Vuelve a "recibido": ahora la óptica lo envía a laboratorio. En el
             # historial queda como "autorizado" (la etapa que ve el cliente).
-            pedido.estado = "recibido"
-            pedido.save(update_fields=["estado"])
-            pedido.registrar(f"{empresa} autorizó el descuento", responsable, "autorizado")
+            pedido.cambiar_estado("recibido", f"{empresa} autorizó el descuento", responsable, etapa="autorizado")
             # El cliente se entera por correo (HU19)
             avisado = correos.enviar_aviso_pedido(request, pedido, "autorizado")
             messages.success(request, f"{pedido.numero}: autorizado. Ya puedes enviarlo a laboratorio. "

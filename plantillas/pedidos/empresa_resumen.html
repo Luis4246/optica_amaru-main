@@ -32,6 +32,8 @@
 
   <form method="post" class="pedido__formulario" novalidate>
     {% csrf_token %}
+    {# Un doble clic manda este mismo código: el pedido no se duplica #}
+    <input type="hidden" name="envio" value="{{ envio }}">
     <h2 id="titulo-resumen" class="solo-lector">Resumen del pedido de la empresa</h2>
 
     {# ===================================================================== #}
@@ -101,7 +103,7 @@
         Total
         <strong>{{ pedido.total_clp }}</strong>
       </p>
-      <button type="submit" class="boton boton--principal">Enviar pedido</button>
+      <button type="submit" class="boton boton--principal" data-cargando="Estamos creando el pedido…">Enviar pedido</button>
     </div>
   </form>
 </section>

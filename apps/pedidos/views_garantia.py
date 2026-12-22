@@ -27,13 +27,13 @@ from pathlib import Path
 from uuid import uuid4
 
 from django.contrib import messages
-from django.core.files.storage import default_storage
 from django.db import transaction
 from django.http import FileResponse, Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.nucleo.almacen import almacen_privado
 from apps.nucleo.archivos import contenido_valido
 from apps.usuarios.views import enmascarar_correo
 
@@ -292,7 +292,7 @@ def nueva_garantia(request):
                 )
 
                 for foto in fotos:
-                    ruta = default_storage.save(f"garantias/{uuid4().hex}.{foto.extension}", foto)
+                    ruta = almacen_privado.save(f"garantias/{uuid4().hex}.{foto.extension}", foto)
                     ArchivoGarantia.objects.create(
                         garantia=garantia,
                         archivo=ruta,

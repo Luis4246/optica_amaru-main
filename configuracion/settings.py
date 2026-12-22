@@ -39,7 +39,11 @@ if not DEBUG and (
     raise ImproperlyConfigured("Configura una CLAVE_SECRETA aleatoria de al menos 50 caracteres.")
 
 # Activar cuando el servidor web tenga un certificado HTTPS instalado.
-SECURE_SSL_REDIRECT = os.getenv("FORZAR_HTTPS", "0") == "1"
+USAR_HTTPS = not DEBUG and os.getenv("USAR_HTTPS", "0") == "1"
+SECURE_SSL_REDIRECT = USAR_HTTPS or os.getenv("FORZAR_HTTPS", "0") == "1"
+if USAR_HTTPS:
+    SECURE_HSTS_SECONDS = 31536000
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 SESSION_COOKIE_SECURE = SECURE_SSL_REDIRECT
 CSRF_COOKIE_SECURE = SECURE_SSL_REDIRECT
 # Solo si el proxy controlado por nosotros sobrescribe X-Forwarded-Proto.
@@ -220,7 +224,7 @@ if USAR_S3:
 # navegador descargue el archivo nuevo y no use uno viejo guardado en caché.
 # Cuando se cambien estilos o scripts, subir este número (1, 2, 3...).
 # =============================================================================
-VERSION_ESTATICOS = "132"
+VERSION_ESTATICOS = "133"
 
 # =============================================================================
 # ENVÍO DE CORREOS (códigos de verificación y de recuperación de contraseña)
@@ -253,3 +257,39 @@ X_FRAME_OPTIONS = "SAMEORIGIN" if MOSTRAR_VISTA_PRUEBA else "DENY"
 CARPETA_FIRMAS = BASE_DIR / "privado" / "firmas"
 TEST_RUNNER = "apps.nucleo.pruebas.EjecutorPruebas"
 EQUIPO_DESARROLLO = "Grupo JEG"
+
+CARPETA_PRIVADA = BASE_DIR / "privado" / "archivos"
+# REGISTRO DE EVENTOS (Evaluación 4; ISO/IEC 27002 8.15)
+# Los errores 500 (con la página y el usuario), las acciones simultáneas sobre
+# un pedido o una receta, los archivos alterados y los correos que no salieron
+# quedan en registros/optica_amaru.log con fecha y hora, además de la terminal.
+# El archivo crece hasta 1 MB y guarda 5 anteriores (optica_amaru.log.1 ...).
+# =============================================================================
+CARPETA_REGISTROS = BASE_DIR / "registros"
+CARPETA_REGISTROS.mkdir(exist_ok=True)
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "detalle": {"format": "{asctime} {levelname} {name}: {message}", "style": "{"},
+    },
+    "handlers": {
+        "consola": {"class": "logging.StreamHandler"},
+        "archivo": {
+            "class": "logging.handlers.RotatingFileHandler",
+            "filename": CARPETA_REGISTROS / "optica_amaru.log",
+            "maxBytes": 1024 * 1024,
+            "backupCount": 5,
+            "encoding": "utf-8",
+            "formatter": "detalle",
+            "level": "INFO",
+        },
+    },
+    "loggers": {
+        "apps": {"handlers": ["consola", "archivo"], "level": "INFO"},
+        "django.request": {"handlers": ["archivo"], "level": "ERROR"},
+    },
+}
+
+
+# =============================================================================

@@ -55,8 +55,12 @@
   {# ===== Scripts ===== #}
   <script src="{% static 'js/principal.js' %}?v={{ version }}"></script>
   <script src="{% static 'js/mensajes.js' %}?v={{ version }}"></script>
+  {# Pantalla de espera y un solo envío en los botones con data-cargando #}
+  <script src="{% static 'js/envio_unico.js' %}?v={{ version }}"></script>
   {# Calendario con los colores del sitio en los campos de fecha #}
   <script src="{% static 'js/calendario_fecha.js' %}?v={{ version }}"></script>
+  {# Listas desplegables con el diseño del sitio (no la ventana del navegador) #}
+  <script src="{% static 'js/lista_desplegable.js' %}?v={{ version }}"></script>
   {% block scripts %}{% endblock %}
 
   {# ===== Ver la página en celular o computador (settings.py) ===== #}

@@ -2,14 +2,16 @@
 
     personal/registro/          todo lo que hizo el personal (trabajadores y
                                 gerencia) con los pedidos, pagos, órdenes de
-                                trabajo, retiros, garantías y lotes, con
+                                trabajo, retiros, garantías, lotes y recetas, con
                                 filtros por persona, tipo, fechas y N°.
     personal/registro/informe/  lo mismo (con los mismos filtros) en una
                                 hoja para descargar en PDF o imprimir.
 
 Sirve para saber quién hizo qué: por ejemplo, quién cambió el estado de un
 pedido o registró un pago. No guarda nada nuevo: junta lo que ya anota cada
-historial con su "responsable" (HistorialPedido, HistorialGarantia y Lote).
+historial con su "responsable" (HistorialPedido, HistorialGarantia, Lote y
+HistorialReceta: quién abrió, revisó o copió la graduación de una receta,
+porque es un dato de salud).
 Es solo para leer: nadie puede borrarlo ni editarlo desde la app.
 """
 
@@ -20,6 +22,8 @@ from django.contrib.auth import get_user_model
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
+
+from apps.recetas.models import HistorialReceta
 
 from .models import HistorialGarantia, HistorialPedido, Lote
 from .views_historial import inicio_del_dia, solo_gerencia
@@ -33,6 +37,7 @@ TIPOS = [
     ("retiros", "Retiros"),
     ("garantias", "Garantías"),
     ("lotes", "Lotes"),
+    ("recetas", "Recetas"),
 ]
 TEXTO_TIPO = dict(TIPOS)
 DIAS_POR_PAGINA = 10        # días en pantalla; los anteriores con "Ver días anteriores"
@@ -122,6 +127,15 @@ def actividad(personal, persona="", tipo="", desde=None, hasta=None, numero=""):
             filas.append({"fecha": lote.enviado, "persona": lote.enviado_por, "tipo": "lotes", "numero": lote.numero,
                           "enlace": reverse("lotes:detalle", args=[lote.numero]),
                           "texto": f"Envió el lote a {lote.convenio.empresa}"})
+
+    # ----- Recetas: quién las abrió, revisó o les copió la graduación (dato de salud) -----
+    if tipo in ("", "recetas"):
+        historial = en_fechas(HistorialReceta.objects.filter(responsable__in=quienes).select_related("receta"))
+        if numero:
+            historial = historial.filter(receta_id=numero_de("R", numero) or 0)
+        for h in historial:
+            filas.append({"fecha": h.fecha, "persona": h.responsable, "tipo": "recetas", "numero": h.receta.numero,
+                          "enlace": reverse("recetas:por_revisar"), "texto": h.texto})
 
     filas.sort(key=lambda fila: fila["fecha"], reverse=True)
     for fila in filas:

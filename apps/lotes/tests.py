@@ -12,6 +12,7 @@ from django.urls import reverse
 from apps.pedidos.models import Lote, Pedido
 from apps.pedidos.presentar import texto_autorizacion
 from apps.pedidos.tests import ConDatosDelScript, cuenta, guardado
+from apps.nucleo.archivos_prueba import PDF_PRUEBA
 
 
 class LotesPruebas(ConDatosDelScript):
@@ -147,7 +148,7 @@ class FormatoSindicatoPruebas(ConDatosDelScript):
         self.client.post(subir, {"escaneada": SimpleUploadedFile("a.exe", b"x")})
         self.assertFalse(Pedido.objects.get(pk=11).autorizacion_escaneada)
 
-        self.client.post(subir, {"escaneada": SimpleUploadedFile("firmada.pdf", b"%PDF-1.4 prueba")})
+        self.client.post(subir, {"escaneada": SimpleUploadedFile("firmada.pdf", PDF_PRUEBA)})
         self.assertTrue(Pedido.objects.get(pk=11).autorizacion_escaneada)
         self.assertEqual(self.client.get(reverse("lotes:ver_autorizacion", args=["OA-0011"])).status_code, 200)
 
